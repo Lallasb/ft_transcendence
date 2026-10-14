@@ -1,6 +1,6 @@
-FROM  node:18-alpine AS builder
+FROM  node:22-alpine AS builder
 
-WORKDIR /IT
+WORKDIR /FrontEnd
 
 COPY  package*.json ./
 
@@ -12,7 +12,7 @@ RUN  npm run  build
 
 FROM  nginx:alpine
 
-RUN  apk update && apk add  --n-cashe openssl
+RUN  apk update && apk add  --no-cache openssl
 
 RUN  mkdir -p /etc/nginx/ssl
 
@@ -23,10 +23,9 @@ RUN  openssl req  -x509 -nodes -days 365 -newkey rsa:2048 \
 
 COPY    ./nginx.conf  /etc/nginx/conf.d/default.conf
 
-COPY   ./nginx/ssl/     /etc/nginx/ssl/
 
-COPY   --from=builder  /app/dist /usr/share/nginx/html
+COPY   --from=builder  /FrontEnd/dist /usr/share/nginx/html
 
-EXPOSE  443
+EXPOSE 80 443
 
-CMD ["nginx","-g","deamon off;"]
+CMD ["nginx", "-g", "daemon off;"]
