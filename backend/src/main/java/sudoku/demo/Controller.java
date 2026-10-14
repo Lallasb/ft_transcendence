@@ -1,11 +1,11 @@
-package suduku.demo;
+package sudoku.demo;
 
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class MyController {
+public class Controller {
 
     @GetMapping("")
     public String sayHello() {
