@@ -63,7 +63,7 @@ const translations = {
     alreadyAccount: 'Vous avez déjà un compte ?',
     noAccount: 'Vous n’avez pas de compte ?',
     matchLobbyChat: 'Chat du salon',
-    live: 'En direct',j
+    live: 'En direct',
     playImprove: 'Jouez. Progressez. Conquérez.',
     serversOnline: 'Serveurs en ligne',
     playersOnline: 'joueurs en ligne',

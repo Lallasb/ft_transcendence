@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { getTranslations, languages } from '../i18n';
-import { api, normalizeAuthResponse } from '../api/client';
 
 export default function Login({ language, onLanguageChange, onLoginSuccess }) {
   const t = getTranslations(language);
@@ -38,19 +37,8 @@ export default function Login({ language, onLanguageChange, onLoginSuccess }) {
     }
     setError('');
     setIsSubmitting(true);
-    try {
-      const response = isSignUp
-        ? await api.register({ username: username.trim(), email: email.trim(), password })
-        : await api.login({ username: username.trim(), password });
-      const authenticatedUser = normalizeAuthResponse(response);
-      localStorage.setItem('token', authenticatedUser.token);
-      localStorage.setItem('username', authenticatedUser.username);
-      onLoginSuccess(authenticatedUser);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setIsSubmitting(false);
-    }
+    onLoginSuccess({ username: username.trim(), email: email.trim(), avatarUrl: null });
+    setIsSubmitting(false);
   };
 
   return (

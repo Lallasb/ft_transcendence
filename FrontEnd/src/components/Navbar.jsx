@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../api/client';
 
 const defaultAvatars = [
   'linear-gradient(135deg, #06b6d4, #2563eb)',
@@ -8,6 +7,15 @@ const defaultAvatars = [
 ];
 
 const difficultyLevels = ['classic', 'easy', 'hard','extreme'];
+const demoFriends = [
+  { name: 'Nora', online: true, flag: '🇫🇷' },
+  { name: 'Yassine', online: false, flag: '🇲🇦' },
+];
+const demoLeaders = [
+  { name: 'Nora', wins: 12, flag: '🇫🇷', country: 'France' },
+  { name: 'Yassine', wins: 9, flag: '🇲🇦', country: 'Morocco' },
+  { name: 'Lina', wins: 7, flag: '🇩🇪', country: 'Germany' },
+];
 
 export default function Navbar({
   user,
@@ -27,29 +35,21 @@ export default function Navbar({
   const [tournamentOpen, setTournamentOpen] = useState(false);
   const [selectedLeader, setSelectedLeader] = useState(null);
   const [friendRequests, setFriendRequests] = useState(() => new Set());
-  const [profileStats, setProfileStats] = useState({ gamesPlayed: 0, joinedSince: '-', wins: 0, losses: 0 });
-  const [friends, setFriends] = useState([]);
-  const [tournamentLeaders, setTournamentLeaders] = useState([]);
+  const [profileStats] = useState({ gamesPlayed: 0, joinedSince: '-', wins: 0, losses: 0 });
+  const [friends] = useState(demoFriends);
+  const [tournamentLeaders] = useState(demoLeaders);
   const [onlineUsers, setOnlineUsers] = useState(12);
   const [time, setTime] = useState(new Date());
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    Promise.all([api.getLeaderboard(), api.getFriends(), api.getProfile()])
-      .then(([leaderboardResponse, friendsResponse, profile]) => {
-        setTournamentLeaders(leaderboardResponse?.players || leaderboardResponse?.data || leaderboardResponse || []);
-        setFriends(friendsResponse?.friends || friendsResponse?.data || friendsResponse || []);
-        setProfileStats(profile.stats || profile);
-      })
-      .catch((requestError) => console.error('[Navbar data]', requestError.message));
-  }, []);
-
-  useEffect(() => {
     const users = window.setInterval(() => {
       setOnlineUsers((current) => Math.max(8, current + (Math.random() > 0.55 ? 1 : -1)));
     }, 7000);
+    const clock = window.setInterval(() => setTime(new Date()), 1000);
     return () => {
       window.clearInterval(users);
+      window.clearInterval(clock);
     };
   }, []);
 
@@ -68,7 +68,6 @@ export default function Navbar({
 
   const sendFriendRequest = (leaderName) => {
     setFriendRequests((current) => new Set(current).add(leaderName));
-    api.sendFriendRequest(leaderName).catch((requestError) => console.error('[API friend request]', requestError.message));
   };
 
   const cycleDifficulty = () => {

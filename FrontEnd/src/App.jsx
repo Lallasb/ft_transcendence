@@ -1,28 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Navbar from './components/Navbar';
 import Sodokucell from './components/SudokuCell';
 import Chatbox from './components/ChatBox';
 import Login from './components/Login';
 import { getTranslations } from './i18n';
-import { api } from './api/client';
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(() => Boolean(localStorage.getItem('token')));
   const [gameMode, setGameMode] = useState('classic');
   const [theme, setTheme] = useState(() => localStorage.getItem('sudoku-theme') || 'dark');
   const [language, setLanguage] = useState(() => localStorage.getItem('sudoku-language') || 'en');
   const t = getTranslations(language);
-
-  useEffect(() => {
-    if (!localStorage.getItem('token')) return;
-    api.getProfile().then((profile) => setUser({ ...profile, avatarUrl: profile.avatarUrl || profile.avatar || null, token: localStorage.getItem('token') }))
-    .catch(() => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('username');
-      })
-      .finally(() => setAuthLoading(false));
-  }, []);
 
   const handleThemeChange = (nextTheme) => {
     setTheme(nextTheme);
@@ -33,8 +21,6 @@ export default function App() {
     setLanguage(nextLanguage);
     localStorage.setItem('sudoku-language', nextLanguage);
   };
-
-  if (authLoading) return <div className="min-h-screen bg-[#0a0a0c] text-white flex items-center justify-center">Connecting to SUKO...</div>;
 
   if (!user) {
     return <Login language={language} onLanguageChange={handleLanguageChange} onLoginSuccess={(userData) => setUser(userData)} />;

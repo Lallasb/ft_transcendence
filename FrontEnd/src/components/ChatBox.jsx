@@ -1,25 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../api/client';
 
 export default function ChatBox({ t }) {
   const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState([]);
-  const [error, setError] = useState('');
+  const [messages, setMessages] = useState([
+    { id: 1, username: 'SukoBot', author: 'SukoBot', initial: 'S', role: 'SYSTEM', text: 'Welcome to the match lobby.' },
+  ]);
   const [selectedProfile, setSelectedProfile] = useState(null);
   const chatRef = useRef(null);
-
-  useEffect(() => {
-    let active = true;
-    const loadMessages = () => api.getChatMessages()
-      .then((response) => {
-        if (!active) return;
-        setMessages(response?.messages || response?.data || response || []);
-      })
-      .catch((requestError) => active && setError(requestError.message));
-    loadMessages();
-    const interval = window.setInterval(loadMessages, 10000);
-    return () => { active = false; window.clearInterval(interval); };
-  }, []);
 
   useEffect(() => {
     const closeProfile = (event) => {
@@ -40,21 +27,19 @@ export default function ChatBox({ t }) {
     event.preventDefault();
     const text = message.trim();
     if (!text) return;
-    try {
-      await api.sendChatMessage({ text });
-      setMessage('');
-      setError('');
-      const response = await api.getChatMessages();
-      setMessages(response?.messages || response?.data || response || []);
-    } catch (requestError) {
-      setError(requestError.message);
-    }
+    setMessages((current) => [...current, {
+      id: Date.now(),
+      username: 'You',
+      author: 'You',
+      initial: 'Y',
+      text,
+    }]);
+    setMessage('');
   };
 
   return (
     <div ref={chatRef} className="chat-box flex flex-1 flex-col min-h-0">
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {error && <p className="text-xs text-red-400">{error}</p>}
         {messages.map((item) => (
           <div key={item.id} className="chat-message">
             <button
