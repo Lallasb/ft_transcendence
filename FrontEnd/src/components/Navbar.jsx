@@ -8,8 +8,8 @@ const defaultAvatars = [
 
 const difficultyLevels = ['classic', 'easy', 'hard','extreme'];
 const demoFriends = [
-  { name: 'Nora', online: true, flag: '🇫🇷' },
-  { name: 'Yassine', online: false, flag: '🇲🇦' },
+  { name: '', online: true, flag: '🇫🇷' },
+  { name: '', online: false, flag: '🇲🇦' },
 ];
 const demoLeaders = [
   { name: 'Nora', wins: 12, flag: '🇫🇷', country: 'France' },
