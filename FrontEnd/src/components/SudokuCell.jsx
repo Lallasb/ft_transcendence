@@ -1,16 +1,4 @@
-import { useEffect, useState } from 'react';
-
-const defaultPuzzle = [
-  [5, 3, '', '', 7, '', '', '', ''],
-  [6, '', '', 1, 9, 5, '', '', ''],
-  ['', 9, 8, '', '', '', '', 6, ''],
-  [8, '', '', '', 6, '', '', '', 3],
-  [4, '', '', 8, '', 3, '', '', 1],
-  [7, '', '', '', 2, '', '', '', 6],
-  ['', 6, '', '', '', '', 2, 8, ''],
-  ['', '', '', 4, 1, 9, '', '', 5],
-  ['', '', '', '', 8, '', '', 7, 9],
-];
+import { useEffect, useMemo, useState } from 'react';
 
 const defaultSolution = [
   [5, 3, 4, 6, 7, 8, 9, 1, 2],
@@ -24,26 +12,51 @@ const defaultSolution = [
   [3, 4, 5, 2, 8, 6, 1, 7, 9],
 ];
 
-const emptyBoard = (board) => board.map((row) => [...row]);
+export default function SudokuCell({ user, difficulty, t }) {
 
-export default function SudokuCell() {
-  const puzzle = defaultPuzzle;
-  const solution = defaultSolution;
-  const [values, setValues] = useState(() => emptyBoard(defaultPuzzle));
+  const playerName = user?.username || 'Player';
+  const gameDifficulty = difficulty || 'classic';
+  const emptyBoard = () => Array.from({ length: 9 }, () => Array(9).fill(''));
+
+  const [puzzle] = useState(emptyBoard);
+  const [values, setValues] = useState(emptyBoard);
+  const [previousValues, setPreviousValues] = useState(null);
+  const [mistakes, setMistakes] = useState(0);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedCell, setSelectedCell] = useState(null);
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [isStarted, setIsStarted] = useState(false);
   const [gameOver, setGameOver] = useState(false);
+  const [gameOverDismissed, setGameOverDismissed] = useState(false);
   const [matchStatus, setMatchStatus] = useState('idle');
   const [opponentProgress, setOpponentProgress] = useState(0);
   const [friendPickerOpen, setFriendPickerOpen] = useState(false);
   const [matchId, setMatchId] = useState(null);
-  const [friends] = useState([
-    { name: 'Nora', online: true },
-    { name: 'Yassine', online: false },
-  ]);
-  const [message, setMessage] = useState('Select a cell, then choose a number.');
-  const totalEditableCells = puzzle.flat().filter((cell) => cell === '').length;
+  const [friends] = useState([]);
+  const [message, setMessage] = useState('');
+  const [playerXp, setPlayerXp] = useState(() => {
+    const saved = Number(localStorage.getItem(`suko-xp:${playerName}`));
+    return Number.isFinite(saved) ? saved : 0;
+  });
+  const [winAwarded, setWinAwarded] = useState(false);
+  const totalEditableCells = 81;
+  const rewardByDifficulty = {
+    easy: 20,
+    medium: 50,
+    hard: 80,
+    expert: 100,
+    classic: 20,
+    extreme: 100,
+  };
+  const reward = rewardByDifficulty[gameDifficulty] || rewardByDifficulty.easy;
+  const playerLevel = Math.floor(playerXp / 100) + 1;
+  const playerLevelProgress = playerXp % 100;
+  const opponentLevel = 67;
+  const playerProgress = useMemo(
+    () => values.flat().filter((value) => value !== '').length,
+    [values],
+  );
 
   useEffect(() => {
     if (!isStarted || secondsLeft === 0) return undefined;
@@ -52,14 +65,14 @@ export default function SudokuCell() {
         if (current <= 1) {
           setIsStarted(false);
           setGameOver(true);
-          setMessage('Time is up. Reset the game to try again.');
+          setMessage(t.timeUp);
           return 0;
         }
         return current - 1;
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [isStarted, secondsLeft]);
+  }, [isStarted, secondsLeft, t.timeUp]);
 
   useEffect(() => {
     if (!matchId || matchStatus !== 'playing') return undefined;
@@ -76,33 +89,59 @@ export default function SudokuCell() {
   };
 
   const updateSelectedCell = (value, allowStarting = false) => {
-    if (!selectedCell || gameOver || (!isStarted && !allowStarting)) {
-      if (!selectedCell) setMessage('Select an empty cell first.');
+    if (!selectedCell || gameOver || isSubmitting || (!isStarted && !allowStarting)) {
+      if (!selectedCell) setMessage(t.selectEmptyCell);
       return;
     }
     const { row, column } = selectedCell;
     if (puzzle[row][column] !== '') {
-      setMessage('That cell is fixed. Select an empty cell.');
+      setMessage(t.fixedCell);
       return;
     }
     const nextValue = value === '' ? '' : String(value);
+    const incorrect = nextValue !== '' && nextValue !== String(defaultSolution[row][column]);
+    const nextMistakes = mistakes + (incorrect ? 1 : 0);
     const nextValues = values.map((line, rowIndex) =>
       rowIndex === row
         ? line.map((cell, columnIndex) => (columnIndex === column ? nextValue : cell))
         : line,
     );
+    setPreviousValues(values);
     setValues(nextValues);
-    const completed = nextValues.flat().filter((cell, index) => puzzle.flat()[index] === '' && cell !== '').length === totalEditableCells;
+    setMistakes(nextMistakes);
+    const completed = nextValues.every((line, rowIndex) =>
+      line.every((cell, columnIndex) => cell === String(defaultSolution[rowIndex][columnIndex])),
+    );
+    if (incorrect && nextMistakes >= 3) {
+      setIsStarted(false);
+      setGameOver(true);
+      setGameOverDismissed(false);
+      setMatchStatus(matchStatus === 'playing' ? 'finished' : matchStatus);
+      setMessage(t.gameOverMistakes);
+      return;
+    }
     if (matchStatus === 'playing' && completed) {
       setMatchStatus('finished');
       setIsStarted(false);
     }
-    setMessage(completed ? 'You completed the board first!' : nextValue ? 'Number added.' : 'Cell cleared.');
+    if (completed) {
+      setIsSubmitting(true);
+      setIsSubmitting(false);
+      if (!winAwarded) {
+        const nextXp = playerXp + reward;
+        setPlayerXp(nextXp);
+        localStorage.setItem(`suko-xp:${playerName}`, String(nextXp));
+        setWinAwarded(true);
+      }
+      setMessage(`${t.boardComplete} +${reward}% ${t.xp}`);
+    } else {
+      setMessage(nextValue ? t.numberAdded : t.cellCleared);
+    }
   };
 
   const handleNumberClick = (number) => {
     if (!selectedCell) {
-      setMessage('Select an empty cell first.');
+      setMessage(t.selectEmptyCell);
       return;
     }
     if (!isStarted) setIsStarted(true);
@@ -110,59 +149,99 @@ export default function SudokuCell() {
   };
 
   const resetGame = () => {
-    setValues(emptyBoard(puzzle));
+    if (!puzzle || isSubmitting) return;
+    setValues(emptyBoard());
+    setPreviousValues(null);
+    setMistakes(0);
+    setHintsUsed(0);
     setSelectedCell(null);
     setSecondsLeft(25 * 60);
     setIsStarted(false);
     setGameOver(false);
+    setGameOverDismissed(false);
     setMatchStatus('idle');
     setOpponentProgress(0);
     setMatchId(null);
-    setMessage('Game reset. Press Start when you are ready.');
+    setFriendPickerOpen(false);
+    setWinAwarded(false);
+    setMessage(t.gameReset);
+  };
+
+  const startGame = () => {
+    if (gameOver) {
+      setValues(emptyBoard());
+      setPreviousValues(null);
+      setMistakes(0);
+      setHintsUsed(0);
+      setSecondsLeft(25 * 60);
+      setGameOver(false);
+      setGameOverDismissed(false);
+      setWinAwarded(false);
+    }
+    setIsStarted(true);
+    setMessage(t.startPlaying);
   };
 
   const findMatch = async () => {
     resetGame();
     setMatchStatus('searching');
-    setMessage('Looking for an opponent...');
+    setMessage(t.lookingForOpponent);
     setMatchId('local-match');
     setMatchStatus('playing');
     setIsStarted(true);
-    setMessage('Opponent found! Complete the board before them.');
+    setMessage(t.opponentFound);
   };
 
   const playWithFriend = async (friend) => {
     setFriendPickerOpen(false);
     resetGame();
     setMatchStatus('searching');
-    setMessage(`Inviting ${friend.name}...`);
+    setMessage(`${t.inviting} ${friend.name}...`);
     setMatchId('local-friend-match');
     setMatchStatus('playing');
     setIsStarted(true);
-    setMessage(`Match started against ${friend.name}!`);
+    setMessage(`${t.matchStarted} ${friend.name}!`);
   };
 
   const giveHint = () => {
     if (!selectedCell || !isStarted || gameOver) {
-      setMessage('Start the game and select an empty cell first.');
+      setMessage(t.startAndSelect);
+      return;
+    }
+    if (hintsUsed >= 3) {
+      setMessage(t.hintsLimit);
       return;
     }
     const { row, column } = selectedCell;
-    if (puzzle[row][column] !== '') return;
-    updateSelectedCell(solution[row][column]);
-    setMessage('Hint added.');
+    if (puzzle[row][column] !== '' || values[row][column] !== '') {
+      setMessage(t.selectEmptyCell);
+      return;
+    }
+    setHintsUsed((current) => current + 1);
+    setMessage(`${t.hintNumber} ${defaultSolution[row][column]} (${hintsUsed + 1}/3)`);
+  };
+
+  const undoLastMove = () => {
+    if (!previousValues || gameOver || isSubmitting) return;
+    setValues(previousValues);
+    setPreviousValues(null);
+    setMessage(t.cellCleared);
   };
 
   return (
     <div className="sudoku-game">
       <div className="sudoku-gamebar">
-        <div>
-          <span className="sudoku-label">TIME LEFT</span>
-          <strong className={secondsLeft < 60 ? 'timer-warning' : ''}>{formatTime()}</strong>
-        </div>
         <div className="sudoku-actions">
+          <button
+            type="button"
+            className="sudoku-control-button start-game-button"
+            onClick={startGame}
+            disabled={isStarted || matchStatus !== 'idle'}
+          >
+            {t.startPlaying}
+          </button>
           <button type="button" className="sudoku-control-button find-match-button" onClick={findMatch} disabled={matchStatus === 'searching' || matchStatus === 'playing'}>
-            {matchStatus === 'searching' ? 'Finding...' : '⚔ Find Match'}
+            {matchStatus === 'searching' ? t.finding : `⚔ ${t.findMatch}`}
           </button>
           <button
             type="button"
@@ -170,47 +249,104 @@ export default function SudokuCell() {
             onClick={() => setFriendPickerOpen((open) => !open)}
             disabled={matchStatus === 'searching' || matchStatus === 'playing'}
           >
-            👥 Play with Friend
+            👥 {t.playWithFriend}
           </button>
-          <button type="button" className="sudoku-control-button" onClick={() => setIsStarted(true)} disabled={isStarted || gameOver || secondsLeft === 0}>
-            {isStarted ? 'Running' : 'Start'}
-          </button>
-          <button type="button" className="sudoku-control-button" onClick={resetGame}>Reset</button>
+          <button type="button" className="sudoku-control-button" onClick={resetGame} disabled={isSubmitting}>{t.reset}</button>
+                  {isStarted && matchStatus === 'idle' && (
+          <div className="solo-timer">
+            <span className="sudoku-label">{t.timeLeft}</span>
+            <strong className={secondsLeft < 60 ? 'timer-warning' : ''}>{formatTime()}</strong>
+          </div>
+        )}
         </div>
+
 
         {friendPickerOpen && (
           <div className="friend-picker">
-            <strong>Choose a friend</strong>
+            <strong>{t.chooseFriend}</strong>
             {friends.map((friend) => (
               <button type="button" key={friend.name} onClick={() => playWithFriend(friend)}>
                 <span className={`friend-picker-dot ${friend.online ? 'online' : ''}`}></span>
                 <span>{friend.name}</span>
-                <small>{friend.online ? 'Online' : 'Offline'}</small>
+                <small>{friend.online ? t.online : t.offline}</small>
               </button>
             ))}
           </div>
         )}
 
-        {matchStatus === 'playing' || matchStatus === 'searching' ? (
-          <div className="match-opponent-card">
+        {(matchStatus === 'playing' || matchStatus === 'searching') && (
+          <div className="match-players" aria-label={t.matchScoreboard}>
+            <div className="match-player-card match-player-you">
+              <span className="match-avatar">🙂</span>
+              <div className="match-opponent-info">
+              <strong>{playerName} <em>{t.you}</em></strong>
+              <span className="player-level-badge">{t.level} {playerLevel}</span>
+              <span>{playerProgress}/{totalEditableCells} {t.cellsSolved}</span>
+            </div>
+            <div className="match-progress"><span style={{ width: `${(playerProgress / totalEditableCells) * 100}%` }} /></div>
+            <div className="level-progress" title={`${playerLevelProgress}% ${t.toNextLevel}`}>
+              <span style={{ width: `${playerLevelProgress}%` }} />
+            </div>
+            </div>
+            <div className="match-time">
+              <span className="sudoku-label">{t.timeLeft}</span>
+              <strong className={secondsLeft < 60 ? 'timer-warning' : ''}>{formatTime()}</strong>
+            </div>
+            <div className="match-player-card opponent-progress-card" key={opponentProgress}>
             <span className="match-avatar">🤖</span>
             <div className="match-opponent-info">
-              <strong>{matchStatus === 'searching' ? 'Searching for opponent...' : 'PuzzleBot opponent'}</strong>
-              <span>{matchStatus === 'searching' ? 'Matching you with another player' : `${opponentProgress}/${totalEditableCells} cells completed`}</span>
+              <strong>{matchStatus === 'searching' ? t.searching : t.puzzleBot}</strong>
+              <span className="player-level-badge">{t.level} {opponentLevel}</span>
+              <span>{matchStatus === 'searching' ? t.matchingPlayer : `${opponentProgress}/${totalEditableCells} ${t.cellsSolved}`}</span>
             </div>
             <div className="match-progress"><span style={{ width: `${(opponentProgress / totalEditableCells) * 100}%` }} /></div>
+            <div className="level-progress"><span style={{ width: '67%' }} /></div>
+            </div>
           </div>
-        ) : null}
-      </div>
+        )}
+          </div>
 
       <div className="sudoku-board-layout">
-        <div className="sudoku-board grid grid-cols-9" aria-label="Sudoku board">
+        <div
+          className="sudoku-board grid grid-cols-9"
+          aria-label={`${gameDifficulty} Sudoku board for ${playerName}`}
+        >
           {values.map((row, rowIndex) =>
             row.map((value, columnIndex) => {
               const fixed = puzzle[rowIndex][columnIndex] !== '';
               const entered = !fixed && value !== '';
               const selected = selectedCell?.row === rowIndex && selectedCell?.column === columnIndex;
-              const blockStart = rowIndex % 3 === 0 && columnIndex % 3 === 0;
+              const selectedValue = selectedCell ? values[selectedCell.row][selectedCell.column] : '';
+              const sharesUnit = selectedCell && (
+                selectedCell.row === rowIndex
+                || selectedCell.column === columnIndex
+                || (
+                  Math.floor(selectedCell.row / 3) === Math.floor(rowIndex / 3)
+                  && Math.floor(selectedCell.column / 3) === Math.floor(columnIndex / 3)
+                )
+              );
+              const sameNumber = Boolean(selectedValue && value && value === selectedValue);
+              const conflicting = Boolean(
+                value
+                && values.some((line, index) => index === rowIndex && line.some((cell, cellIndex) => cell === value && cellIndex !== columnIndex))
+                || value
+                && values.some((line, index) => index !== rowIndex && line[columnIndex] === value)
+                || value
+                && values.some((line, boxRow) =>
+                  line.some((cell, boxColumn) =>
+                    Math.floor(boxRow / 3) === Math.floor(rowIndex / 3)
+                    && Math.floor(boxColumn / 3) === Math.floor(columnIndex / 3)
+                    && (boxRow !== rowIndex || boxColumn !== columnIndex)
+                    && cell === value
+                  )
+                )
+              );
+              const blockBoundary = [
+                rowIndex % 3 === 0 ? 'sudoku-block-top' : '',
+                rowIndex === 8 ? 'sudoku-block-bottom' : '',
+                columnIndex % 3 === 0 ? 'sudoku-block-left' : '',
+                columnIndex === 8 ? 'sudoku-block-right' : '',
+              ].join(' ');
               return (
                 <button
                   type="button"
@@ -218,7 +354,9 @@ export default function SudokuCell() {
                   aria-label={`Row ${rowIndex + 1}, column ${columnIndex + 1}`}
                   className={`sudoku-cell h-10 w-10 sm:h-12 sm:w-12 text-center text-lg ${
                     fixed ? 'sudoku-fixed' : 'sudoku-editable'
-                  } ${entered ? 'sudoku-entered' : ''} ${selected ? 'sudoku-selected' : ''} ${blockStart ? 'sudoku-block-start' : ''}`}
+                  } ${entered ? 'sudoku-entered' : ''} ${conflicting ? 'sudoku-conflicting' : ''} ${
+                    selected ? 'sudoku-selected' : ''
+                  } ${sharesUnit ? 'sudoku-related' : ''} ${sameNumber ? 'sudoku-same-number' : ''} ${blockBoundary}`}
                   onClick={() => setSelectedCell({ row: rowIndex, column: columnIndex })}
                 >
                   {value}
@@ -229,7 +367,10 @@ export default function SudokuCell() {
         </div>
 
         <div className="sudoku-tools">
-          <div className="sudoku-number-pad" aria-label="Number pad">
+          <div className={`mistakes-counter ${mistakes === 3 ? 'mistakes-limit' : ''}`} role="status">
+            {t.mistakes}: <strong>{mistakes}/3</strong>
+          </div>
+          <div className="sudoku-number-pad" aria-label={t.numberPad}>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
               <button type="button" key={number} onClick={() => handleNumberClick(number)}>{number}</button>
             ))}
@@ -237,19 +378,41 @@ export default function SudokuCell() {
           <div className="sudoku-secondary-actions">
             <button
               type="button"
-              className="sudoku-control-button sudoku-icon-button"
-              onClick={() => updateSelectedCell('')}
-              aria-label="Delete selected number"
-              title="Delete selected number"
+              className="sudoku-icon-button sudoku-toolbar-button"
+              onClick={undoLastMove}
+              aria-label="Undo last move"
+              title="Undo last move"
+              disabled={!previousValues || gameOver || isSubmitting}
             >
-              🗑️
+              ↶
             </button>
             <button
               type="button"
-              className="sudoku-control-button sudoku-icon-button"
+              className="sudoku-icon-button sudoku-toolbar-button"
+              onClick={() => updateSelectedCell('')}
+              aria-label={t.deleteNumber}
+              title={t.deleteNumber}
+              disabled={!selectedCell || gameOver || isSubmitting}
+            >
+              ⌫
+            </button>
+            <button
+              type="button"
+              className="sudoku-icon-button sudoku-toolbar-button sudoku-notes-button"
+              aria-label="Notes mode is off"
+              title="Notes mode is off"
+              disabled
+            >
+              <span>✎</span>
+              <small>OFF</small>
+            </button>
+            <button
+              type="button"
+              className="sudoku-icon-button sudoku-toolbar-button"
               onClick={giveHint}
-              aria-label="Get a hint"
-              title="Get a hint"
+              aria-label={t.getHint}
+              title={t.getHint}
+              disabled={hintsUsed >= 3 || gameOver || isSubmitting}
             >
               💡
             </button>
@@ -257,6 +420,25 @@ export default function SudokuCell() {
         </div>
       </div>
       <p className="sudoku-message">{message}</p>
+      {gameOver && mistakes >= 3 && !gameOverDismissed && (
+        <div
+          className="sudoku-game-over-overlay"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setGameOverDismissed(true);
+          }}
+        >
+          <div className="sudoku-game-over" role="alert" aria-modal="true">
+            <div className="sakura-sad-crop" aria-hidden="true">
+              <img src="/assets/sakura-game-over.png" alt="" />
+            </div>
+            <div className="sudoku-game-over-copy">
+              <h2>{t.gameOverTitle}</h2>
+              <p>{t.gameOverMotivation}</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

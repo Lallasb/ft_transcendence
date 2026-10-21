@@ -3,14 +3,27 @@ import Navbar from './components/Navbar';
 import Sodokucell from './components/SudokuCell';
 import Chatbox from './components/ChatBox';
 import Login from './components/Login';
+import TutorialModal from './components/TutorialModal';
 import { getTranslations } from './i18n';
+import  LiveMatches  from  './components/LiveMatches'
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [gameMode, setGameMode] = useState('classic');
+  const [gameMode, setGameMode] = useState('easy');
   const [theme, setTheme] = useState(() => localStorage.getItem('sudoku-theme') || 'dark');
   const [language, setLanguage] = useState(() => localStorage.getItem('sudoku-language') || 'en');
+  const [dismissedTutorialKey, setDismissedTutorialKey] = useState(null);
   const t = getTranslations(language);
+
+  const closeTutorial = () => {
+    const tutorialKey = `suko-tutorial-seen:${user.username}`;
+    localStorage.setItem(tutorialKey, 'true');
+    setDismissedTutorialKey(tutorialKey);
+  };
+  const tutorialKey = user ? `suko-tutorial-seen:${user.username}` : null;
+  const showTutorial = Boolean(
+    user && dismissedTutorialKey !== tutorialKey && localStorage.getItem(tutorialKey) !== 'true',
+  );
 
   const handleThemeChange = (nextTheme) => {
     setTheme(nextTheme);
@@ -23,7 +36,13 @@ export default function App() {
   };
 
   if (!user) {
-    return <Login language={language} onLanguageChange={handleLanguageChange} onLoginSuccess={(userData) => setUser(userData)} />;
+    return (
+      <Login
+        language={language}
+        onLanguageChange={handleLanguageChange}
+        onLoginSuccess={(userData) => setUser(userData || { username: 'Player' })}
+      />
+    );
   }
 
   return (
@@ -44,7 +63,7 @@ export default function App() {
       <main className="game-layout flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row gap-8 items-center lg:items-start justify-center">
         <section className="game-board-panel flex flex-col items-center gap-6 w-full lg:w-auto">
           <div className="game-card bg-gray-900 border border-gray-800 p-4 sm:p-6 rounded-2xl shadow-2xl flex flex-col items-center">
-            <Sodokucell user={user} difficulty={gameMode} />
+            <Sodokucell user={user} difficulty={gameMode} t={t} />
           </div>
         </section>
         <aside className="chat-lobby game-card w-full lg:w-80 h-96 lg:h-[540px] bg-gray-900 border border-gray-800 rounded-2xl shadow-xl flex flex-col overflow-hidden">
@@ -75,6 +94,7 @@ export default function App() {
           <button type="button">{t.privacy}</button>
         </nav>
       </footer>
+      {showTutorial && <TutorialModal onClose={closeTutorial} t={t} />}
     </div>
   );
 }

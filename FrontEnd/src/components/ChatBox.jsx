@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 export default function ChatBox({ t }) {
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([
-    { id: 1, username: 'SukoBot', author: 'SukoBot', initial: 'S', role: 'SYSTEM', text: 'Welcome to the match lobby.' },
+    { id: 1, username: 'SukoBot', author: 'SukoBot', initial: 'S', role: 'SYSTEM', text: t.welcomeLobby },
   ]);
   const [selectedProfile, setSelectedProfile] = useState(null);
   const chatRef = useRef(null);
@@ -68,10 +68,10 @@ export default function ChatBox({ t }) {
                   </span>
                   <div>
                     <strong>{item.username}</strong>
-                    <span>{item.role === 'SYSTEM' ? 'Lobby system' : 'Suko player'}</span>
+                    <span>{item.role === 'SYSTEM' ? t.lobbySystem : t.sukoPlayer}</span>
                   </div>
                 </div>
-                <small>{item.role === 'SYSTEM' ? 'Official match lobby messages' : 'Active in the match lobby'}</small>
+                <small>{item.role === 'SYSTEM' ? t.officialLobbyMessages : t.activeLobbyPlayer}</small>
               </div>
             )}
           </div>
