@@ -5,7 +5,6 @@ import Chatbox from './components/ChatBox';
 import Login from './components/Login';
 import TutorialModal from './components/TutorialModal';
 import { getTranslations } from './i18n';
-import  LiveMatches  from  './components/LiveMatches'
 
 export default function App() {
   const [user, setUser] = useState(null);
