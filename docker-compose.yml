@@ -1,23 +1,61 @@
+
 services:
-  backend:
-    build: ./backend
-    container_name: backend
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: postgres-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    networks:
+      - transcendence-net
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  game-service:
+    build: ./game-service
+    container_name: game-service
     ports:
-    - "8080:8080"
+      - "8082:8082"
+    environment:
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?POSTGRES_USER is required}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    depends_on:
+      - postgres-db
+    networks:
+      - transcendence-net
+
+  public-api-service:
+    build: ./public-api-service
+    container_name: public-api-service
+    ports:
+      - "8083:8083"
+    environment:
+      SERVER_PORT: 8083
+      GAME_SERVICE_URL: http://game-service:8082
+      API_KEY: ${API_KEY:?API_KEY is required}
+    depends_on:
+      - game-service
     networks:
       - transcendence-net
 
   frontend:
-    build: ./FrontEnd
+    build: ./frontend
     container_name: frontend
     ports:
-      - "8081:80"
-      - "4443:443"
+      - "80:80"
+      - "443:443"
     depends_on:
-      - backend
+      - game-service
+      - public-api-service
     networks:
       - transcendence-net
 
 networks:
   transcendence-net:
     driver: bridge
+
+volumes:
+  postgres-data:

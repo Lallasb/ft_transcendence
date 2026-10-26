@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let's test login and profile</title>
+<style>
+  :root {
+    --bg: #f5f3ef; --card: #ffffff; --text: #26231f; --muted: #6b665e;
+    --line: #e2ded6; --accent: #2f6f5e; --accent-text: #ffffff;
+    --good: #1d7a4d; --goodbg: #e4f3ea; --bad: #b3322a; --badbg: #fae9e7; --info: #ece9e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #181715; --card: #22211e; --text: #ece9e2; --muted: #a29d93;
+      --line: #36342f; --accent: #5fb89f; --accent-text: #10211c;
+      --good: #6fd9a3; --goodbg: #1a3027; --bad: #ff9088; --badbg: #3a2220; --info: #2c2a26;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.7rem; margin: 0 0 6px; }
+  .intro { color: var(--muted); margin: 0 0 24px; }
+  .part { font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 28px 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .help { color: var(--muted); font-size: .95rem; margin: 0 0 14px; }
+  label { display: block; font-size: .92rem; color: var(--muted); margin: 0 0 4px; }
+  input {
+    width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .fields { display: grid; gap: 12px; }
+  button {
+    font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
+  }
+  button.main { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: .5; cursor: wait; }
+  input:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .say { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--info); display: none; }
+  .say.show { display: block; }
+  .say.good { background: var(--goodbg); color: var(--good); }
+  .say.bad { background: var(--badbg); color: var(--bad); }
+  .say small { display: block; color: var(--muted); margin-top: 2px; }
+  .pcard { display: flex; gap: 14px; align-items: center; margin-top: 12px; padding: 12px; background: var(--card); color: var(--text); border-radius: 8px; border: 1px solid var(--line); }
+  .avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; font-size: 1.4rem; font-weight: 700; }
+  .pcard dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: .95rem; word-break: break-word; }
+  .pcard dt { color: var(--muted); }
+  .pcard dd { margin: 0; }
+  .checks { list-style: none; padding: 0; margin: 16px 0 0; }
+  .checks li { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .checks li.grp { display: block; border-top: 0; padding: 14px 0 2px; font-weight: 700; }
+  .mark { flex: none; width: 24px; height: 24px; border-radius: 50%; text-align: center; font-weight: 700; line-height: 24px; background: var(--info); color: var(--muted); }
+  .mark.good { background: var(--goodbg); color: var(--good); }
+  .mark.bad { background: var(--badbg); color: var(--bad); }
+  .checks .why { display: block; color: var(--bad); font-size: .92rem; }
+  .verdict { margin: 16px 0 0; font-weight: 600; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--muted); }
+  pre {
+    background: var(--info); padding: 12px; border-radius: 8px; overflow-x: auto;
+    font: .85rem/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Let's test login and profile</h1>
+  <p class="intro">Go through the steps in order, or press "Check everything" at the bottom. After each step the page tells you in plain words what happened.</p>
+
+  <p class="part">Part 1: Login</p>
+
+  <div class="card">
+    <h2>Step 1: Create an account</h2>
+    <p class="help">Pick any email and password. This is like signing up on a website.</p>
+    <div class="fields">
+      <div><label for="email">Email</label><input id="email" type="text" value="name@test.com" autocomplete="off"></div>
+      <div><label for="password">Password</label><input id="password" type="text" value="******" autocomplete="off"></div>
+    </div>
+    <p style="margin:14px 0 0"><button class="main" id="b1">Create my account</button></p>
+    <div class="say" id="s1"></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 2: Log in</h2>
+    <p class="help">Uses the same email and password. If it works, the server gives you a pass (called a token).</p>
+    <button class="main" id="b2">Log me in</button>
+    <div class="say" id="s2"></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 3: Ask who you are</h2>
+    <p class="help">Shows your pass to the server. It should answer with your email.</p>
+    <button class="main" id="b3">Who am I?</button>
+    <div class="say" id="s3"></div>
+  </div>
+
+  <p class="part">Part 2: Profile</p>
+
+  <div class="card">
+    <h2>Step 4: See my profile</h2>
+    <p class="help">Asks the server for your profile page. You need to be logged in (step 2). The first time, the server makes a default profile for you.</p>
+    <button class="main" id="b4">Show my profile</button>
+    <div class="say" id="s4"></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 5: Change my profile</h2>
+    <p class="help">Choose a new username. You can also change the avatar link, or leave it empty to keep the old one.</p>
+    <div class="fields">
+      <div><label for="newname">New username</label><input id="newname" type="text" value="name" autocomplete="off"></div>
+      <div><label for="newavatar">New avatar link (optional)</label><input id="newavatar" type="text" placeholder="/avatars/me.png" autocomplete="off"></div>
+    </div>
+    <p style="margin:14px 0 0"><button class="main" id="b5">Save my changes</button></p>
+    <div class="say" id="s5"></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 6: Look at someone's profile</h2>
+    <p class="help">Type a username. This is what other players would see. It does not need a pass, and it should not show the email.</p>
+    <div class="fields">
+      <div><label for="lookup">Username</label><input id="lookup" type="text" value="name" autocomplete="off"></div>
+    </div>
+    <p style="margin:14px 0 0"><button class="main" id="b6">Look it up</button></p>
+    <div class="say" id="s6"></div>
+  </div>
+
+  <p class="part">Or let the page do it all</p>
+
+  <div class="card">
+    <h2>Check everything for me</h2>
+    <p class="help">Runs 15 quick checks, including the ones where things should be refused. It uses new emails each time, so you can run it again and again.</p>
+    <div class="row">
+      <button class="main" id="ball">Check everything</button>
+      <button id="bcopy">Copy the results</button>
+    </div>
+    <ul class="checks" id="checks"></ul>
+    <p class="verdict" id="verdict"></p>
+  </div>
+
+  <details>
+    <summary>Technical details (what was really sent)</summary>
+    <pre id="tech">Nothing sent yet.</pre>
+  </details>
+  <details>
+    <summary>Server address</summary>
+    <p class="help" style="margin-top:10px">Where your Spring app runs. Usually you don't need to change it.</p>
+    <input id="base">
+  </details>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let token = "";
+  let copyText = "";
+
+  $("base").value = location.protocol.startsWith("http") ? location.origin : "http://localhost:8080";
+
+  // Sends a request. Never crashes: problems come back as r.error
+  async function call(method, path, body, auth) {
+    const url = $("base").value.replace(/\/+$/, "") + path;
+    const headers = {};
+    if (body) headers["Content-Type"] = "application/json";
+    if (auth) headers["Authorization"] = auth;
+    const r = { status: 0, json: null, text: "", error: "" };
+    try {
+      const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      r.status = res.status;
+      r.text = await res.text();
+      try { r.json = JSON.parse(r.text); } catch (e) {}
+    } catch (e) {
+      r.error = e.message;
+    }
+    $("tech").textContent =
+      "SENT\n" + method + " " + url + "\n" +
+      Object.entries(headers).map(([k, v]) => k + ": " + v).join("\n") +
+      (body ? "\n" + JSON.stringify(body) : "") +
+      "\n\nRECEIVED\n" + (r.error ? "No answer: " + r.error : "Status " + r.status + "\n" + r.text);
+    return r;
+  }
+
+  const bearer = (t) => (t ? "Bearer " + t : "");
+
+  // Shows a message box. Optionally shows a little profile card under it.
+  function say(id, kind, text, small, profile) {
+    const el = $(id);
+    el.className = "say show " + kind;
+    el.textContent = text;
+    if (small) { const s = document.createElement("small"); s.textContent = small; el.append(s); }
+    if (profile) el.append(profileCard(profile));
+  }
+
+  function profileCard(p) {
+    const wrap = document.createElement("div");
+    wrap.className = "pcard";
+    const av = document.createElement("div");
+    av.className = "avatar";
+    av.textContent = (p.username || "?").charAt(0).toUpperCase();
+    const dl = document.createElement("dl");
+    const rows = [["Username", p.username], ["Email", p.email], ["Avatar", p.avatarUrl], ["Online", p.online === undefined ? undefined : (p.online ? "yes" : "no")]];
+    rows.forEach(([k, v]) => {
+      if (v === undefined) return;
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = String(v);
+      dl.append(dt, dd);
+    });
+    wrap.append(av, dl);
+    return wrap;
+  }
+
+  // Plain-words help when something goes wrong
+  function hint(r, expected) {
+    if (r.error) return "I can't reach the server. Is your Spring app running?";
+    if (r.status === 404) return "The server doesn't know this address. Check that the controller is in the same package as DemoApplication and that the path is right.";
+    if (r.status === 400 || r.status === 415) return "The server didn't understand what was sent. Check that your method uses @RequestBody.";
+    if (r.status === 500) return "The server crashed. Look for the red error in your Spring console.";
+    if (r.status === 401 && expected !== 401) return "The server refused. If this happens on every check, the security starter may still be in pom.xml.";
+    return "I expected " + expected + " but the server said " + r.status + ".";
+  }
+
+  const creds = () => ({ email: $("email").value.trim(), password: $("password").value });
+  const lock = (on) => document.querySelectorAll("button").forEach((b) => (b.disabled = on));
+
+  // ---------- Part 1: login ----------
+  $("b1").onclick = async () => {
+    lock(true);
+    const r = await call("POST", "/api/auth/signup", creds());
+    if (r.status === 201) say("s1", "good", "Done! Your account is created.", "Now go to step 2.");
+    else if (r.status === 409) say("s1", "bad", "This email is already used.", "That's fine. Skip to step 2, or try another email.");
+    else say("s1", "bad", "That didn't work.", hint(r, 201));
+    lock(false);
+  };
+
+  $("b2").onclick = async () => {
+    lock(true);
+    const r = await call("POST", "/api/auth/login", creds());
+    if (r.status === 200 && r.json && r.json.token) {
+      token = r.json.token;
+      say("s2", "good", "You're in! The server gave you a pass.", "Your pass: " + token);
+    } else if (r.status === 401) {
+      say("s2", "bad", "Wrong email or password.", "Did you do step 1 with these exact same values? The server forgets accounts when it restarts.");
+    } else say("s2", "bad", "That didn't work.", hint(r, 200));
+    lock(false);
+  };
+
+  $("b3").onclick = async () => {
+    lock(true);
+    const r = await call("GET", "/api/auth/me", null, bearer(token));
+    if (r.status === 200 && r.json) say("s3", "good", "The server knows you: " + r.json.email, "This is how the rest of the app knows who is playing.");
+    else if (r.status === 401) say("s3", "bad", "The server doesn't know who you are.", token ? "The pass was refused." : "You have no pass yet. Do step 2 first.");
+    else say("s3", "bad", "That didn't work.", hint(r, 200));
+    lock(false);
+  };
+
+  // ---------- Part 2: profile ----------
+  $("b4").onclick = async () => {
+    lock(true);
+    const r = await call("GET", "/api/users/me", null, bearer(token));
+    if (r.status === 200 && r.json) say("s4", "good", "Here is your profile.", "Only you see the email. Other players don't.", r.json);
+    else if (r.status === 401) say("s4", "bad", "The server says you are not logged in.", token ? "The pass was refused." : "You have no pass yet. Do step 2 first.");
+    else say("s4", "bad", "That didn't work.", hint(r, 200));
+    lock(false);
+  };
+
+  $("b5").onclick = async () => {
+    lock(true);
+    const body = { username: $("newname").value.trim(), avatarUrl: $("newavatar").value.trim() };
+    const r = await call("PUT", "/api/users/me", body, bearer(token));
+    if (r.status === 200 && r.json) say("s5", "good", "Saved! This is your profile now.", "", r.json);
+    else if (r.status === 409) say("s5", "bad", "That username is already taken.", "Try another one.");
+    else if (r.status === 401) say("s5", "bad", "The server says you are not logged in.", token ? "The pass was refused." : "You have no pass yet. Do step 2 first.");
+    else say("s5", "bad", "That didn't work.", hint(r, 200));
+    lock(false);
+  };
+
+  $("b6").onclick = async () => {
+    lock(true);
+    const name = $("lookup").value.trim();
+    const r = await call("GET", "/api/users/" + encodeURIComponent(name));
+    if (r.status === 200 && r.json) {
+      const hasEmail = "email" in r.json;
+      say("s6", hasEmail ? "bad" : "good",
+        hasEmail ? "Careful: the email is visible to everyone." : "Found them. This is the public view.",
+        hasEmail ? "The public profile should not contain the email." : "Notice there is no email. That is on purpose.",
+        r.json);
+    } else if (r.status === 404) say("s6", "bad", "No user with that name.", "Do step 4 first so your profile exists, then use your username.");
+    else say("s6", "bad", "That didn't work.", hint(r, 200));
+    lock(false);
+  };
+
+  // ---------- Check everything ----------
+  $("ball").onclick = async () => {
+    lock(true);
+    const stamp = Date.now();
+    const A = { email: "check" + stamp + "@test.com", password: "secret123" };
+    const B = { email: "other" + stamp + "@test.com", password: "secret123" };
+    const nameA = "name" + stamp;
+    let tokA = "";
+
+    const checks = [
+      { group: "Login" },
+      { text: "A new person can create an account", expect: 201,
+        run: () => call("POST", "/api/auth/signup", A) },
+      { text: "The same email can't be used twice", expect: 409,
+        run: () => call("POST", "/api/auth/signup", A) },
+      { text: "The right password lets you in", expect: 200,
+        run: async () => { const r = await call("POST", "/api/auth/login", A); if (r.json && r.json.token) tokA = r.json.token; return r; } },
+      { text: "A wrong password is refused", expect: 401,
+        run: () => call("POST", "/api/auth/login", { email: A.email, password: "nope" }) },
+      { text: "An email that doesn't exist is refused", expect: 401,
+        run: () => call("POST", "/api/auth/login", { email: "ghost" + stamp + "@test.com", password: "x" }) },
+      { text: "Your pass shows who you are", expect: 200,
+        run: () => call("GET", "/api/auth/me", null, bearer(tokA)),
+        also: (r) => r.json && r.json.email === A.email },
+      { text: "No pass means no entry", expect: 401,
+        run: () => call("GET", "/api/auth/me") },
+      { text: "A made-up pass is refused", expect: 401,
+        run: () => call("GET", "/api/auth/me", null, "Bearer abc") },
+
+      { group: "Profile" },
+      { text: "Your profile loads, with a username and a default avatar", expect: 200,
+        run: () => call("GET", "/api/users/me", null, bearer(tokA)),
+        also: (r) => r.json && r.json.email === A.email && !!r.json.username && !!r.json.avatarUrl },
+      { text: "Your profile is hidden without a pass", expect: 401,
+        run: () => call("GET", "/api/users/me") },
+      { text: "You can change your username", expect: 200,
+        run: () => call("PUT", "/api/users/me", { username: nameA, avatarUrl: "" }, bearer(tokA)),
+        also: (r) => r.json && r.json.username === nameA },
+      { text: "Changing a profile without a pass is refused", expect: 401,
+        run: () => call("PUT", "/api/users/me", { username: "hacker", avatarUrl: "" }) },
+      { text: "Anyone can see your public profile, without your email", expect: 200,
+        run: () => call("GET", "/api/users/" + encodeURIComponent(nameA)),
+        also: (r) => r.json && r.json.username === nameA && !("email" in r.json) },
+      { text: "A username that doesn't exist gives 'not found'", expect: 404,
+        run: () => call("GET", "/api/users/nobody" + stamp) },
+      { text: "A username already taken by someone else is refused", expect: 409,
+        run: async () => {
+          // make a second person, then try to steal the first person's username
+          await call("POST", "/api/auth/signup", B);
+          const lr = await call("POST", "/api/auth/login", B);
+          const tokB = lr.json && lr.json.token ? lr.json.token : "";
+          await call("GET", "/api/users/me", null, bearer(tokB));
+          return call("PUT", "/api/users/me", { username: nameA, avatarUrl: "" }, bearer(tokB));
+        } },
+    ];
+
+    const total = checks.filter((c) => !c.group).length;
+    const list = $("checks");
+    list.innerHTML = "";
+    $("verdict").textContent = "Checking...";
+
+    const items = checks.map((c) => {
+      const li = document.createElement("li");
+      if (c.group) { li.className = "grp"; li.textContent = c.group; list.append(li); return null; }
+      const mark = document.createElement("span"); mark.className = "mark"; mark.textContent = "...";
+      const body = document.createElement("div"); body.textContent = c.text;
+      li.append(mark, body); list.append(li);
+      return { mark, body };
+    });
+
+    let passed = 0;
+    const lines = [];
+    for (let i = 0; i < checks.length; i++) {
+      const c = checks[i];
+      if (c.group) { lines.push("", c.group.toUpperCase()); continue; }
+      const r = await c.run();
+      let ok = r.status === c.expect;
+      if (ok && c.also) ok = !!c.also(r);
+      if (ok) passed++;
+      items[i].mark.className = "mark " + (ok ? "good" : "bad");
+      items[i].mark.textContent = ok ? "\u2713" : "\u2717";
+      let msg = "";
+      if (!ok) {
+        msg = r.status === c.expect ? "The server answered " + r.status + ", but the content was not what I expected. Open the technical details." : hint(r, c.expect);
+        const w = document.createElement("span"); w.className = "why"; w.textContent = msg;
+        items[i].body.append(w);
+      }
+      lines.push((ok ? "OK    " : "FAIL  ") + c.text + (ok ? "" : "  -> " + msg));
+    }
+    $("verdict").textContent = passed === total
+      ? "All " + total + " checks passed. Your login and profile are ready to share with the team."
+      : passed + " of " + total + " checks passed. Read the red notes above to see what to fix.";
+    copyText = passed + " of " + total + " checks passed\n" + lines.join("\n");
+    lock(false);
+  };
+
+  $("bcopy").onclick = async () => {
+    const t = copyText || "No checks run yet.";
+    try { await navigator.clipboard.writeText(t); $("verdict").textContent += " (Copied!)"; }
+    catch (e) {
+      const ta = document.createElement("textarea"); ta.value = t; document.body.append(ta); ta.select();
+      try { document.execCommand("copy"); $("verdict").textContent += " (Copied!)"; } catch (e2) {}
+      ta.remove();
+    }
+  };
+</script>
+</body>
+</html>
