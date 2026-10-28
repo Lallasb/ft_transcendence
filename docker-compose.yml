@@ -1,9 +1,29 @@
 services:
-  backend:
-    build: ./backend
-    container_name: backend
+
+  postgres-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - transcendence-net
+
+  public-api-service:
+    build: ./public-api-service
+    container_name: public-api-service
     ports:
-    - "8080:8080"
+      - "8080:8083"
+    environment:
+      SERVER_PORT: 8083
+      API_KEY: ${API_KEY:?API_KEY is required}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - postgres-db
     networks:
       - transcendence-net
 
@@ -14,9 +34,12 @@ services:
       - "8081:80"
       - "4443:443"
     depends_on:
-      - backend
+      - public-api-service
     networks:
       - transcendence-net
+
+volumes:
+  postgres-data:
 
 networks:
   transcendence-net:
