@@ -17,6 +17,17 @@ services:
       - backend
     networks:
       - transcendence-net
+    
+
+
+  # user-service:
+  #   build: ./FrontEnd
+  #   container_name: frontend
+  #   ports:
+  #   - "8082:80"
+  #   # - "4443:443"
+  #   networks:
+  #   - transcendence-net
 
 networks:
   transcendence-net:

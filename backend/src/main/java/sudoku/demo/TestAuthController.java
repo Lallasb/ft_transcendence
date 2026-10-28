@@ -56,3 +56,9 @@ public class TestAuthController {
         return ResponseEntity.ok(Map.of("email", email));
     }
 }
+
+
+
+
+///heapernet
+//entity => class of users in the database
