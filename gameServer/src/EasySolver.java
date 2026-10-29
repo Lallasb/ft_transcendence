@@ -45,7 +45,7 @@ class EasySolver {
 				if (CountSetBits(candidates[i][j]) == 0)
 					return (-1);
 				if (CountSetBits(candidates[i][j]) == 1 && board[i][j] == 0) {
-					board[i][j] = Log2(candidates[i][j]) + 1;
+					board[i][j] = Log2(candidates[i][j]);
 					UpdateCadidates(candidates, i, j, board[i][j]);
 					AddBitMask(mask, i, j, board[i][j]);
 					return (1);

@@ -37,6 +37,14 @@ services:
       - public-api-service
     networks:
       - transcendence-net
+  
+  game-server:
+    build: ./gameServer
+    container_name: game-server
+    environment:
+      PORT: 8084
+    networks:
+      - transcendence-net
 
 volumes:
   postgres-data:
