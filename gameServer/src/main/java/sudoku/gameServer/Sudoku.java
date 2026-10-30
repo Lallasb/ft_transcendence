@@ -1,3 +1,5 @@
+package sudoku.gameServer;
+
 import java.util.Random;
 import java.util.Arrays;
 

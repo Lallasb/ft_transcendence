@@ -1,3 +1,5 @@
+package sudoku.gameServer;
+
 class EasySolver {
 	boolean			FilledGrid(int[] mask) {
 		int size = 0;

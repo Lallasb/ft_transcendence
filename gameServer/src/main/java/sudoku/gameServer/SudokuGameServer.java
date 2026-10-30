@@ -1,6 +1,5 @@
-import com.sun.net.httpserver.HttpServer;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
+package sudoku.gameServer;
+
 import java.util.Random;
 import java.util.Arrays;
 
@@ -104,62 +103,44 @@ class SudokuGrid {
 	}
 }
 
-public class SudokuGridMaker {
-	static String GridToJson (int[][] grid) {
-		StringBuilder str = new StringBuilder("[");
-		for (int i = 0; i < 9; i++) {
-			str.append("[");
-			for (int j = 0; j < 9; j++) {
-				str.append(grid[i][j]);
-				if (j != 8) str.append(",");
-			}
-			str.append("]");
-		}
-		str.append("]");
-		return str.toString();
-	}
-	static String toJson(SudokuGrid sg) {
-		StringBuilder str = new StringBuilder("{");
-		str.append("\"Grid\":");
-		str.append(GridToJson(sg.grid));
-		str.append(",\"FilledGrid\":");
-		str.append(GridToJson(sg.filledGrid));
-		str.append("}");
-		return str.toString();
-	}
-    public static void main(String[] args) throws Exception {
-        // int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8084"));
-        // HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
-
-        // server.createContext("/grid", exchange -> {
-        //     if (!"GET".equals(exchange.getRequestMethod())) {
-        //         exchange.sendResponseHeaders(405, -1);
-        //         return;
-        //     }
-        //     SudokuGrid g = new SudokuGrid();
-        //     byte[] body = toJson(g).getBytes(StandardCharsets.UTF_8);
-        //     exchange.getResponseHeaders().set("Content-Type", "application/json");
-        //     exchange.sendResponseHeaders(200, body.length);
-        //     exchange.getResponseBody().write(body);
-        //     exchange.close();
-        // });
-
-        // server.setExecutor(java.util.concurrent.Executors.newFixedThreadPool(4));
-        // server.start();
-		SudokuGrid g = new SudokuGrid();
-		// System.out.println(toJson(g));
-		// for (int i = 0; i < 9; i++) {
-		// 	for (int j = 0; j < 9; j++) {
-		// 		System.out.print(g.grid[i][j] + " ");
-		// 	}
-		// 	System.out.println();
-		// }
-		// System.out.println();
-		// for (int i = 0; i < 9; i++) {
-		// 	for (int j = 0; j < 9; j++) {
-		// 		System.out.print(g.filledGrid[i][j] + " ");
-		// 	}
-		// 	System.out.println();
-		// }
-	}
-}
+// public class SudokuGameServer {
+// 	static String GridToJson (int[][] grid) {
+// 		StringBuilder str = new StringBuilder("[");
+// 		for (int i = 0; i < 9; i++) {
+// 			str.append("[");
+// 			for (int j = 0; j < 9; j++) {
+// 				str.append(grid[i][j]);
+// 				if (j != 8) str.append(",");
+// 			}
+// 			str.append("]");
+// 		}
+// 		str.append("]");
+// 		return str.toString();
+// 	}
+// 	static String toJson(SudokuGrid sg) {
+// 		StringBuilder str = new StringBuilder("{");
+// 		str.append("\"Grid\":");
+// 		str.append(GridToJson(sg.grid));
+// 		str.append(",\"FilledGrid\":");
+// 		str.append(GridToJson(sg.filledGrid));
+// 		str.append("}");
+// 		return str.toString();
+// 	}
+//     public static void main(String[] args) throws Exception {
+// 		SudokuGrid g = new SudokuGrid();
+// 		// System.out.println(toJson(g));
+// 		// for (int i = 0; i < 9; i++) {
+// 		// 	for (int j = 0; j < 9; j++) {
+// 		// 		System.out.print(g.grid[i][j] + " ");
+// 		// 	}
+// 		// 	System.out.println();
+// 		// }
+// 		// System.out.println();
+// 		// for (int i = 0; i < 9; i++) {
+// 		// 	for (int j = 0; j < 9; j++) {
+// 		// 		System.out.print(g.filledGrid[i][j] + " ");
+// 		// 	}
+// 		// 	System.out.println();
+// 		// }
+// 	}
+// }
