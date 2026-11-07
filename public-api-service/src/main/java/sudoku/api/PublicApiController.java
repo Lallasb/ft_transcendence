@@ -20,7 +20,7 @@ public class PublicApiController {
     private final RestTemplate restTemplate = new RestTemplate();
 
     private final String GAME_SERVICE_URL =
-            "http://game-service:8082/internal/games";
+            "http://game-server:8080/internal/games";
 
     @Operation(summary = "Get all games")
     @ApiResponses(value = {

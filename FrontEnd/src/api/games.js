@@ -1,12 +1,13 @@
-const API = 'http://localhost:80/api';
+const API = '/api';
 
 async function post_method(endpoint, body) {
   const response = await fetch(`${API}/${endpoint}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json'},
+	
     body: JSON.stringify(body),
   });
-
+  console.log(response.status);
   if (!response.ok) {
     throw new Error(`Request failed (${response.status})`);
   }

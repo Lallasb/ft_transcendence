@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createGame } from '../api/games';
 
 const defaultSolution = [
   [5, 3, 4, 6, 7, 8, 9, 1, 2],
@@ -167,7 +168,7 @@ export default function SudokuCell({ user, difficulty, t }) {
     setMessage(t.gameReset);
   };
 
-  const startGame = () => {
+  const startGame = async () => {
     if (gameOver) {
       setValues(emptyBoard());
       setPreviousValues(null);
@@ -178,8 +179,19 @@ export default function SudokuCell({ user, difficulty, t }) {
       setGameOverDismissed(false);
       setWinAwarded(false);
     }
-    setIsStarted(true);
-    setMessage(t.startPlaying);
+	try {
+		const game = await createGame('classic');
+		// console.log('game.gameId');
+		const grid = game.grid.map(row => row.map(c => (c === 0 ? '' : String(c))));
+		// setPuzzle(grid);
+		setValues(grid);
+		// setGameId(game.gameId);
+		setIsStarted(true);
+		setMessage(t.startPlaying);
+	} catch (error) {
+		console.error(error); 
+		setMessage('Could not reach the server');
+	}
   };
 
   const findMatch = async () => {
