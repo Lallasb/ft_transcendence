@@ -7,9 +7,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class GridController {
-	@PostMapping("/internal/games")
-	public Map<String, Object> grid() {
-		SudokuGrid g = new SudokuGrid();
-		return Map.of("grid", g.grid, "gameId", "1");
-	}
+    private final GameStore store;
+    public GridController(GameStore store) { this.store = store; }
+
+    @PostMapping("/internal/games")
+    public Map<String, Object> create() {
+		Game g = new Game();
+        store.save(g);
+        return Map.of("grid", g.Grid, "gameId", g.gameId);
+    }
 }

@@ -80,19 +80,6 @@ class SudokuGrid {
 			else
 				clues--;
 		}
-		// Random rand = new Random();
-        // while (n > 45) {
-        //     i = rand.nextInt(9);
-        //     j = rand.nextInt(9);
-        //     if (grid[i][j] == 0)
-        //         continue;
-        //     temp = grid[i][j];
-        //     grid[i][j] = 0;
-        //     if (es.EasySolve(grid) != 1)
-        //         grid[i][j] = temp;
-        //     // else
-        //         n--;
-        // }
 	}
 	SudokuGrid() {
 		FillRandomDiagonalCells();

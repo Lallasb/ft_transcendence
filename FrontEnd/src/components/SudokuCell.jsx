@@ -21,6 +21,7 @@ export default function SudokuCell({ user, difficulty, t }) {
 
   const [puzzle] = useState(emptyBoard);
   const [values, setValues] = useState(emptyBoard);
+  const	[gameId, setGameId] = useState(0);
   const [previousValues, setPreviousValues] = useState(null);
   const [mistakes, setMistakes] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
@@ -185,7 +186,8 @@ export default function SudokuCell({ user, difficulty, t }) {
 		const grid = game.grid.map(row => row.map(c => (c === 0 ? '' : String(c))));
 		// setPuzzle(grid);
 		setValues(grid);
-		// setGameId(game.gameId);
+		setGameId(game.gameId);
+		console.log(game.gameId);
 		setIsStarted(true);
 		setMessage(t.startPlaying);
 	} catch (error) {
