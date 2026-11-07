@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createGame } from '../api/games';
+import { checkCell } from '../api/games';
 
 const defaultSolution = [
   [5, 3, 4, 6, 7, 8, 9, 1, 2],
@@ -90,7 +91,7 @@ export default function SudokuCell({ user, difficulty, t }) {
     return `${minutes}:${seconds}`;
   };
 
-  const updateSelectedCell = (value, allowStarting = false) => {
+  const updateSelectedCell = async (value, allowStarting = false) => {
     if (!selectedCell || gameOver || isSubmitting || (!isStarted && !allowStarting)) {
       if (!selectedCell) setMessage(t.selectEmptyCell);
       return;
@@ -101,7 +102,10 @@ export default function SudokuCell({ user, difficulty, t }) {
       return;
     }
     const nextValue = value === '' ? '' : String(value);
-    const incorrect = nextValue !== '' && nextValue !== String(defaultSolution[row][column]);
+	const check = await checkCell(gameId, row, column, value);
+    // const incorrect = nextValue !== '' && nextValue !== String(defaultSolution[row][column]);
+	const incorrect = !check.valid;
+	// console.log(incorrect);
     const nextMistakes = mistakes + (incorrect ? 1 : 0);
     const nextValues = values.map((line, rowIndex) =>
       rowIndex === row

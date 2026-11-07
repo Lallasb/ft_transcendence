@@ -18,7 +18,7 @@ async function post_method(endpoint, body) {
 async function get_method(endpoint,param)
 {
   const  Query  =  URLSearchParams(param).toString();
-  const  url =  `${API}${endpoint}${Query ? `?${Query}` : ''}`;
+  const  url =  `${API}/${endpoint}${Query ? `?${Query}` : ''}`;
   const  response = await fetch(url,{
     method : 'GET',
     header: {'Content-Type':'application/json'},
@@ -29,6 +29,7 @@ async function get_method(endpoint,param)
 }
 
 export const createGame = (difficulty) => post_method('games', { difficulty });
+export const checkCell = (gameId, row, column, val) => post_method(`games/${gameId}/checkcell`, {row,column,val});
 export const submitGame = (gameId, grid) => post_method(`games/${gameId}/submit`, { grid });
 
 export  const  getfriendlist = (userID) =>  get_method('user/freinds',userID);
