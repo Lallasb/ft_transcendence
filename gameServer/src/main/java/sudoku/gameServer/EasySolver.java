@@ -2,7 +2,6 @@ package sudoku.gameServer;
 
 class EasySolver {
 	boolean			FilledGrid(int[] mask) {
-		int size = 0;
 		for (int i = 0; i < 9; i++) {
 			if (mask[i] != 511)
 				return (false);
