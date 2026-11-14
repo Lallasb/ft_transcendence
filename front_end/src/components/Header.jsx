@@ -1,0 +1,75 @@
+import { useState } from "react";
+import { Moon, Sun, Settings } from "lucide-react";
+import Avatar from "./Avatar.jsx";
+import Pop from "./Pop.jsx";
+import Messages from "./Messages.jsx";
+import Searchbar from "./Searchbar.jsx";
+import FriendRequestIcon from "./RequestFreinds.jsx";
+import { LANGS, useT } from "../i18n.jsx";
+
+const chip = (on) => `cursor-pointer rounded border px-2.5 py-1.5 ${on ? "border-accent bg-tint text-accent" : "border-line"}`;
+
+function SettingsMenu({ p }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <Pop
+      open={open} setOpen={setOpen} label={t("settingsBtn")}
+      icon={<Settings size={16} strokeWidth={1.5} />}
+    >
+      <p className="mb-3 font-medium">{t("settingsBtn")}</p>
+      <label className="mb-3 block text-muted">
+        {t("name")}
+        <input value={p.name} onChange={(e) => p.setName(e.target.value)} className="mt-1 w-full rounded border border-line bg-paper px-2 py-1.5 text-ink outline-none focus:border-accent" />
+      </label>
+      <p className="mb-1 text-muted">{t("language")}</p>
+      <div className="mb-3 flex gap-1.5">
+        {LANGS.map(([k, label]) => (
+          <button key={k} onClick={() => p.setLang(k)} className={chip(p.lang === k)}>{label}</button>
+        ))}
+      </div>
+      <button onClick={() => p.setDark(!p.dark)} className="flex w-full cursor-pointer items-center justify-between rounded border border-line px-2.5 py-2">
+        {t("dark")}
+        {p.dark ? <Moon size={14} className="text-accent" /> : <Sun size={14} className="text-muted" />}
+      </button>
+      {p.user ? (
+        <button onClick={p.signOut} className="mt-2 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start">{t("signout")} · {p.user.username}</button>
+      ) : (
+        <button onClick={p.openAuth} className="mt-2 w-full cursor-pointer rounded bg-accent px-2.5 py-2 text-white">{t("signin")}</button>
+      )}
+    </Pop>
+  );
+}
+
+function ProfileButton({ name, onClick }) {
+  const t = useT();
+  return (
+    <button aria-label={t("profileBtn")} title={t("profileBtn")} onClick={onClick} className="cursor-pointer">
+      <Avatar name={name} size={24} />
+    </button>
+  );
+}
+
+export default function Header({ prefs, onInvite, view, setView, onProfile }) {
+  const t = useT();
+  const requests = [{ id: 1, name: "jilali" }];
+  return (
+    <header className="border-b border-line">
+      <div className="mx-auto flex min-h-[52px] max-w-6xl flex-wrap items-center gap-3 px-6 py-2">
+        <nav className="flex items-center gap-3 text-[13px]">
+          <span className="grid h-[18px] w-[18px] place-items-center rounded-[5px] bg-accent text-[11px] font-medium text-white">9</span>
+          {[["play", "play"], ["tournament", "tournament"]].map(([v, k]) => (
+            <button key={v} onClick={() => setView(v)} className={`cursor-pointer ${view === v ? "font-medium text-accent" : "text-muted"}`}>{t(k)}</button>
+          ))}
+        </nav>
+        <div className="order-3 flex w-full shrink-0 items-center justify-end gap-2 text-muted sm:order-none sm:ms-auto sm:w-auto">
+          <Searchbar />
+          <FriendRequestIcon requests={requests} />
+          <Messages onInvite={onInvite} user={prefs.user} onNeedAuth={prefs.openAuth} />
+          <ProfileButton name={prefs.name} onClick={onProfile} />
+          <SettingsMenu p={prefs} />
+        </div>
+      </div>
+    </header>
+  );
+}
