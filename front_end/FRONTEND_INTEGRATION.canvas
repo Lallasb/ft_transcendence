@@ -1,0 +1,136 @@
+{
+  "nodes": [
+    {
+      "id": "title",
+      "type": "text",
+      "text": "# Ninefold frontend integration\n\nOpen `FRONTEND_INTEGRATION.md` for the detailed API contracts, state ownership, and integration sequence.",
+      "x": 0,
+      "y": 0,
+      "width": 420,
+      "height": 170
+    },
+    {
+      "id": "app",
+      "type": "file",
+      "file": "front_end/src/App.jsx",
+      "x": 500,
+      "y": 0,
+      "width": 360,
+      "height": 260
+    },
+    {
+      "id": "ui",
+      "type": "text",
+      "text": "## UI composition\n\n- Header: navigation, search, friend requests, messages, settings\n- Play view: Board, Controls, LiveMatches, Aside\n- Tournament view: Tournament and ProfileModal\n- AuthModal: sign in / sign up\n- Footer\n\nComponents should remain presentational. Feature hooks provide data and actions.",
+      "x": 930,
+      "y": 0,
+      "width": 430,
+      "height": 330
+    },
+    {
+      "id": "hooks",
+      "type": "text",
+      "text": "## Current hooks\n\n`useBoard` - selected cell, values, notes, undo\n`useTimer` - elapsed time and pause\n`usePreferences` - language, theme, name\n`useJournal` - local game history and stats\n`useMatch` - simulated matchmaking and moves\n`useFriendChallenges` - local invites\n`useauthen` - local auth form only\n`useStoredState` - localStorage wrapper",
+      "x": 930,
+      "y": 390,
+      "width": 430,
+      "height": 300
+    },
+    {
+      "id": "local",
+      "type": "text",
+      "text": "## Client-only state\n\nKeep local:\n- selected cell and undo history\n- modal / popover visibility\n- temporary pause and display state\n- language and theme preferences\n\nMove to the server:\n- session and user identity\n- puzzle and completed results\n- journal and statistics\n- leaderboard and profiles\n- friends, messages, requests\n- match phase, moves, winner",
+      "x": 450,
+      "y": 390,
+      "width": 400,
+      "height": 330
+    },
+    {
+      "id": "api",
+      "type": "text",
+      "text": "## Recommended API boundary\n\n`src/api/client.js`\n`authApi.js`\n`puzzleApi.js`\n`socialApi.js`\n`matchApi.js`\n`leaderboardApi.js`\n\nComponents -> feature hooks -> API modules -> HTTP / WebSocket.\n\nDo not put fetch calls directly in UI components.",
+      "x": 0,
+      "y": 390,
+      "width": 390,
+      "height": 300
+    },
+    {
+      "id": "auth",
+      "type": "text",
+      "text": "## Auth integration\n\nPOST /auth/signup\nPOST /auth/signin\nGET /auth/me\nPOST /auth/signout\n\nReturn a stable user id and session. On 401, clear the session and reopen AuthModal. Add loading and error states; never report success for a failed request.",
+      "x": 0,
+      "y": 790,
+      "width": 390,
+      "height": 250
+    },
+    {
+      "id": "puzzle",
+      "type": "text",
+      "text": "## Puzzle integration\n\nGET daily puzzle\nPOST completed result\n\nThe server owns the puzzle, validation, score, and result. The client owns selection, rendering, notes, and undo. Submit duration, level, puzzleId, and result - never trust a client-provided score.",
+      "x": 450,
+      "y": 790,
+      "width": 400,
+      "height": 250
+    },
+    {
+      "id": "social",
+      "type": "text",
+      "text": "## Social integration\n\nUsers search\nFriend requests\nConversations and messages\nMatch invitations\n\nUse REST for queries and mutations. Keep the existing Messages, Searchbar, and FriendRequestIcon props stable while replacing local arrays.",
+      "x": 930,
+      "y": 790,
+      "width": 430,
+      "height": 250
+    },
+    {
+      "id": "realtime",
+      "type": "text",
+      "text": "## Real-time match integration\n\nHTTP creates or joins a match.\nWebSocket delivers:\n- match.found\n- match.started\n- move.placed\n- match.finished\n\nThe server is authoritative for opponent moves, phase, winner, and score. Handle disconnect and reconnect visibly.",
+      "x": 1430,
+      "y": 390,
+      "width": 430,
+      "height": 300
+    },
+    {
+      "id": "leaderboard",
+      "type": "file",
+      "file": "front_end/src/components/Tournament.jsx",
+      "x": 1430,
+      "y": 0,
+      "width": 360,
+      "height": 260
+    },
+    {
+      "id": "static",
+      "type": "file",
+      "file": "front_end/src/leaderboard.js",
+      "x": 1430,
+      "y": 790,
+      "width": 360,
+      "height": 210
+    },
+    {
+      "id": "done",
+      "type": "text",
+      "text": "## Integration definition of done\n\n- No authoritative data comes from hard-coded arrays.\n- Async actions show loading and errors.\n- 401 clears the session.\n- Match reconnect is visible and recoverable.\n- Mutations are confirmed by the server.\n- `npm run build` passes.",
+      "x": 930,
+      "y": 1120,
+      "width": 430,
+      "height": 250
+    }
+  ],
+  "edges": [
+    { "id": "e1", "fromNode": "title", "toNode": "app", "fromSide": "right", "toSide": "left" },
+    { "id": "e2", "fromNode": "app", "toNode": "ui", "fromSide": "right", "toSide": "left" },
+    { "id": "e3", "fromNode": "app", "toNode": "hooks", "fromSide": "bottom", "toSide": "top" },
+    { "id": "e4", "fromNode": "hooks", "toNode": "local", "fromSide": "left", "toSide": "right" },
+    { "id": "e5", "fromNode": "hooks", "toNode": "api", "fromSide": "left", "toSide": "right" },
+    { "id": "e6", "fromNode": "api", "toNode": "auth", "fromSide": "bottom", "toSide": "top" },
+    { "id": "e7", "fromNode": "api", "toNode": "puzzle", "fromSide": "right", "toSide": "left" },
+    { "id": "e8", "fromNode": "api", "toNode": "social", "fromSide": "right", "toSide": "left" },
+    { "id": "e9", "fromNode": "hooks", "toNode": "realtime", "fromSide": "right", "toSide": "left" },
+    { "id": "e10", "fromNode": "ui", "toNode": "leaderboard", "fromSide": "right", "toSide": "left" },
+    { "id": "e11", "fromNode": "leaderboard", "toNode": "static", "fromSide": "bottom", "toSide": "top" },
+    { "id": "e12", "fromNode": "social", "toNode": "done", "fromSide": "bottom", "toSide": "top" },
+    { "id": "e13", "fromNode": "realtime", "toNode": "done", "fromSide": "bottom", "toSide": "top" }
+  ]
+}
