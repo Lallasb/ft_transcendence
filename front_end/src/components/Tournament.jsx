@@ -5,18 +5,19 @@ import { useT } from "../i18n.jsx";
 
 const rate = (p) => Math.round((p.wins / Math.max(1, p.played)) * 100);
 const GRID = "grid grid-cols-[2rem_1fr_3rem_3.5rem] sm:grid-cols-[2rem_1fr_3.5rem_3rem_3.5rem_4rem]";
-const Label = ({ children }) => <h2 className="mb-2 mt-6 text-[9px] uppercase tracking-wide text-muted">{children}</h2>;
+const Label = ({ children }) => <h2 className="mb-2 mt-6 text-[9px] uppercase tracking-wide text-muted"> {children} </h2>;
 
 export default function Tournament({ me, onOpen, onSignIn }) {
   const t = useT();
   const [shown, setShown] = useState(10);
+  //her we is the Player variable 
   const myRank = me ? 1 + PLAYERS.filter((p) => p.score > me.score).length : 0;
 
   return (
     <div className="pb-4">
       <section className="pb-2 pt-5">
-        <h1 className="font-serif text-[30px] leading-tight">{t("tourTitle")}</h1>
-        <p className="mt-2 text-[11px] text-muted">{t("tourSub")}</p>
+        <h1 className="font-serif text-[30px] leading-tight"> {t("tourTitle")} </h1>
+        <p className="mt-2 text-[11px] text-muted"> {t("tourSub")} </p>
       </section>
 
       <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-[11px]">

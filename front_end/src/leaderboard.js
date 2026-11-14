@@ -1,18 +1,4 @@
 
-export const PLAYERS = Array.from({ length: 20 }, ( _ , index ) => {
-  
-  const rank = index + 1;
-  const wins = Math.max(12, 96 - index * 3);
-  const played = wins + 8 + index;
-
-  return {
-    nick: "jilali",
-    played,
-    wins,
-    losses: played - wins,
-    score: wins * 100 - index * 17,
-  };
-
-});
-
-export const score = (stats) => (stats.wins ?? 0) * 100 - (stats.losses ?? 0) * 10;
+// the  intergation  should include the palyr and their score check the Tournament.jsx 
+// its  import  that variable  that include the score of all the users.
+export const PLAYERS = () =>({id:1,name:"jilali",score:"120"});
