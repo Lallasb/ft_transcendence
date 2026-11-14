@@ -1,6 +1,0 @@
-sudoku/api/ApiKeyRateLimitFilter.class
-sudoku/api/PublicApiServiceApplication.class
-sudoku/api/ApiKeyRateLimitFilter$RateLimitEntry.class
-sudoku/api/PublicApiController.class
-sudoku/api/OpenApiConfig.class
-sudoku/api/GameRequest.class
