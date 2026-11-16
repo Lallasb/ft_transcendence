@@ -1,4 +1,11 @@
 
-// the  intergation  should include the palyr and their score check the Tournament.jsx 
-// its  import  that variable  that include the score of all the users.
-export const PLAYERS = () =>({id:1,name:"jilali",score:"120"});
+export const PLAYERS = [
+  {
+    id: 1,
+    nick: "jilali",
+    score: 120,
+    played: 0,
+    wins: 0,
+    losses: 0,
+  },
+];

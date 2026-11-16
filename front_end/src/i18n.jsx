@@ -10,6 +10,7 @@ const D = {
 
 export const tr = (lang, k) => D[lang]?.[k] ?? D.en[k] ?? k;
 export const I18n = createContext({ lang: "en" });
+
 export const useT = () => {
   const { lang } = useContext(I18n);
   return (k) => tr(lang, k);

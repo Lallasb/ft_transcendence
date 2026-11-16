@@ -1,6 +1,3 @@
-# Ninefold frontend integration map
-
-> Open [`FRONTEND_INTEGRATION.canvas`](./FRONTEND_INTEGRATION.canvas) in Obsidian for the visual map. This page is the readable reference for integrating the frontend with backend services.
 
 ## 1. What exists today
 

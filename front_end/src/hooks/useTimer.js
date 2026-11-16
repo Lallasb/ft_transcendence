@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 // Timer for the current game. It can be paused and restarted at any time.
-export default function useTimer(startAt = 384) {
+export default function useTimer(startAt = 0) {
   const [seconds, setSeconds] = useState(startAt);
   const [paused, setPaused] = useState(false);
 

@@ -18,11 +18,13 @@ export default function useBoard() {
 
   const updateSelected = useCallback((value) => {
     setCells((current) => {
+      
       const [row, column] = locate(sel);
       const cell = current[row]?.[column];
       if (!cell) return current;
 
       setHistory((previous) => [...previous, current]);
+
       return current.map((line, rowIndex) =>
         rowIndex !== row
           ? line
@@ -51,6 +53,7 @@ export default function useBoard() {
   }, []);
 
   const onErase = useCallback(() => updateSelected(0), [updateSelected]);
+  
   const placeOpponentDigit = useCallback((index, value) => {
     const [row, column] = locate(index);
     setCells((current) =>

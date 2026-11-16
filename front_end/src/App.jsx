@@ -17,20 +17,26 @@ import useStoredState from "./hooks/useStoredState.js";
 import useFriendChallenges from "./hooks/useFriendChallenges.js";
 import useJournal from "./hooks/useJournal.js";
 import useMatch from "./hooks/useMatch.js";
-import { PLAYERS, score } from "./leaderboard.js";
+import { PLAYERS } from "./leaderboard.js";
 import { I18n, tr } from "./i18n.jsx";
+import SudokuGuide from "./components/buttom.jsx";
+
+const score = ({ wins, losses }) => wins * 3 - losses;
 
 export default function App() {
   const prefs = usePreferences();
-  const [user, setUser] = useStoredState("nf-user", null);
+  const [user, setUser] = useStoredState("guest-user", null);
   const [view, setView] = useState("play");
   const [level, setLevel] = useState("Medium");
   const [authOpen, setAuthOpen] = useState(false);
   const [profile, setProfile] = useState(null);
-
+  // the useboard are a fucntion  that return  an object  that conataint the  hooks  we can can catch and update the user input  nside  the puzzle
   const board = useBoard();
+
   const timer = useTimer();
+  
   const journal = useJournal();
+
   const { challenges, invite } = useFriendChallenges();
 
   const resetGame = () => {
@@ -126,10 +132,11 @@ export default function App() {
                 />
                 <Aside journal={journal.items} solved={stats.wins} />
               </div>
+              
             </>
           )}
         </main>
-
+        <SudokuGuide/>
         <Footer />
         {profile && <ProfileModal {...profile} onClose={() => setProfile(null)} />}
         {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
 export default function useMatch({ onStart }) {
-  const [m, setM] = useState(null);
+  const [match, setM] = useState(null);
 
   const start = useCallback(() => {
     setM({
@@ -25,7 +25,7 @@ export default function useMatch({ onStart }) {
   }, []);
 
   const play = useCallback((mode) => {
-    if (!m) return;
+    if (!match) return;
     onStart();
     setM((current) => ({
       ...current,
@@ -33,9 +33,9 @@ export default function useMatch({ onStart }) {
       mode,
       channel: current.channel,
     }));
-  }, [m, onStart]);
+  }, [match, onStart]);
 
   const leave = useCallback(() => setM(null), []);
 
-  return { m, start, play, leave };
+  return { match, start, play, leave };
 }
