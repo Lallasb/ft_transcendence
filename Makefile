@@ -1,19 +1,16 @@
 all: up
 
 up:
-	docker-compose up --build
+	docker compose up  --build
 
 down:
-	docker-compose down
-
-# clean:
-# 	docker-compose down --rmi all -v
+	docker compose down
 
 clean:
-	docker-compose down -v
+	docker compose down --remove-orphans
 
-fclean: clean
-	docker system prune -af
+fclean:
+	docker compose down --rmi local -v --remove-orphans
 
 re: clean all
 .PHONY: all up down clean re
