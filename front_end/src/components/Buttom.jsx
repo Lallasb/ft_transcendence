@@ -89,6 +89,7 @@ const gradients = {
 };   
 
 export default function SudokuGuide() {
+
   return (
     <section className="w-full bg-[#F8F6F1] px-6 py-14 text-[#1E1E1C] sm:px-12 md:py-20">
       <div className="mx-auto max-w-6xl">
@@ -109,7 +110,7 @@ export default function SudokuGuide() {
 
           <div className="flex flex-col">
             <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4C59B0]">
-              01 / START HERE
+              1 / START HERE
             </span>
             <h2 className="mt-2.5 font-serif text-2xl font-normal text-[#1A1A18]">
               How Sudoku is played
@@ -133,7 +134,7 @@ export default function SudokuGuide() {
 
           <div className="flex flex-col">
             <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4C59B0]">
-              02 / BUILD YOUR SKILLS
+              2 / BUILD YOUR SKILLS
             </span>
             <h2 className="mt-2.5 font-serif text-2xl font-normal text-[#1A1A18]">
               Think through hard mode
@@ -157,7 +158,7 @@ export default function SudokuGuide() {
 
           <div className="flex flex-col">
             <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4C59B0]">
-              03 / KEEP LEARNING
+              3 / KEEP LEARNING
             </span>
             <h2 className="mt-2.5 font-serif text-2xl font-normal text-[#1A1A18]">
               Books for your next level

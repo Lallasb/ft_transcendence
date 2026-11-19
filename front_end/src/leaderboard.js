@@ -1,4 +1,6 @@
 
+
+//static players we only  have is  jilali
 export const PLAYERS = [
   {
     id: 1,

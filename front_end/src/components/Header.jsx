@@ -52,7 +52,9 @@ function ProfileButton({ name, onClick }) {
 
 export default function Header({ prefs, onInvite, view, setView, onProfile }) {
   const t = useT();
+  //http request to fecth the user data,
   const requests = [{ id: 1, name: "jilali" }];
+  
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex min-h-[52px] max-w-6xl flex-wrap items-center gap-3 px-6 py-2">

@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Check, UserRoundPlus, X } from "lucide-react";
 
 export default function FriendRequestIcon({ requests = [], onAccept, onDecline }) {
+  
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState([]);
 
+ 
   const visibleRequests = requests.filter((request) => !dismissed.includes(request.id));
 
   const dismiss = (id, callback) => {
@@ -32,7 +34,7 @@ export default function FriendRequestIcon({ requests = [], onAccept, onDecline }
       {open && (
         <ul className="absolute end-0 top-full z-20 mt-2 w-64 overflow-hidden rounded-lg border border-line bg-card p-1.5 text-[11px] shadow-lg shadow-ink/10">
           {visibleRequests.length === 0 && (
-            <li className="px-2.5 py-3 text-center text-muted">No friend requests</li>
+            <li className="px-2.5 py-3 text-center text-muted"> No friend requests </li>
           )}
           {visibleRequests.map((request) => (
             <li key={request.id} className="flex items-center justify-between gap-3 rounded-md px-2.5 py-2 hover:bg-tint">

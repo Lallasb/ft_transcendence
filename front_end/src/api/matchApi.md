@@ -1,6 +1,6 @@
 # `matchApi.js` implementation
 
-Connect random matchmaking, friend invitations, cooperative matches, and versus matches.
+Connect random matchmaking, friend invitations, solo matches, duo matches, and three-player matches.
 
 ## HTTP operations
 
@@ -12,15 +12,7 @@ Connect random matchmaking, friend invitations, cooperative matches, and versus 
 
 ## Real-time operations
 
-Use the project's selected WebSocket or server-sent events transport for:
-
-- Match found.
-- Match started.
-- Player joined or left.
-- Move placed.
-- Opponent progress changed.
-- Match finished.
-- Match error or disconnect.
+Use the project's selected WebSocket or server-sent events transport for match lifecycle and errors.
 
 ## Integration points
 
@@ -29,4 +21,3 @@ Use the project's selected WebSocket or server-sent events transport for:
 - Treat the server as authoritative for moves, phase, winner, and score.
 - Add reconnect handling and visible connection status.
 - Stop listeners and close the connection when leaving the match or unmounting.
-- Do not silently fall back to the current fake opponent.

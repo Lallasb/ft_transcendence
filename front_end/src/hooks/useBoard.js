@@ -2,8 +2,13 @@ import { useCallback, useState } from "react";
 
 const SIZE = 9;
 
-//lmouhim ay  cell khass ikoun 3ndha  xwya dail  metada  o "atay" why? tal mn ba3d
-const createCell = () => ({ v: 0, by: null, notes: [] });
+// her we should  update the  board  by  an http  request
+
+async  function  salma(){
+  
+}
+
+const createCell = () => ({ value: 0 });
 const createCells = () =>
   Array.from({ length: SIZE }, () =>
     Array.from({ length: SIZE }, createCell)
@@ -30,7 +35,7 @@ export default function useBoard() {
           ? line
           : line.map((item, columnIndex) =>
               columnIndex === column
-                ? { ...item, v: value, by: value ? "me" : null }
+                ? { value }
                 : item
             )
       );
@@ -54,30 +59,15 @@ export default function useBoard() {
 
   const onErase = useCallback(() => updateSelected(0), [updateSelected]);
   
-  const placeOpponentDigit = useCallback((index, value) => {
-    const [row, column] = locate(index);
-    setCells((current) =>
-      current.map((line, rowIndex) =>
-        rowIndex !== row
-          ? line
-          : line.map((item, columnIndex) =>
-              columnIndex === column
-                ? { ...item, v: value, by: value ? "opp" : null }
-                : item
-            )
-      )
-    );
-  }, []);
-
   return {
     cells,
     size: SIZE,
     sel,
+    history,
     setSel,
     reset,
     onDigit: updateSelected,
     onUndo,
     onErase,
-    placeOpponentDigit,
   };
 }

@@ -2,7 +2,6 @@ import { useState } from "react";
 import Header from "./components/Header.jsx";
 import PageTitle from "./components/PageTitle.jsx";
 import Board from "./components/Board.jsx";
-import LiveMatches from "./components/LiveMatches.jsx";
 import Controls from "./components/Controls.jsx";
 import Aside from "./components/Aside.jsx";
 import Footer from "./components/Footer.jsx";
@@ -26,10 +25,13 @@ const score = ({ wins, losses }) => wins * 3 - losses;
 export default function App() {
   const prefs = usePreferences();
   const [user, setUser] = useStoredState("guest-user", null);
+
   const [view, setView] = useState("play");
+  
   const [level, setLevel] = useState("Medium");
   const [authOpen, setAuthOpen] = useState(false);
   const [profile, setProfile] = useState(null);
+
   // the useboard are a fucntion  that return  an object  that conataint the  hooks  we can can catch and update the user input  nside  the puzzle
   const board = useBoard();
 
@@ -37,7 +39,7 @@ export default function App() {
   
   const journal = useJournal();
 
-  const { challenges, invite } = useFriendChallenges();
+  const { invite } = useFriendChallenges();
 
   const resetGame = () => {
     board.reset();
@@ -58,14 +60,14 @@ export default function App() {
 
   const findMatch = () => {
     if (!user) return openAuth();
-    const hasProgress = board.cells.some((row) => row.some((cell) => cell.v));
+    const hasProgress = board.cells.some((row) => row.some((cell) => cell.value));
     if (hasProgress && !confirm("restartAsk")) return;
     match.start();
   };
 
   const flatCells = board.cells.flat();
-  const filled = flatCells.filter((c) => c.v).length;
-  const selectedDigit = flatCells[board.sel]?.v ?? 0;
+  const filled = flatCells.filter((c) => c.value).length;
+  const selectedDigit = flatCells[board.sel]?.value ?? 0;
   const stats = journal.stats;
   const me = { nick: prefs.name, ...stats, score: score(stats) };
 
@@ -79,9 +81,6 @@ export default function App() {
     match.m && matchPhase !== "searching" ? (
       <MatchBar
         m={match.m}
-        name={prefs.name}
-        filled={filled}
-        cells={board.cells}
         onPick={match.play}
       />
     ) : null;
@@ -118,13 +117,11 @@ export default function App() {
                     mphase={matchPhase}
                     onFind={findMatch}
                     onLeave={match.leave}
-                    oppLast={matchPhase === "live" ? match.m.last : -1}
                     above={matchPanel}
                   />
-                  <LiveMatches challenges={challenges} filled={filled} />
                 </div>
                 <Controls
-                  sv={selectedDigit}
+                  selectedValue={selectedDigit}
                   filled={filled}
                   onDigit={board.onDigit}
                   onUndo={board.onUndo}
@@ -132,11 +129,10 @@ export default function App() {
                 />
                 <Aside journal={journal.items} solved={stats.wins} />
               </div>
-              
+              <SudokuGuide/>
             </>
           )}
         </main>
-        <SudokuGuide/>
         <Footer />
         {profile && <ProfileModal {...profile} onClose={() => setProfile(null)} />}
         {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
