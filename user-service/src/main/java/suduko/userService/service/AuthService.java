@@ -43,12 +43,4 @@ public class AuthService {
     {
       return(userRepository.findAll());
     }
-    public List<Long> allUserIds() {
-      return userRepository.findAllIds();
-    }
-
-    // public String userProfile()
-    // {
-
-    // }
 }

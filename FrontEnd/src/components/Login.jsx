@@ -4,8 +4,8 @@ import { getTranslations, languages } from '../i18n';
 // const API = 'https://localhost:80/api/auth';
 const API = '/api/auth';
 // i create  that variable for  baypass the authentification to see  my  compoenent update
-const AUTHENTICATION_BYPASSED = false;
-// const AUTHENTICATION_BYPASSED = true;
+// const AUTHENTICATION_BYPASSED = false;
+const AUTHENTICATION_BYPASSED = true;
 
 
 const SECURITY_QUESTIONS = [
