@@ -6,7 +6,6 @@ const LEVELS = ["Easy", "Medium", "Hard"];
 const LEGEND = [
   { dot: "bg-accent", label: "Selected Cell" },
   { dot: "bg-tint2", label: "Related Cells" },
-  { dot: "bg-tint ring-2 ring-rose-400", label: "Opponent Last Move" },
 ];
 
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -48,7 +47,6 @@ export default function Board({
   setPaused,
   onRestart,
   above,
-  oppLast = -1,
   mphase = "idle",
   onFind,
   onLeave,
@@ -56,7 +54,8 @@ export default function Board({
   const t = useT();
   const selectedRow = Math.floor(sel / 9);
   const selectedColumn = sel % 9;
-  const sv = sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.v ?? 0 : 0;
+  const selectedValue =
+    sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.value ?? 0 : 0;
 
   return (
     <section>
@@ -102,7 +101,7 @@ export default function Board({
             const background =
               index === sel
                 ? "bg-accent text-white"
-                : sv && cell.v === sv
+                : selectedValue && cell.value === selectedValue
                   ? "bg-tint2"
                   : related(index, sel)
                     ? "bg-tint"
@@ -112,27 +111,9 @@ export default function Board({
               <button
                 key={index}
                 onClick={() => setSel(index)}
-                className={`relative aspect-square cursor-pointer text-[22px] ${lines(index)} ${background} ${
-                  index === oppLast ? "ring-2 ring-inset ring-rose-400" : ""
-                } ${
-                  index !== sel
-                    ? cell.by === "opp"
-                      ? "text-rose-500"
-                      : "text-accent"
-                    : ""
-                }`}
+                className={`relative aspect-square cursor-pointer text-[22px] ${lines(index)} ${background} ${index !== sel ? "text-accent" : ""}`}
               >
-                {paused ? (
-                  ""
-                ) : (
-                  cell.v || (
-                    <span className="absolute inset-0.5 grid grid-cols-3 place-items-center text-[7px] leading-none text-muted">
-                      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => (
-                        <span key={number}> {cell.notes.includes(number) ? number : ""} </span>
-                      ))}
-                    </span>
-                  )
-                )}
+                {paused ? "" : cell.value || ""}
               </button>
             );
           })

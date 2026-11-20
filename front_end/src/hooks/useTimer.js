@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
+const TIME_LIMIT_SECONDS = 25 * 60;
+
 // Timer for the current game. It can be paused and restarted at any time.
-export default function useTimer(startAt = 384) {
+export default function useTimer(startAt = 0) {
   const [seconds, setSeconds] = useState(startAt);
   const [paused, setPaused] = useState(false);
 
@@ -16,5 +18,7 @@ export default function useTimer(startAt = 384) {
     setPaused(false);
   }, []);
 
-  return { seconds, paused, setPaused, reset };
+  const hitLimit = seconds > TIME_LIMIT_SECONDS;
+
+  return { seconds, paused, setPaused, reset, hitLimit };
 }

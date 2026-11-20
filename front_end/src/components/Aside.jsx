@@ -8,7 +8,7 @@ const DAYS = [["M", 19], ["T", 20], ["W", 21], ["T", 22], ["F", 23], ["S", 24], 
 //its easy  just turn the seconsds to  a valid  format  year:mounth:day
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-// Last games played: who with/against, when, how long, and how it ended.
+// Last games played: when, how long, and how it ended.
 function Journal({ items }) {
   const t = useT();
   const { lang } = useContext(I18n);
@@ -18,7 +18,7 @@ function Journal({ items }) {
     return day === 0 ? t("today") : day === 1 ? t("yesterday") : new Date(at).toLocaleDateString(lang, { month: "short", day: "numeric" });
   };
 
-  const title = (game) => (game.mode === "solo" ? t("jSolo") : t(game.mode === "coop" ? "jWith" : "jAgainst").replace("{n}", game.opp));
+  const title = () => t("jSolo");
   const result = { solved: "rSolved", won: "rWon", lost: "rLost" };
 
   return (

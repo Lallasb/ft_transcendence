@@ -28,7 +28,7 @@ services:
       - transcendence-net
 
   frontend:
-    build: ./FrontEnd
+    build: ./front_end
     container_name: frontend
     environment:
       API_KEY: ${API_KEY}

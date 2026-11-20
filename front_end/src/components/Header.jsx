@@ -52,13 +52,14 @@ function ProfileButton({ name, onClick }) {
 
 export default function Header({ prefs, onInvite, view, setView, onProfile }) {
   const t = useT();
+  //http request to fecth the user data,
   const requests = [{ id: 1, name: "jilali" }];
+  
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex min-h-[52px] max-w-6xl flex-wrap items-center gap-3 px-6 py-2">
         <nav className="flex items-center gap-3 text-[13px]">
-          <span className="grid h-[18px] w-[18px] place-items-center rounded-[5px] bg-accent text-[11px] font-medium text-white">9</span>
-          {[["play", "play"], ["tournament", "tournament"]].map(([v, k]) => (
+          {[["play", "play"], ["tournament", "tournament"],[,]].map(([v, k]) => (
             <button key={v} onClick={() => setView(v)} className={`cursor-pointer ${view === v ? "font-medium text-accent" : "text-muted"}`}>{t(k)}</button>
           ))}
         </nav>

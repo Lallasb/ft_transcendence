@@ -15,3 +15,14 @@
 - Journal, statistics, and preferences are stored only in the browser.
 - French and Arabic currently cover the shared interface strings only.
 - Automated linting, type checking, and component tests are not configured.
+
+## Frontend development
+
+Run Vite from this directory for hot reload while editing:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173`. The Docker Compose frontend uses a production Nginx
+build on port `8081`, so it must be rebuilt to include source changes.

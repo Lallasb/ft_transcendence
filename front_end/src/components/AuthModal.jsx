@@ -2,6 +2,33 @@ import { useEffect } from "react";
 import { useT } from "../i18n.jsx";
 import useAuthen from "../hooks/useauthen.js";
 
+
+const Oauth = [
+  {
+    id: 'google',
+    name: 'Google',
+    path_img : './src/public/imgs/google.png',
+    url: '/api/auth/google',
+  },
+  {
+    id: 'github',
+    name: 'GitHub',
+    path_img : './src/public/imgs/github.png',
+    url: '/api/auth/github',
+  },
+  {
+    id: '42',
+    name: '42 Intra',
+    path_img : './src/public/imgs/intra.png',
+    url: '/api/auth/42',
+  },
+];
+
+function  AuthButtons({url}){
+  
+    window.location.href = url
+}
+
 const Field = ({ label, ...p }) => (
   <label className="block text-[10px] text-muted">
     {label}
@@ -14,7 +41,7 @@ const Field = ({ label, ...p }) => (
 
 export default function AuthModal({ onClose }) {
   const t = useT();
-  //we get  our value from useauthen.js 
+
   const {
     mode,
     setMode,
@@ -39,7 +66,7 @@ export default function AuthModal({ onClose }) {
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="w-full max-w-[340px] rounded-2xl border-2 border-ink/60 bg-card p-5 shadow-2xl">
-        <p className="text-center font-serif text-[16px]">{t("welcome")}</p>
+        <p className="text-center font-serif text-[16px]"> {t("welcome")} </p>
         <div className="mt-3 grid grid-cols-2 rounded-md bg-tint p-0.5 text-[11px]">
           {[
             ["in", "signin"],
@@ -91,6 +118,21 @@ export default function AuthModal({ onClose }) {
               onChange={setField("answer")}
             />
           )}
+          <div className="flex justify-center ">
+              <div className="w-1/2 h-px bg-gradient-to-r from-sky-500 via-sky-300 to-sky-100"></div>
+              <div className="text-serif text-muted"> .with. </div>
+              <div className="w-1/2 h-px bg-gradient-to-l from-sky-500 via-sky-300 to-sky-100"></div>
+          </div>
+          <div className="flex  justify-center">
+              {Oauth.map((current) => (
+                <img
+                  src={current.path_img}
+                  alt={current.id}
+                  className="w-6 h-6 rounded-full ml-2 cursus-poniter"
+                  onClick={ (current) => AuthButtons(current.url)}
+                />
+              ))}
+          </div>
           <button className="w-full cursor-pointer rounded-md bg-accent py-2 text-[12px] font-medium text-white">
             {isSignUp ? t("signup") : t("signin")}
           </button>

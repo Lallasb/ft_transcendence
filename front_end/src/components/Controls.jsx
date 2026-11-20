@@ -1,19 +1,18 @@
 import { Undo2, Eraser } from "lucide-react";
 import { useT } from "../i18n.jsx";
 
-const Btn = ({ children, on, ...p }) => (
+const Btn = ({ children, on, className = "", ...rest }) => (
   <button
-    {...p}
+    {...rest}
     className={`cursor-pointer rounded-md border bg-card ${
       on ? "border-accent bg-tint" : "border-line"
-    } ${p.className ?? ""}`}
+    } ${className}`}
   >
     {children}
   </button>
 );
-
 export default function Controls({
-  sv,
+  selectedValue,
   filled,
   onDigit,
   onUndo,
@@ -27,7 +26,7 @@ export default function Controls({
         className="flex items-center justify-between text-[9px] uppercase tracking-wide text-muted"
       >
         <span>{t("progress")}</span>
-        <span className="font-medium normal-case text-ink">{filled} / 81</span>
+        <span className="font-medium normal-case text-ink"> {filled} / 81</span>
       </div>
 
       <div className="mt-1.5 h-[3px] rounded bg-line">
@@ -36,16 +35,16 @@ export default function Controls({
           style={{ width: `${(filled / 81) * 100}%` }}
         />
       </div>
-
+      <div> hearts </div>
       <div className="mt-5 grid grid-cols-3 gap-2">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
           <Btn
             key={d}
-            on={sv === d}
+            on={selectedValue === d}
             onClick={() => onDigit(d)}
             className="h-[52px] py-2"
           >
-            <div className="text-[20px] leading-none text-accent">{d}</div>
+            <div className="text-[20px] leading-none text-accent"> {d} </div>
           </Btn>
         ))}
       </div>
