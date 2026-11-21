@@ -18,7 +18,7 @@ import useJournal from "./hooks/useJournal.js";
 import useMatch from "./hooks/useMatch.js";
 import { PLAYERS } from "./leaderboard.js";
 import { I18n, tr } from "./i18n.jsx";
-import SudokuGuide from "./components/buttom.jsx";
+import SudokuGuide from "./components/Buttom.jsx";
 
 const score = ({ wins, losses }) => wins * 3 - losses;
 

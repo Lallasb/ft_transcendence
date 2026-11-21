@@ -56,7 +56,6 @@ class SudokuGrid {
 		for (int i = 0; i < 9; i++) {
 			grid[lines[i]][columns[i]] = 0;
 		}
-		int n = 81;
 		int i;
 		int j;
 		int temp;

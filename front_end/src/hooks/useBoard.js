@@ -1,12 +1,12 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { createPuzzle } from "../api/board";
 
 const SIZE = 9;
 
 // her we should  update the  board  by  an http  request
 
-async  function  salma(){
-  
-}
+const toCells = (grid) =>
+  grid.map((row) => row.map((value) => ({ value })));
 
 const createCell = () => ({ value: 0 });
 const createCells = () =>
@@ -58,6 +58,26 @@ export default function useBoard() {
   }, []);
 
   const onErase = useCallback(() => updateSelected(0), [updateSelected]);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const loadBoard = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const newCells = await createPuzzle();
+      setCells(toCells(newCells.grid));
+      console.log(newCells);
+      setHistory([]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadBoard(); }, [loadBoard]);
   
   return {
     cells,
