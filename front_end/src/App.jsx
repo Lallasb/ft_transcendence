@@ -33,7 +33,7 @@ export default function App() {
   const [profile, setProfile] = useState(null);
 
   // the useboard are a fucntion  that return  an object  that conataint the  hooks  we can can catch and update the user input  nside  the puzzle
-  const board = useBoard();
+  const board = useBoard(level);
 
   const timer = useTimer();
   

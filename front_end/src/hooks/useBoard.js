@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { createPuzzle } from "../api/board";
+import { createPuzzle, checkCell } from "../api/board";
 
 const SIZE = 9;
 
@@ -16,20 +16,21 @@ const createCells = () =>
 
 const locate = (index) => [Math.floor(index / SIZE), index % SIZE];
 
-export default function useBoard() {
+export default function useBoard(level) {
   const [cells, setCells] = useState(createCells);
   const [sel, setSel] = useState(0);
   const [history, setHistory] = useState([]);
+  const [gameId, setGameId] = useState('');
 
-  const updateSelected = useCallback((value) => {
+  const updateSelected = useCallback( async (value) => {
+    const [row, column] = locate(sel);
+    const cell = cells[row]?.[column];
+    if (value !== 0) {
+      const check = await checkCell(row, column, value, gameId);
+      if (!cell || cell.value != 0 || !check.valid) return;
+    }
     setCells((current) => {
-      
-      const [row, column] = locate(sel);
-      const cell = current[row]?.[column];
-      if (!cell) return current;
-
       setHistory((previous) => [...previous, current]);
-
       return current.map((line, rowIndex) =>
         rowIndex !== row
           ? line
@@ -40,7 +41,7 @@ export default function useBoard() {
             )
       );
     });
-  }, [sel]);
+  }, [sel, cells, gameId]);
 
   const reset = useCallback(() => {
     setCells(createCells());
@@ -66,9 +67,9 @@ export default function useBoard() {
     setLoading(true);
     setError(null);
     try {
-      const newCells = await createPuzzle();
+      const newCells = await createPuzzle(level);
       setCells(toCells(newCells.grid));
-      console.log(newCells);
+      setGameId(newCells.gameId);
       setHistory([]);
     } catch (err) {
       setError(err.message);
