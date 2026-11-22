@@ -30,6 +30,9 @@ public class GridController {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		boolean valid = game.Solution[row][column] == value;
-		return Map.of("valid", valid);
+		if (!valid) {
+			game.mistakes += 1; 
+		}
+		return Map.of("valid", valid, "mistakes", game.mistakes);
 	}
 }

@@ -17,17 +17,23 @@ const createCells = () =>
 const locate = (index) => [Math.floor(index / SIZE), index % SIZE];
 
 export default function useBoard(level) {
+  const [board, setBoard] = useState(createCells);
   const [cells, setCells] = useState(createCells);
   const [sel, setSel] = useState(0);
   const [history, setHistory] = useState([]);
   const [gameId, setGameId] = useState('');
+  const [mistakes, setMistakes] = useState(0);
 
   const updateSelected = useCallback( async (value) => {
     const [row, column] = locate(sel);
     const cell = cells[row]?.[column];
+    const originCell = cell;
+    if (!cell || cell.value * value !== 0 || (value == 0 && originCell.value != 0)) return;
     if (value !== 0) {
       const check = await checkCell(row, column, value, gameId);
-      if (!cell || cell.value != 0 || !check.valid) return;
+      setMistakes(check.mistakes);
+      console.log(mistakes);
+      if (!check.valid) return;
     }
     setCells((current) => {
       setHistory((previous) => [...previous, current]);
@@ -41,13 +47,14 @@ export default function useBoard(level) {
             )
       );
     });
-  }, [sel, cells, gameId]);
+  }, [sel, cells, gameId, mistakes]);
 
   const reset = useCallback(() => {
-    setCells(createCells());
+    setCells(board);
+    console.log(board);
     setSel(0);
     setHistory([]);
-  }, []);
+  }, [board]);
 
   const onUndo = useCallback(() => {
     setHistory((previous) => {
@@ -69,6 +76,7 @@ export default function useBoard(level) {
     try {
       const newCells = await createPuzzle(level);
       setCells(toCells(newCells.grid));
+      setBoard(toCells(newCells.grid));
       setGameId(newCells.gameId);
       setHistory([]);
     } catch (err) {
@@ -81,9 +89,11 @@ export default function useBoard(level) {
   useEffect(() => { loadBoard(); }, [loadBoard]);
   
   return {
+    board,
     cells,
     size: SIZE,
     sel,
+    mistakes,
     history,
     setSel,
     reset,
