@@ -17,8 +17,13 @@ import useLeaderboard from "./hooks/useLeaderboard.js";
 import useMatch from "./hooks/useMatch.js";
 import { I18n, tr } from "./i18n.jsx";
 import SudokuGuide from "./components/Buttom.jsx";
+<<<<<<< HEAD
 import { useGameSocket } from "./websocket/GameSocketContext.jsx";
 import { getPuzzle } from "./api/puzzleApi.js";
+=======
+
+const score = ({ wins, losses }) => wins * 3 - losses;
+>>>>>>> d536409264475a91af9e254b5437b5938088de1b
 
 export default function App() {
   const {
@@ -47,7 +52,14 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [selectedCell, setSelectedCell] = useState(0);
 
+<<<<<<< HEAD
   const timer = useTimer(0, true);
+=======
+  // the useboard are a fucntion  that return  an object  that conataint the  hooks  we can can catch and update the user input  nside  the puzzle
+  const board = useBoard(level);
+
+  const timer = useTimer();
+>>>>>>> d536409264475a91af9e254b5437b5938088de1b
   
   const journal = useJournal(user);
   const leaderboard = useLeaderboard(user);
