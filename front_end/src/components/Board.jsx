@@ -6,14 +6,15 @@ const LEVELS = ["Easy", "Medium", "Hard"];
 const LEGEND = [
   { dot: "bg-accent", label: "Selected Cell" },
   { dot: "bg-tint2", label: "Related Cells" },
+  { dot: "bg-red-300", label: "Mistake" },
 ];
 
-const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+const fmt = (seconds) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
-// thats the  borders  of  every 3x3 
-const lines = (i) => {
-  const row = Math.floor(i / 9);
-  const column = i % 9;
+const lines = (index) => {
+  const row = Math.floor(index / 9);
+  const column = index % 9;
   const right =
     column === 8
       ? ""
@@ -29,12 +30,12 @@ const lines = (i) => {
   return `${right} ${bottom}`;
 };
 
-const related = (i, s) =>
-  s >= 0 &&
-  (Math.floor(i / 9) === Math.floor(s / 9) ||
-    i % 9 === s % 9 ||
-    (Math.floor(i / 27) === Math.floor(s / 27) &&
-      Math.floor((i % 9) / 3) === Math.floor((s % 9) / 3)));
+const related = (index, selected) =>
+  selected >= 0 &&
+  (Math.floor(index / 9) === Math.floor(selected / 9) ||
+    index % 9 === selected % 9 ||
+    (Math.floor(index / 27) === Math.floor(selected / 27) &&
+      Math.floor((index % 9) / 3) === Math.floor((selected % 9) / 3)));
 
 export default function Board({
   cells,
@@ -48,26 +49,29 @@ export default function Board({
   onRestart,
   above,
   mphase = "idle",
+  gameActive = false,
   onFind,
   onLeave,
+  levelDisabled = false,
+  levelLoading = false,
 }) {
   const t = useT();
   const selectedRow = Math.floor(sel / 9);
   const selectedColumn = sel % 9;
   const selectedValue =
     sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.value ?? 0 : 0;
-
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex rounded-md bg-tint p-0.5 text-[10px]">
-          {LEVELS.map((l) => (
+          {LEVELS.map((difficulty) => (
             <button
-              key={l}
-              onClick={() => setLevel(l)}
-              className={`cursor-pointer rounded px-3 py-1.5 ${l === level ? "bg-card font-medium shadow-[0_0_0_1px_var(--color-line)]" : "text-muted"}`}
+              key={difficulty}
+              disabled={levelDisabled || levelLoading}
+              onClick={() => setLevel(difficulty)}
+              className={`${levelDisabled || levelLoading ? "cursor-not-allowed opacity-40" : "cursor-pointer"} rounded px-3 py-1.5 ${difficulty === level ? "bg-card font-medium shadow-[0_0_0_1px var(--color-line)]" : "text-muted"}`}
             >
-              {l}
+              {difficulty}
             </button>
           ))}
         </div>
@@ -85,8 +89,9 @@ export default function Board({
           </button>
           <button
             aria-label={paused ? "Resume" : "Pause"}
-            onClick={() => setPaused(!paused)}
-            className="grid h-6 w-6 cursor-pointer place-items-center rounded border border-line bg-card"
+            onClick={() => gameActive && setPaused(!paused)}
+            disabled={!gameActive}
+            className={`grid h-6 w-6 place-items-center rounded border border-line bg-card ${gameActive ? "cursor-pointer" : "cursor-not-allowed opacity-40"}`}
           >
             {paused ? <Play size={10} /> : <Pause size={10} />}
           </button>
@@ -106,12 +111,20 @@ export default function Board({
                   : related(index, sel)
                     ? "bg-tint"
                     : "";
+            const statusClass =
+              cell.status === "correct"
+                ? "font-bold text-emerald-600"
+                : cell.status === "given"
+                  ? "font-bold"
+                  : cell.status === "error"
+                    ? "text-rose-500"
+                    : "";
 
             return (
               <button
                 key={index}
                 onClick={() => setSel(index)}
-                className={`relative aspect-square cursor-pointer text-[22px] ${lines(index)} ${background} ${index !== sel ? "text-accent" : ""}`}
+                className={`relative aspect-square cursor-pointer text-[22px] ${lines(index)} ${background} ${statusClass} ${index !== sel && cell.status !== "given" ? "text-accent" : ""}`}
               >
                 {paused ? "" : cell.value || ""}
               </button>

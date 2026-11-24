@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import useStoredState from "./useStoredState.js";
 
 const RTL_LANG = ["ar"];
@@ -9,7 +9,7 @@ export default function usePreferences() {
 
   const [dark, setDark] = useStoredState("Guest-dark", false);
 
-  const [name, setName] = useStoredState("Guest-name", "jilali");
+  const [name, setName] = useState(null);
 
   useEffect(() => {
 

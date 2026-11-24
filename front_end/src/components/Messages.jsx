@@ -38,10 +38,10 @@ export default function Messages({ onInvite, user, onNeedAuth }) {
   return (
     <Pop
       open={open}
-      setOpen={(value) => (value && !user ? onNeedAuth() : setOpen(value))}
+      setOpen={(value) => (value && setOpen(value))}
       label={t("messages")}
       badge={total}
-      icon={<MessageCircle size={16} strokeWidth={1.5} />}
+      icon={<MessageCircle size={18} strokeWidth={2} />}
     >
       {!friend ? (
         <>

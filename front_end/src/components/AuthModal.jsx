@@ -24,9 +24,8 @@ const Oauth = [
   },
 ];
 
-function  AuthButtons({url}){
-  
-    window.location.href = url
+function AuthButtons(url) {
+  window.location.href = url;
 }
 
 const Field = ({ label, ...p }) => (
@@ -119,17 +118,18 @@ export default function AuthModal({ onClose }) {
             />
           )}
           <div className="flex justify-center ">
-              <div className="w-1/2 h-px bg-gradient-to-r from-sky-500 via-sky-300 to-sky-100"></div>
+              <div className="w-1/2 h-px bg-gradient-to-r from-gray-300 via-gray-200 to-gray-100"></div>
               <div className="text-serif text-muted"> .with. </div>
-              <div className="w-1/2 h-px bg-gradient-to-l from-sky-500 via-sky-300 to-sky-100"></div>
+              <div className="w-1/2 h-px bg-gradient-to-l from-gray-300 via-gray-200 to-gray-100"></div>
           </div>
           <div className="flex  justify-center">
               {Oauth.map((current) => (
                 <img
+                  key={current.id}
                   src={current.path_img}
                   alt={current.id}
-                  className="w-6 h-6 rounded-full ml-2 cursus-poniter"
-                  onClick={ (current) => AuthButtons(current.url)}
+                  className="w-10 h-10 rounded-full ml-2 cursus-poniter"
+                  onClick={() => AuthButtons(current.url)}
                 />
               ))}
           </div>

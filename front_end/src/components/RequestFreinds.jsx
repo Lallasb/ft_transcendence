@@ -1,18 +1,45 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, UserRoundPlus, X } from "lucide-react";
+import { socialApi } from "../api/socialApi.js";
 
-export default function FriendRequestIcon({ requests = [], onAccept, onDecline }) {
-  
+export default function FriendRequestIcon({ user }) {
   const [open, setOpen] = useState(false);
-  const [dismissed, setDismissed] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [error, setError] = useState(null);
 
- 
-  const visibleRequests = requests.filter((request) => !dismissed.includes(request.id));
+  useEffect(() => {
+    if (!user) {
+      setRequests([]);
+      setError(null);
+      return;
+    }
 
-  const dismiss = (id, callback) => {
-    setDismissed((current) => [...current, id]);
-    callback?.(id);
+    let cancelled = false;
+    socialApi.getFriendRequests()
+      .then((items) => {
+        if (!cancelled) setRequests(items ?? []);
+      })
+      .catch((requestError) => {
+        if (!cancelled) setError(requestError.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const updateRequest = async (requestId, action) => {
+    try {
+      await action(requestId);
+      setRequests((current) =>
+        current.filter((request) => request.id !== requestId),
+      );
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
+
+  const visibleRequests = requests;
 
   return (
     <div className="relative">
@@ -33,6 +60,9 @@ export default function FriendRequestIcon({ requests = [], onAccept, onDecline }
 
       {open && (
         <ul className="absolute end-0 top-full z-20 mt-2 w-64 overflow-hidden rounded-lg border border-line bg-card p-1.5 text-[11px] shadow-lg shadow-ink/10">
+          {error && (
+            <li className="px-2.5 py-3 text-center text-rose-400">{error}</li>
+          )}
           {visibleRequests.length === 0 && (
             <li className="px-2.5 py-3 text-center text-muted"> No friend requests </li>
           )}
@@ -43,7 +73,7 @@ export default function FriendRequestIcon({ requests = [], onAccept, onDecline }
                 <button
                   type="button"
                   title="Accept request"
-                  onClick={() => dismiss(request.id, onAccept)}
+                  onClick={() => updateRequest(request.id, socialApi.acceptFriendRequest)}
                   className="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-accent hover:bg-tint2"
                 >
                   <Check size={13} />
@@ -51,7 +81,7 @@ export default function FriendRequestIcon({ requests = [], onAccept, onDecline }
                 <button
                   type="button"
                   title="Decline request"
-                  onClick={() => dismiss(request.id, onDecline)}
+                  onClick={() => updateRequest(request.id, socialApi.declineFriendRequest)}
                   className="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-muted hover:bg-tint2 hover:text-ink"
                 >
                   <X size={13} />

@@ -1,21 +1,29 @@
 import { useState } from "react";
 import { Search, UserPlus } from "lucide-react";
+import { socialApi } from "../api/socialApi.js";
 
 export default function Searchbar() {
   const [query, setQuery] = useState("");
   const [requested, setRequested] = useState(new Set());
   const users = query.trim() ? [{ id: 1, name: query.trim() }] : [];
-  const sendFriendRequest = (userId) => setRequested((current) => new Set(current).add(userId));
+  const sendFriendRequest = async (userId) => {
+    try {
+      await socialApi.sendFriendRequest(userId);
+      setRequested((current) => new Set(current).add(userId));
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
 
   return (
     <div className="relative w-[220px] max-w-[42vw] shrink-0">
-      <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted" />
+      <Search size={14} className=" ml-4 pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted" />
       <input
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search users"
-        className="w-full rounded-md border border-line bg-card py-1.5 ps-8 pe-2 text-[11px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/15"
+        className="ml-4 w-[600px] rounded-md border border-line bg-card py-1.5 ps-8 pe-2 text-[11px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/15"
       />
       {users.length > 0 && (
         <ul className="absolute start-0 top-full z-30 mt-2 w-full overflow-hidden rounded-lg border border-line bg-card p-1.5 shadow-lg shadow-ink/10">

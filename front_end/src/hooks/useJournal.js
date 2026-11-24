@@ -1,21 +1,48 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { journalApi } from "../api/journalApi.js";
 
-export default function useJournal() {
+export default function useJournal(user) {
   const [items, setItems] = useState([]);
-  const [stats, setStats] = useState({ joined: 0, played: 0, wins: 0, losses: 0, secs: 0, best: 0 });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  // the data may gone after the refresh we need to make an integration in her
-  const add = useCallback((game) => {
-    setItems((current) => [{ ...game, id: Date.now() }, ...current]);
-    setStats((current) => ({
-      ...current,
-      played: current.played + 1,
-      joined: current.joined + 1,
-      wins: current.wins + (game.result === "lost" ? 0 : 1),
-      losses: current.losses + (game.result === "lost" ? 1 : 0),
-      secs: current.secs + (game.secs ?? 0),
-    }));
-  }, []);
+  useEffect(() => {
+    if (!user) {
+      setItems([]);
+      setError(null);
+      return;
+    }
 
-  return { items, stats, add };
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    journalApi.getJournal()
+      .then((journal) => {
+        if (cancelled) return;
+        setItems(journal.items ?? journal.games ?? journal ?? []);
+      })
+      .catch((requestError) => {
+        if (!cancelled) setError(requestError);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const add = useCallback(
+    async (game) => {
+      if (!user) return false;
+      const saved = await journalApi.saveResult(game);
+      setItems((current) => [saved, ...current]);
+      return true;
+    },
+    [user],
+  );
+
+  return { items, loading, error, add };
 }

@@ -52,25 +52,32 @@ function ProfileButton({ name, onClick }) {
 
 export default function Header({ prefs, onInvite, view, setView, onProfile }) {
   const t = useT();
-  //http request to fecth the user data,
-  const requests = [{ id: 1, name: "jilali" }];
+  
+  const style = !prefs.name ? "w-full h-max-[50px] flex justify-center bg-accent  ":"border-b border-line rounded-[25px] bg-sky-100 mt-2"
   
   return (
-    <header className="border-b border-line">
-      <div className="mx-auto flex min-h-[52px] max-w-6xl flex-wrap items-center gap-3 px-6 py-2">
-        <nav className="flex items-center gap-3 text-[13px]">
-          {[["play", "play"], ["tournament", "tournament"],[,]].map(([v, k]) => (
-            <button key={v} onClick={() => setView(v)} className={`cursor-pointer ${view === v ? "font-medium text-accent" : "text-muted"}`}>{t(k)}</button>
-          ))}
-        </nav>
-        <div className="order-3 flex w-full shrink-0 items-center justify-end gap-2 text-muted sm:order-none sm:ms-auto sm:w-auto">
-          <Searchbar />
-          <FriendRequestIcon requests={requests} />
-          <Messages onInvite={onInvite} user={prefs.user} onNeedAuth={prefs.openAuth} />
-          <ProfileButton name={prefs.name} onClick={onProfile} />
-          <SettingsMenu p={prefs} />
-        </div>
-      </div>
+    <header className={style}>
+          { !prefs.name ? (
+            <button 
+              onClick={prefs.openAuth}
+              className="cursor-pointer rounded-md bg-accent px-3 py-1.5 text-[12px] font-medium text-white flex ">
+              {t("signing")}
+            </button>) : 
+          ( <div className="mx-auto flex min-h-[52px] max-w-6xl flex-wrap items-center gap-3 px-6 py-2">
+            <ProfileButton name={prefs.name} onClick={onProfile} />
+            <nav className="flex items-center gap-3 text-[13px]">
+              {[["play", "play"], ["tournament", "tournament"]].map(([v, k]) => (
+                <button key={v} onClick={() => setView(v)} className={`cursor-pointer ${view === v ? "font-medium text-accent" : "text-muted"}`}>{t(k)}</button>
+              ))}
+            </nav>
+            <Searchbar />
+            <div className="order-3 flex w-full shrink-0 items-center justify-end gap-5 text-muted sm:order-none sm:ms-auto sm:w-auto">
+        
+              <FriendRequestIcon user={prefs.user} />
+              <Messages onInvite={onInvite} user={prefs.user} onNeedAuth={prefs.openAuth} />
+              <SettingsMenu p={prefs} />
+            </div>
+          </div> )}
     </header>
   );
 }

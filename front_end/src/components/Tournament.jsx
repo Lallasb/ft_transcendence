@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { PLAYERS } from "../leaderboard.js";
 import Avatar from "./Avatar.jsx";
 import { useT } from "../i18n.jsx";
 
@@ -7,11 +6,18 @@ const rate = (p) => Math.round((p.wins / Math.max(1, p.played)) * 100);
 const GRID = "grid grid-cols-[2rem_1fr_3rem_3.5rem] sm:grid-cols-[2rem_1fr_3.5rem_3rem_3.5rem_4rem]";
 const Label = ({ children }) => <h2 className="mb-2 mt-6 text-[9px] uppercase tracking-wide text-muted"> {children} </h2>;
 
-export default function Tournament({ me, onOpen, onSignIn }) {
+export default function Tournament({
+  me,
+  players = [],
+  standing,
+  loading = false,
+  error = null,
+  onOpen,
+  onSignIn,
+}) {
   const t = useT();
   const [shown, setShown] = useState(10);
-  //her we is the Player variable 
-  const myRank = me ? 1 + PLAYERS.filter((p) => p.score > me.score).length : 0;
+  const myRank = standing?.rank ?? 0;
 
   return (
     <div className="pb-4">
@@ -44,9 +50,15 @@ export default function Tournament({ me, onOpen, onSignIn }) {
         )}
       </div>
 
+      {loading && <p className="mt-6 text-[10px] text-muted">Loading leaderboard…</p>}
+      {error && <p className="mt-6 text-[10px] text-rose-400">{error.message}</p>}
+      {!loading && !error && !players.length && me && (
+        <p className="mt-6 text-[10px] text-muted">No leaderboard data yet.</p>
+      )}
+
       <Label>{t("trending")}</Label>
       <div className="grid gap-3 sm:grid-cols-3">
-        {PLAYERS.slice(0, 3).map((p, i) => (
+        {players.slice(0, 3).map((p, i) => (
           <button key={i} onClick={() => onOpen(p, i + 1)} className={`cursor-pointer rounded-xl border p-4 text-start ${i === 0 ? "border-accent bg-tint" : "border-line bg-card"}`}>
             <span className="font-serif text-[28px] leading-none text-accent">{i + 1} </span>
             <span className="mt-3 flex items-center gap-2 text-[12px] font-medium"><Avatar name={p.nick} size={26} /> {p.nick} </span>
@@ -64,7 +76,7 @@ export default function Tournament({ me, onOpen, onSignIn }) {
           <span className="hidden text-end sm:block">{t("winRate")}</span>
           <span className="text-end">{t("score")}</span>
         </li>
-        {PLAYERS.slice(3, shown).map((p, k) => (
+        {players.slice(3, shown).map((p, k) => (
           <li key={k}>
             <button onClick={() => onOpen(p, k + 4)} className={`${GRID} w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-start text-[11px] hover:bg-tint`}>
               <span className="tabular-nums text-muted">{k + 4}</span>
@@ -80,8 +92,8 @@ export default function Tournament({ me, onOpen, onSignIn }) {
           </li>
         ))}
       </ul>
-      {shown < PLAYERS.length && (
-        <button onClick={() => setShown((s) => Math.min(PLAYERS.length, s + 20))} className="mx-auto mt-4 block cursor-pointer rounded-md border border-line px-4 py-2 text-[11px] text-accent">
+      {shown < players.length && (
+        <button onClick={() => setShown((s) => Math.min(players.length, s + 20))} className="mx-auto mt-4 block cursor-pointer rounded-md border border-line px-4 py-2 text-[11px] text-accent">
           {t("showMore")}
         </button>
       )}

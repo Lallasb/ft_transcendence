@@ -1,5 +1,6 @@
-import { Undo2, Eraser } from "lucide-react";
+import { Undo2, Eraser, Heart } from "lucide-react";
 import { useT } from "../i18n.jsx";
+
 
 const Btn = ({ children, on, className = "", ...rest }) => (
   <button
@@ -14,13 +15,17 @@ const Btn = ({ children, on, className = "", ...rest }) => (
 export default function Controls({
   selectedValue,
   filled,
+  mistakes = 0,
+  gameActive = false,
+  canUndo = false,
+  selectedLocked = false,
   onDigit,
   onUndo,
   onErase,
 }) {
   const t = useT();
-
-  return (
+  
+    return (
     <section>
       <div
         className="flex items-center justify-between text-[9px] uppercase tracking-wide text-muted"
@@ -35,14 +40,30 @@ export default function Controls({
           style={{ width: `${(filled / 81) * 100}%` }}
         />
       </div>
-      <div> hearts </div>
+
+      <div className="mt-4 flex items-center justify-between">
+        <span className="text-[9px] uppercase tracking-wide text-muted">Mistakes</span>
+        <div className="flex gap-1.5" aria-label={`${3 - Math.min(mistakes, 3)} hearts remaining`}>
+          {[0, 1, 2].map((heart) => (
+            <Heart
+              key={heart}
+              size={18}
+              strokeWidth={1.5}
+              className={heart < 3 - Math.min(mistakes, 3) ? "fill-rose-400 text-rose-400" : "text-muted"}
+              aria-hidden="true"
+            />
+          ))}
+        </div>
+      </div>
+
       <div className="mt-5 grid grid-cols-3 gap-2">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
           <Btn
             key={d}
             on={selectedValue === d}
             onClick={() => onDigit(d)}
-            className="h-[52px] py-2"
+            disabled={selectedLocked}
+            className="h-[52px] py-2 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <div className="text-[20px] leading-none text-accent"> {d} </div>
           </Btn>
@@ -57,6 +78,7 @@ export default function Controls({
           <Btn
             key={label}
             onClick={fn}
+            disabled={label === t("undo") ? !canUndo : !gameActive || selectedLocked}
             className="flex h-[52px] flex-col items-center justify-center gap-1"
           >
             <Icon size={14} strokeWidth={1.5} className="text-accent" />

@@ -1,5 +1,6 @@
 import { useT } from "../i18n.jsx";
 
+// her we can also include  the username of the user to welcome him
 export default function PageTitle() {
   const t = useT();
   return (
