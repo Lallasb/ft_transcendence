@@ -58,7 +58,7 @@ public class GridController {
 			game.Grid[row][column] = value;
 			game.clues += 1;
 		}
-		boolean finished = (game.clues == 81) || (game.mistakes == 3);
-		return Map.of("valid", valid, "mistakes", game.mistakes, "grid", game.Grid, "finished", finished);
+		boolean finished = (game.clues == 81);
+		return Map.of("valid", valid, "mistakes", game.mistakes, "grid", game.Grid, "finished", finished, "winnerId", game.playerId);
 	}
 }
