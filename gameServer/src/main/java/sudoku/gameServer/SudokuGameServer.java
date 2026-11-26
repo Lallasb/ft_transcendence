@@ -15,6 +15,7 @@ class SudokuGrid {
 		{0, 0, 0, 0, 0, 0, 0, 0, 0},
 		{0, 0, 0, 0, 0, 0, 0, 0, 0}
 	};
+	int	Clues;
 	int[][] filledGrid = new int[9][9];
 	void	ShuffleArray(int[] array) {
 		Random rand = new Random();
@@ -79,6 +80,7 @@ class SudokuGrid {
 			else
 				clues--;
 		}
+		Clues = clues;
 	}
 	SudokuGrid() {
 		FillRandomDiagonalCells();

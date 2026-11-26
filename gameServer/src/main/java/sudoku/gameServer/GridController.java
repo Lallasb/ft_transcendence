@@ -32,7 +32,33 @@ public class GridController {
 		boolean valid = game.Solution[row][column] == value;
 		if (!valid) {
 			game.mistakes += 1; 
+		} else {
+			game.Grid[row][column] = value;
+			game.clues += 1;
 		}
-		return Map.of("valid", valid, "mistakes", game.mistakes);
+		boolean finished = game.clues == 81;
+		return Map.of("valid", valid, "mistakes", game.mistakes, "grid", game.Grid, "finished", finished);
+	}
+
+	@PostMapping("/internal/games/{id}/moves")
+	public Map<String, Object> moves(
+			@PathVariable String id,
+			@RequestBody Map<String, Object> rqBody) {
+		Game game = store.get(id);
+		int row = ((Number) rqBody.get("row")).intValue();
+		int column = ((Number) rqBody.get("column")).intValue();
+		int value = ((Number) rqBody.get("val")).intValue();
+		if (game == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
+		}
+		boolean valid = game.Solution[row][column] == value;
+		if (!valid) {
+			game.mistakes += 1; 
+		} else {
+			game.Grid[row][column] = value;
+			game.clues += 1;
+		}
+		boolean finished = (game.clues == 81) || (game.mistakes == 3);
+		return Map.of("valid", valid, "mistakes", game.mistakes, "grid", game.Grid, "finished", finished);
 	}
 }
