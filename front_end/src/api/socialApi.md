@@ -5,6 +5,7 @@ Connect user search, friendships, requests, messages, and friend challenges.
 ## Operations
 
 - Search users by query.
+- Load the authenticated user's friends with `GET /api/social/friends` (friend records include `id`, `name`, and `online`).
 - Send a friend request.
 - Load pending friend requests.
 - Accept or decline a friend request.

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useGameSocket } from "./GameSocketContext.jsx";
 
-const MAX_CHAT_LENGTH = 500;
+const MAX_CHAT_LENGTH = 100;
 const ChatSocketContext = createContext(null);
 
 export function ChatSocketProvider({ children }) {
