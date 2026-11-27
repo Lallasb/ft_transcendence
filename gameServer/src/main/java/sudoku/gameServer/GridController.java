@@ -1,5 +1,6 @@
 package sudoku.gameServer;
 
+import java.time.Instant;
 import java.util.Map;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
@@ -68,6 +69,8 @@ public class GridController {
 			p.Clues += 1;
 		}
 		boolean finished = (p.Clues == 81);
+		if (finished)
+			p.endTime = Instant.now();
 		return Map.of("valid", valid, "mistakes", p.mistakes, "grid", p.Grid, "finished", finished, "winnerId", p.PlayerId);
 	}
 }
