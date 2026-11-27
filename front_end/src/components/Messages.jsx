@@ -1,21 +1,59 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MessageCircle, Send, ChevronLeft, Swords } from "lucide-react";
 import Pop from "./Pop.jsx";
 import { useT } from "../i18n.jsx";
-
-// Local friend data for the frontend-only experience.
-const FRIENDS = [
-  { id: 2, name: "jilali", on: true },
-  { id: 3, name: "jilali", on: false },
-];
+import { socialApi } from "../api/socialApi.js";
 
 export default function Messages({ onInvite, user, onNeedAuth }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(null);
+  const [friends, setFriends] = useState([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friendsError, setFriendsError] = useState("");
   const [text, setText] = useState("");
-  const [threads, setThreads] = useState({ 2: [{ me: false, text: "Ready for a match?" }] });
-  const [unread, setUnread] = useState({ 2: 1 });
+  const [threads, setThreads] = useState({});
+  const [unread, setUnread] = useState({});
+
+  useEffect(() => {
+    if (!user) {
+      setFriends([]);
+      setFriendsError("");
+      setFriendsLoading(false);
+      setActive(null);
+      return;
+    }
+
+    let cancelled = false;
+    setFriends([]);
+    setActive(null);
+    setFriendsLoading(true);
+    setFriendsError("");
+    socialApi.getFriends()
+      .then((response) => {
+        const items = Array.isArray(response) ? response : response?.friends;
+        if (!Array.isArray(items)) {
+          throw new Error("The friends response was not a list.");
+        }
+        if (!cancelled) {
+          setFriends(items.map((item) => ({
+            ...item,
+            name: item.name ?? item.username ?? `${item.firstName ?? ""} ${item.lastName ?? ""}`.trim(),
+            on: Boolean(item.online ?? item.on),
+          })));
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setFriendsError(error.message);
+      })
+      .finally(() => {
+        if (!cancelled) setFriendsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const openChat = (id) => {
     setActive(id);
@@ -33,12 +71,12 @@ export default function Messages({ onInvite, user, onNeedAuth }) {
   };
 
   const total = Object.values(unread).reduce((a, b) => a + b, 0);
-  const friend = FRIENDS.find((item) => item.id === active);
+  const friend = friends.find((item) => item.id === active);
 
   return (
     <Pop
       open={open}
-      setOpen={(value) => (value && setOpen(value))}
+      setOpen={setOpen}
       label={t("messages")}
       badge={total}
       icon={<MessageCircle size={18} strokeWidth={2} />}
@@ -46,7 +84,17 @@ export default function Messages({ onInvite, user, onNeedAuth }) {
       {!friend ? (
         <>
           <p className="mb-2 font-medium">{t("friends")}</p>
-          {FRIENDS.map((item) => (
+          {friendsError ? (
+            <p role="alert" className="py-2 text-rose-400">{friendsError}</p>
+          ) : !user ? (
+            <button type="button" onClick={onNeedAuth} className="py-2 text-start text-accent">
+              {t("signin")}
+            </button>
+          ) : friendsLoading ? (
+            <p className="py-2 text-muted">Loading friends…</p>
+          ) : friends.length === 0 ? (
+            <p className="py-2 text-muted">No friends yet.</p>
+          ) : friends.map((item) => (
             <button
               key={item.id}
               onClick={() => openChat(item.id)}

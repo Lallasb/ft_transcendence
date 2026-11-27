@@ -55,52 +55,19 @@ const books = [
 ];
 
 
-const DEV = [
-  {
-    user: 'Moouhida',
-    fav: 'Frontend dev',
-    source_img: './src/public/imgs/moouhida.jpg',
-    color: 'yellow',
-  },
-  {
-    user: 'H-el-ahr',
-    fav: 'Backend dev',
-    source_img: './src/public/imgs/h-el-ahr.jpg',
-    color: 'sky',
-  },
-  {
-    user: 'Lasoubai',
-    fav: 'Backend dev',
-    source_img: './src/public/imgs/lasoubai.jpg',
-    color: 'green',
-  },
-  {
-    user: 'Sel-ghai',
-    fav: 'Backend dev',
-    source_img: './src/public/imgs/sel-ghai.jpg',
-    color: 'yellow',
-  },
-]
-
-const gradients = {
-  yellow :   "from-yellow-500 via-yellow-300 to-transparent",
-  sky: "from-sky-500 via-sky-300 to-transparent",
-  green:  "from-green-500 via-green-300 to-transparent",
-};   
-
 export default function SudokuGuide() {
 
   return (
-    <section className="w-full bg-[#F8F6F1] px-6 py-14 text-[#1E1E1C] sm:px-12 md:py-20">
+    <section className="w-full bg-paper px-6 py-14 text-ink sm:px-12 md:py-20">
       <div className="mx-auto max-w-6xl">
         <header className="mb-14">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6E6C67]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
             BEYOND THE GRID / THE SUDOKU GUIDE
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-[#1A1A18] sm:text-4xl">
+          <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
             A little practice. A clearer mind.
           </h1>
-          <p className="mt-2.5 text-sm text-[#6B6964]">
+          <p className="mt-2.5 text-sm text-muted">
             Learn the rules, build your hard-mode toolkit, and find your next good read.
           </p>
         </header>
@@ -109,46 +76,46 @@ export default function SudokuGuide() {
         <div className="grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-10">
 
           <div className="flex flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4C59B0]">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
               1 / START HERE
             </span>
-            <h2 className="mt-2.5 font-serif text-2xl font-normal text-[#1A1A18]">
+            <h2 className="mt-2.5 font-serif text-2xl font-normal text-ink">
               How Sudoku is played
             </h2>
-            <hr className="my-5 border-t border-[#E4E1DA]" />
+            <hr className="my-5 border-t border-line" />
 
             <div className="space-y-6">
               {rules.map((item, idx) => (
                 <div key={idx}>
-                  <h3 className="text-[13px] font-semibold text-[#1E1E1C]">
+                  <h3 className="text-[13px] font-semibold text-ink">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6B6964]">
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
                     {item.desc}
                   </p>
                 </div>
               ))}
             </div>
-            <hr className="my-6 border-t border-[#E4E1DA]" />
+            <hr className="my-6 border-t border-line" />
           </div>
 
           <div className="flex flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4C59B0]">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
               2 / BUILD YOUR SKILLS
             </span>
-            <h2 className="mt-2.5 font-serif text-2xl font-normal text-[#1A1A18]">
+            <h2 className="mt-2.5 font-serif text-2xl font-normal text-ink">
               Think through hard mode
             </h2>
-            <hr className="my-5 border-t border-[#E4E1DA]" />
+            <hr className="my-5 border-t border-line" />
 
             <div className="space-y-6">
               {skills.map((skill) => (
                 <div key={skill.num}>
-                  <h3 className="text-[13px] font-semibold text-[#1E1E1C]">
+                  <h3 className="text-[13px] font-semibold text-ink">
                     <span className="mr-1.5 font-bold">{skill.num}</span>
                     {skill.title}
                   </h3>
-                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6B6964]">
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
                     {skill.desc}
                   </p>
                 </div>
@@ -157,27 +124,27 @@ export default function SudokuGuide() {
           </div>
 
           <div className="flex flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4C59B0]">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
               3 / KEEP LEARNING
             </span>
-            <h2 className="mt-2.5 font-serif text-2xl font-normal text-[#1A1A18]">
+            <h2 className="mt-2.5 font-serif text-2xl font-normal text-ink">
               Books for your next level
             </h2>
-            <hr className="my-5 border-t border-[#E4E1DA]" />
+            <hr className="my-5 border-t border-line" />
 
-            <div className="divide-y divide-[#E4E1DA]">
+            <div className="divide-y divide-line">
               {books.map((book, idx) => (
                 <div key={idx} className={idx === 0 ? 'pb-7' : 'pt-7'}>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4C59B0]">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
                     {book.tag}
                   </span>
-                  <h3 className="mt-2 font-serif text-xl font-normal leading-snug text-[#1A1A18]">
+                  <h3 className="mt-2 font-serif text-xl font-normal leading-snug text-ink">
                     {book.title}
                   </h3>
-                  <a href={book.link} className="mt-1 text-[12px] text-blue-400 hover  hover:text-sky-500">
+                  <a href={book.link} className="mt-1 text-[12px] text-accent hover:opacity-80">
                     {book.author}
                   </a>
-                  <p className="mt-3 text-[12.5px] leading-relaxed text-[#6B6964]">
+                  <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
                     {book.desc}
                   </p>
                 </div>
@@ -186,24 +153,6 @@ export default function SudokuGuide() {
           </div>
         </div>
       </div>
-      <p className="my-10 flex justify-center pr-4 text-4xl font-serif text-red-200"> The devolopers </p>
-      <div className="flex justify-center gap-4 ">
-          {DEV.map((current) => (
-            <div key={current.user} className="flex items-center gap-3">
-                <img
-                  src={current.source_img}
-                  alt={current.user}
-                  className={`h-12 w-12 rounded-full border border-${current.color}-300 hover:border-${current.color}-700 `}
-                />
-                <div>
-                    <h3 className={`bg-gradient-to-r ${gradients[current.color]} bg-clip-text font-serif text-xl text-transparent`}>
-                      {current.user}
-                    </h3>   
-                  <p className="text-gray-500">{current.fav}</p>
-                </div>
-            </div>
-          ))}
-        </div>
     </section>
   );
 }

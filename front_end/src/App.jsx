@@ -5,6 +5,7 @@ import Board from "./components/Board.jsx";
 import Controls from "./components/Controls.jsx";
 import Aside from "./components/Aside.jsx";
 import Footer from "./components/Footer.jsx";
+import PrivacyTerms from "./components/PrivacyTerms.jsx";
 import MatchBar from "./components/MatchBar.jsx";
 import Tournament from "./components/Tournament.jsx";
 import ProfileModal from "./components/ProfileModal.jsx";
@@ -17,13 +18,8 @@ import useLeaderboard from "./hooks/useLeaderboard.js";
 import useMatch from "./hooks/useMatch.js";
 import { I18n, tr } from "./i18n.jsx";
 import SudokuGuide from "./components/Buttom.jsx";
-<<<<<<< HEAD
 import { useGameSocket } from "./websocket/GameSocketContext.jsx";
 import { getPuzzle } from "./api/puzzleApi.js";
-=======
-
-const score = ({ wins, losses }) => wins * 3 - losses;
->>>>>>> d536409264475a91af9e254b5437b5938088de1b
 
 export default function App() {
   const {
@@ -43,6 +39,7 @@ export default function App() {
   const [user, setUser] = useState(null)
 
   const [view, setView] = useState("play");
+  const [legalSection, setLegalSection] = useState("privacy");
   const [level, setLevel] = useState("Medium");
   const [levelLoading, setLevelLoading] = useState(false);
   const puzzleLoadStartedRef = useRef(false);
@@ -52,15 +49,11 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [selectedCell, setSelectedCell] = useState(0);
 
-<<<<<<< HEAD
-  const timer = useTimer(0, true);
-=======
-  // the useboard are a fucntion  that return  an object  that conataint the  hooks  we can can catch and update the user input  nside  the puzzle
-  const board = useBoard(level);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
-  const timer = useTimer();
->>>>>>> d536409264475a91af9e254b5437b5938088de1b
-  
+  const timer = useTimer(0, true);
   const journal = useJournal(user);
   const leaderboard = useLeaderboard(user);
 
@@ -80,7 +73,7 @@ export default function App() {
     clearGame();
     setSelectedCell(0);
     timer.resetAndPause();
-  }, [journal.add, clearGame, timer.resetAndPause]);
+  }, [journal.add, clearGame , timer.resetAndPause]);
 
   const match = useMatch({
     onStart: resetGame,
@@ -147,6 +140,10 @@ export default function App() {
 /////////////////////////////////////////////////////////////////////////////////////////////////
   const confirm = (key) => window.confirm(tr(prefs.lang, key));
   const openAuth = () => setAuthOpen(true);
+  const openLegal = (section) => {
+    setLegalSection(section);
+    setView("legal");
+  };
 
   const restart = () => {
     if (!confirm("restartAsk")) return;
@@ -188,16 +185,21 @@ export default function App() {
   return (
     <I18n.Provider value={{ lang: prefs.lang }}>
       <div className="flex min-h-screen flex-col">
-        <Header
+        { view !== "legal"&& <Header
           prefs={{ ...prefs, user, signOut: () => setUser(null), openAuth }}
           onInvite={invite}
           view={view}
           setView={setView}
           onProfile={openMyProfile}
         />
-
+        }
         <main className="mx-auto w-full max-w-6xl flex-1 px-6">
-          {view === "tournament" ? (
+          {view === "legal" ? (
+            <PrivacyTerms
+              initialSection={legalSection}
+              onBack={() => setView("play")}
+            />
+          ) : view === "tournament" ? (
             <Tournament
               me={user ? me : null}
               players={leaderboard.players}
@@ -268,7 +270,13 @@ export default function App() {
             </>
           )}
         </main>
-        <Footer />
+        {view !== "legal" && (
+          <Footer
+            onOpenLegal={openLegal}
+            themeMode={prefs.themeMode}
+            onThemeChange={prefs.setThemeMode}
+          />
+        )}
         {profile && <ProfileModal {...profile} onClose={() => setProfile(null)} />}
         {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
       </div>

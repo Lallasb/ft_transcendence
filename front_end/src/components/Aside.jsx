@@ -84,6 +84,11 @@ export default function Aside({ journal = [], winners = [], authenticated = fals
           </button>
           </section>
       )}
+      <img
+        src={'./src/public/imgs/family.png'}
+        alt="FAMILY"
+        className="h-100 w-300 hover:bg-brightness-150 mt-4 rounded-[28px]"
+      />
     </aside>
   );
 }

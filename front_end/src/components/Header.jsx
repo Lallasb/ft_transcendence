@@ -53,16 +53,17 @@ function ProfileButton({ name, onClick }) {
 export default function Header({ prefs, onInvite, view, setView, onProfile }) {
   const t = useT();
   
-  const style = !prefs.name ? "w-full h-max-[50px] flex justify-center bg-accent  ":"border-b border-line rounded-[25px] bg-sky-100 mt-2"
+  const style = !prefs.name ? "w-full h-max-[50px] flex justify-center bg-accent group-hover:text-blue-500 ":"border-b border-line rounded-[25px] bg-sky-100 mt-2"
   
   return (
     <header className={style}>
           { !prefs.name ? (
             <button 
               onClick={prefs.openAuth}
-              className="cursor-pointer rounded-md bg-accent px-3 py-1.5 text-[12px] font-medium text-white flex ">
+              className="cursor-pointer rounded-md bg-accent px-3 py-1.5 text-[12px] font-medium text-white flex hover:text-red-300">
               {t("signing")}
-            </button>) : 
+            </button>)
+            : 
           ( <div className="mx-auto flex min-h-[52px] max-w-6xl flex-wrap items-center gap-3 px-6 py-2">
             <ProfileButton name={prefs.name} onClick={onProfile} />
             <nav className="flex items-center gap-3 text-[13px]">
