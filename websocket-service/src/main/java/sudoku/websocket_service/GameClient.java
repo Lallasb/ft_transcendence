@@ -32,7 +32,7 @@ public class GameClient
 	public HttpResponse<String> submitGame(String gameServiceUrl, String gameId, String moveJson) throws IOException, InterruptedException
 	{
 		HttpRequest request = HttpRequest.newBuilder()
-								.uri(URI.create(gameServiceUrl + "/internal/games" + gameId + "/moves"))
+								.uri(URI.create(gameServiceUrl + "/internal/games/" + gameId + "/moves"))
 								.header("Content-Type", "Application/json")
 								.POST(HttpRequest.BodyPublishers.ofString(moveJson))
 								.build();
