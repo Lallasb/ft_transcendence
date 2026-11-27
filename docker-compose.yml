@@ -3,10 +3,6 @@ services:
   postgres-db:
     build: ./dataBase
     container_name: postgres-db
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./dataBase/init.sh:/docker-entrypoint-initdb.d/init.sh
@@ -22,66 +18,48 @@ services:
       timeout: 5s
       retries: 5
 
-  game-service:
-    build: ./game-service
-    container_name: game-service
+  public-api-service:
+    build: ./public-api-service
+    container_name: public-api-service
     ports:
-      - "8082:8082"
+      - "8080:8080"
     environment:
-      SERVER_PORT: 8082
+      SERVER_PORT: 8080
+      API_KEY: ${API_KEY:?API_KEY is required}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?POSTGRES_USER is required}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-    env_file:
-      - .env
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
     depends_on:
       - postgres-db
     networks:
       - transcendence-net
 
-
-  public-api-service:
-    build: ./public-api-service
-    container_name: public-api-service
-    ports:
-      - "8083:8083"
-    environment:
-      SERVER_PORT: 8083
-      GAME_SERVICE_URL: http://game-service:8082
-      USER_SERVICE_URL: http://user-service:8088
-      API_KEY: ${API_KEY:?API_KEY is required}
-    depends_on:
-      - game-service
-      - user-service
-    networks:
-      - transcendence-net
-    env_file:
-      - .env
-
   frontend:
-    build: ./FrontEnd
+    build: ./front_end
     container_name: frontend
+    environment:
+      API_KEY: ${API_KEY}
     ports:
-      - "8055:80"
-      - "4433:443"
+      - "8081:80"
+      - "4443:443"
     depends_on:
-      - game-service
       - public-api-service
-      - user-service
     networks:
       - transcendence-net
-    
+  
+  game-server:
+    build: ./gameServer
+    container_name: game-server
+    # environment:
+    #   PORT: 8084
+    networks:
+      - transcendence-net
+
 
 
   user-service:
     build: ./user-service
     container_name: user-service
-    
-    environment:
-      # SERVER_PORT: 8081
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/user_db
-      SPRING_DATASOURCE_USERNAME: ${USER_DB_USER:?USER_DB_USER is required}
-      SPRING_DATASOURCE_PASSWORD: ${USER_DB_PASSWORD:?USER_DB_PASSWORD is required}
     depends_on:
       postgres-db:
         condition: service_healthy

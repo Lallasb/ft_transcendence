@@ -1,46 +1,26 @@
 package suduko.userService.service;
 
-import org.springframework.security.authentication.BadCredentialsException;
+import java.util.Collections;
+
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import lombok.RequiredArgsConstructor;
-import suduko.userService.entity.User;
+import lombok.AllArgsConstructor;
 import suduko.userService.repository.UserRepository;
-import java.util.List;
 
 
 @Service 
-@RequiredArgsConstructor
-public class AuthService {
+@AllArgsConstructor 
+public class AuthService  implements UserDetailsService{
 
-    private  final UserRepository userRepository;
-    private  final PasswordEncoder passwordEncoder;
-
-    public String userRegister(String username,String email,String passwordHash)
+    private final UserRepository userRepository;
+    @Override 
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException
     {
-        User user = new User();
-
-        user.setUsername(username);
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(passwordHash));
-        user.setAvatar_url("/assets/default-avatar.png"); 
-        userRepository.save(user);
-        return("user registered successfully");
-    }
-
-    public String userLogin(String username,String passwordHash)
-    {
-       User user = userRepository.findByUsername(username)
-            .orElseThrow(() -> new UsernameNotFoundException("User name or password not correct"));
-        if(!passwordEncoder.matches(passwordHash, user.getPasswordHash()))
-                throw new BadCredentialsException("Invalid password");
-        return "User logged in successfully";
-    }
-
-    public List<User> allUsers()
-    {
-      return(userRepository.findAll());
+        var user = userRepository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException(username));
+        return (new User(user.getUsername(),user.getPasswordHash(),Collections.emptyList()));
     }
 }

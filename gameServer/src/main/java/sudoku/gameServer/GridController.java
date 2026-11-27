@@ -1,0 +1,38 @@
+package sudoku.gameServer;
+
+import java.util.Map;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+public class GridController {
+    private final GameStore store;
+    public GridController(GameStore store) { this.store = store; }
+
+    @PostMapping("/internal/games")
+    public Map<String, Object> create() {
+		Game g = new Game();
+        store.save(g);
+        return Map.of("grid", g.Grid, "gameId", g.gameId);
+    }
+
+	@PostMapping("/internal/games/{id}/checkcell")
+	public Map<String, Object> checkCell(
+			@PathVariable String id,
+			@RequestBody Map<String, Object> rqBody) {
+
+		Game game = store.get(id);
+		int row = ((Number) rqBody.get("row")).intValue();
+		int column = ((Number) rqBody.get("column")).intValue();
+		int value = ((Number) rqBody.get("val")).intValue();
+		if (game == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
+		}
+		boolean valid = game.Solution[row][column] == value;
+		if (!valid) {
+			game.mistakes += 1; 
+		}
+		return Map.of("valid", valid, "mistakes", game.mistakes);
+	}
+}

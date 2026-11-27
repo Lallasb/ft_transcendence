@@ -1,12 +1,15 @@
 spring:
   application:
-    name: sudoku
+    name: suduko
 
   datasource:
-    url: jdbc:postgresql://postgres:5432/user_db
-    username: userService
+    url: jdbc:postgresql://postgres-db:5432/user_db
+    username: userservice
     password: "12345"
     driver-class-name: org.postgresql.Driver
+  spring:
+  jpa:
+    hibernate:
+      ddl-auto: none 
 
-  # jpa:
-  #   show-sql: true
+

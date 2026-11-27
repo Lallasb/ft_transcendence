@@ -1,0 +1,143 @@
+import { useEffect } from "react";
+import { useT } from "../i18n.jsx";
+import useAuthen from "../hooks/useauthen.js";
+
+
+const Oauth = [
+  {
+    id: 'google',
+    name: 'Google',
+    path_img : './src/public/imgs/google.png',
+    url: '/api/auth/google',
+  },
+  {
+    id: 'github',
+    name: 'GitHub',
+    path_img : './src/public/imgs/github.png',
+    url: '/api/auth/github',
+  },
+  {
+    id: '42',
+    name: '42 Intra',
+    path_img : './src/public/imgs/intra.png',
+    url: '/api/auth/42',
+  },
+];
+
+function AuthButtons(url) {
+  window.location.href = url;
+}
+
+const Field = ({ label, ...p }) => (
+  <label className="block text-[10px] text-muted">
+    {label}
+    <input
+      {...p}
+      className="mt-1 w-full rounded-md border border-line bg-paper px-2.5 py-2 text-[12px] text-ink outline-none focus:border-accent"
+    />
+  </label>
+);
+
+export default function AuthModal({ onClose }) {
+  const t = useT();
+
+  const {
+    mode,
+    setMode,
+    form,
+    setField,
+    handleSubmit,
+    isSignUp,
+  } = useAuthen();
+
+  useEffect(() => {
+    const h = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("welcome")}
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="w-full max-w-[340px] rounded-2xl border-2 border-ink/60 bg-card p-5 shadow-2xl">
+        <p className="text-center font-serif text-[16px]"> {t("welcome")} </p>
+        <div className="mt-3 grid grid-cols-2 rounded-md bg-tint p-0.5 text-[11px]">
+          {[
+            ["in", "signin"],
+            ["up", "signup"],
+          ].map(([nextMode, key]) => (
+            <button
+              type="button"
+              key={nextMode}
+              onClick={() => setMode(nextMode)}
+              className={`cursor-pointer rounded py-1.5 ${
+                mode === nextMode
+                  ? "bg-card font-medium shadow-[0_0_0_1px_var(--color-line)]"
+                  : "text-muted"
+              }`}
+            >
+              {t(key)}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3" noValidate>
+          <Field
+            label={t("username")}
+            value={form.username}
+            onChange={setField("username")}
+            autoComplete="username"
+            autoFocus
+          />
+          {isSignUp && (
+            <Field
+              label={t("email")}
+              type="email"
+              value={form.email}
+              onChange={setField("email")}
+              autoComplete="email"
+            />
+          )}
+          <Field
+            label={t("password")}
+            type="password"
+            value={form.password}
+            onChange={setField("password")}
+            autoComplete={isSignUp ? "new-password" : "current-password"}
+          />
+          {isSignUp && (
+            <Field
+              label={t("secret")}
+              value={form.answer}
+              onChange={setField("answer")}
+            />
+          )}
+          <div className="flex justify-center ">
+              <div className="w-1/2 h-px bg-gradient-to-r from-gray-300 via-gray-200 to-gray-100"></div>
+              <div className="text-serif text-muted"> .with. </div>
+              <div className="w-1/2 h-px bg-gradient-to-l from-gray-300 via-gray-200 to-gray-100"></div>
+          </div>
+          <div className="flex  justify-center">
+              {Oauth.map((current) => (
+                <img
+                  key={current.id}
+                  src={current.path_img}
+                  alt={current.id}
+                  className="w-10 h-10 rounded-full ml-2 cursus-poniter"
+                  onClick={() => AuthButtons(current.url)}
+                />
+              ))}
+          </div>
+          <button className="w-full cursor-pointer rounded-md bg-accent py-2 text-[12px] font-medium text-white">
+            {isSignUp ? t("signup") : t("signin")}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

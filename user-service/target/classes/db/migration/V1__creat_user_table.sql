@@ -6,3 +6,5 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     created_at    TIMESTAMP    NOT NULL DEFAULT NOW()
 );
+
+-- in case of user delet his account  => must add //TODO

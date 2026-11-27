@@ -1,12 +1,13 @@
-// package suduko.userService.dto;
+package suduko.userService.dto;
 
-// import java.time.LocalDateTime;
-// import lombok.Data;
+import java.time.LocalDateTime;
+import lombok.Data;
 
-// @Data
-// public class UserResponseDto (
-//     Long id,
-//     String email,
-//     LocalDateTime createdAt;
-// )
-// {}
+@Data
+public class UserResponseDto {
+
+    Long id;
+    String username;
+    LocalDateTime createdAt;
+    String avatar_url;
+}
