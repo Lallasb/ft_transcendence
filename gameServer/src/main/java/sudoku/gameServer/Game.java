@@ -19,7 +19,7 @@ class Game {
 		return (0);
 	}
 	Game(String level, int numPlayers, String[] players) {
-		SudokuGrid g = new SudokuGrid();
+		SudokuGrid g = new SudokuGrid(LevelToInt(level));
 		NumPlayers = numPlayers;
 		OriginalGrid = g.grid;
 		playerIds = players.clone();
@@ -32,7 +32,7 @@ class Game {
         gameId = UUID.randomUUID().toString();
 	}
 	Game() {
-		SudokuGrid g = new SudokuGrid();
+		SudokuGrid g = new SudokuGrid(1);
 		OriginalGrid = g.grid;
 		Solution = g.filledGrid;
         gameId = UUID.randomUUID().toString();
