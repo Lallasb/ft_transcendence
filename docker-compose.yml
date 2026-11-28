@@ -49,7 +49,7 @@ services:
       - transcendence-net
     
   websocket-service:
-    build: ./gameServer
+    build: ./websocket-service
     container_name: websocket-service
     environment:
       PORT: 8080
