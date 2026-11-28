@@ -51,7 +51,7 @@ public class WebSocketContext
 				continue;
 			try
 			{
-				session.sendMessage(new TextMessage("{\"type\":\"ONLINE_COUNT\",\"count\":"+onlineUserCount()+"}"));
+				sendToSession(session, new TextMessage("{\"type\":\"ONLINE_COUNT\",\"count\":"+onlineUserCount()+"}"));
 			} catch (IOException | IllegalStateException e)
 			{
 				System.out.println("can not send online cont to: " + session.getId());
@@ -77,7 +77,7 @@ public class WebSocketContext
 			if (targetUserId == null || !playersIds.contains(targetUserId) || !target.isOpen()) 
 				continue;
 			try {
-				target.sendMessage(message);
+				sendToSession(target, message);
 			} catch (IOException | IllegalStateException e) {
 				System.out.println("could not send message to " + targetUserId);
 			}
