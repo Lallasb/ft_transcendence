@@ -2,6 +2,7 @@ package suduko.userService.service;
 
 import java.util.Collections;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -18,7 +19,7 @@ public class AuthService  implements UserDetailsService{
 
     private final UserRepository userRepository;
     @Override 
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException
+    public UserDetails loadUserByUsername( String username) throws UsernameNotFoundException
     {
         var user = userRepository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException(username));
         return (new User(user.getUsername(),user.getPasswordHash(),Collections.emptyList()));

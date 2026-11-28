@@ -18,6 +18,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import lombok.AllArgsConstructor;
+import suduko.userService.filters.JwtFilter;
 
 import org.springframework.http.HttpMethod;
 @Configuration
@@ -26,7 +27,7 @@ import org.springframework.http.HttpMethod;
 public class SecurityConfig {
 
   private final UserDetailsService userDetailsService;
-
+  private final JwtFilter jwtFilter;
   @Bean
   public PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
@@ -43,6 +44,7 @@ public class SecurityConfig {
   {   
      var provider = new DaoAuthenticationProvider(userDetailsService);
      provider.setPasswordEncoder(passwordEncoder());
+
      return provider;
   }
  
@@ -61,7 +63,8 @@ public class SecurityConfig {
 
         .anyRequest().authenticated()
         // .anyRequest().permitAll()
-        );
+        )
+        .addFilterBefore(jwtFilter,UsernamePasswordAuthenticationFilter.class);
         
     return http.build();
   }
