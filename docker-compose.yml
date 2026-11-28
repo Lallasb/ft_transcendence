@@ -43,8 +43,16 @@ services:
   game-server:
     build: ./gameServer
     container_name: game-server
-    # environment:
-    #   PORT: 8084
+    environment:
+      PORT: 8082
+    networks:
+      - transcendence-net
+    
+  websocket-service:
+    build: ./gameServer
+    container_name: websocket-service
+    environment:
+      PORT: 8080
     networks:
       - transcendence-net
 
