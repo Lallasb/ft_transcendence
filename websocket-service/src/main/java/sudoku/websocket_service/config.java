@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 @Configuration 
 @EnableWebSocket 
 @RequiredArgsConstructor 
-public class config implements WebSocketConfigurer
+public class Config implements WebSocketConfigurer
 {
 	private final Handler handler;
 

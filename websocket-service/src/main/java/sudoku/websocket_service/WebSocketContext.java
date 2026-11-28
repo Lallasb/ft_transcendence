@@ -83,4 +83,13 @@ public class WebSocketContext
 			}
 		}
 	}
+
+	public void sendToSession(WebSocketSession session, TextMessage message) throws IOException
+	{
+		synchronized (session)
+		{
+			if (session.isOpen())
+				session.sendMessage(message);
+		}
+	}
 }

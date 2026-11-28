@@ -2,6 +2,7 @@ package sudoku.websocket_service;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 // import org.springframework.boot.jackson.autoconfigure.JacksonProperties.Json;
@@ -26,21 +27,26 @@ public class Handler extends TextWebSocketHandler
 	private final MatchMaking matchMaking;
 	private final Map<String, Set<String>> playerByGameId = new ConcurrentHashMap<>();
 
+	private record MoveRequest(String playerId, int row, int column, int val) {};
+	private record FriendRequest(String fromId, String toId) {};
+	private final Map<String,FriendRequest> friendRequests = new ConcurrentHashMap<>();
+	private final Set<Set<String>> friendships = ConcurrentHashMap.newKeySet();
+
 	@Override
 	public void afterConnectionEstablished(WebSocketSession session) throws Exception 
 	{
 		ctx.addSession(session);
-		session.sendMessage(new TextMessage("{\"type\":\"CONNECTED\"}"));
+		ctx.sendToSession(session,new TextMessage("{\"type\":\"CONNECTED\"}"));
 		// System.out.println("sessions: " + ctx.sessionCount());
 	}
 
 	@Override
 	public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception
 	{
-		String disconnectedUserId = ctx.getUserIdBySessionId(session.getId());
+		String playerId = ctx.getUserIdBySessionId(session.getId());
 		ctx.removeSession(session.getId());
-		if (disconnectedUserId != null && !ctx.isUserStillConnected(disconnectedUserId))
-			matchMaking.leaveQueue(disconnectedUserId);
+		if (playerId != null && !ctx.isUserStillConnected(playerId))
+			matchMaking.leaveQueue(playerId);
 		ctx.broadcastOnlineCount();
 		// System.out.println(ctx.sessionCount());
 		// System.out.println(ctx.onlineUserCount());
@@ -55,11 +61,12 @@ public class Handler extends TextWebSocketHandler
 			data = mapper.readTree(message.getPayload());
 			
 		} catch (Exception e) {
-			session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+			ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 			return;
 		}
 		
 		String type = data.path("type").asText();
+		String playerId = ctx.getUserIdBySessionId(session.getId());
 
 		switch (type) 
 		{
@@ -69,41 +76,44 @@ public class Handler extends TextWebSocketHandler
 
 				if (token.isBlank())
 				{
-					session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					return;
 				}
-				// System.out.println("AUTH request recived");
+
 				String userServiceUrl = "http://localhost:8081";
 				var userResponse = authClient.fetchCurrentUser(userServiceUrl, token);
+
 				if (userResponse.statusCode() != 200) 
 				{
 					System.out.println("auth http tatus: " + userResponse.statusCode());
-					session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					return ;
 				}
+
 				JsonNode user = mapper.readTree(userResponse.body());
 				String userId = user.path("id").asText();
+
 				if (userId.isBlank())
 				{
-					session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					return ;	
 				}
 				ctx.setSesionUser(session.getId(), userId);
-				session.sendMessage(new TextMessage("{\"type\":\"AUTH_OK\"}"));
+				ctx.sendToSession(session,new TextMessage("{\"type\":\"AUTH_OK\"}"));
 				ctx.broadcastOnlineCount();
 				break;
 
 			//-----------------------------------------------ONLINE_COUNT_REQUEST----------------------------------------------
 			case "ONLINE_COUNT_REQUEST":
 				long count = ctx.onlineUserCount();
-				session.sendMessage(new TextMessage("{\"type\":\"ONLINE_COUNT\",\"count\":" + count +"}"));
+				ctx.sendToSession(session,new TextMessage("{\"type\":\"ONLINE_COUNT\",\"count\":" + count +"}"));
 				break;
 			// case "CREATE_MATCH":
 			// 	var gameResponse = gameClient.createGame("http://localhost:8082");
 			// 	if (gameResponse.statusCode() != 200)
 			// 	{
 			// 		System.out.println("auth http tatus: " + gameResponse.statusCode());
-			// 		session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+			// 		ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 			// 		return;
 			// 	}
 			// 	JsonNode game = mapper.readTree(gameResponse.body());
@@ -112,16 +122,15 @@ public class Handler extends TextWebSocketHandler
 
 			//-----------------------------------------------QUEUE_JOIN----------------------------------------------
 			case "QUEUE_JOIN":
-				String userIdJoin = ctx.getUserIdBySessionId(session.getId());
-				if (userIdJoin == null)
+				if (playerId == null)
 				{
-					session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
-				// var joined = matchMaking.joinQueue(userIdJoin);
-				if (matchMaking.joinQueue(userIdJoin))
+				// var joined = matchMaking.joinQueue(playerId);
+				if (matchMaking.joinQueue(playerId))
 				{
-					session.sendMessage(new TextMessage("{\"type\":\"QUEUE_JOINED\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"QUEUE_JOINED\"}"));
 					var players = matchMaking.takePlayersForMatch();
 					if (!players.isEmpty())
 					{
@@ -145,44 +154,52 @@ public class Handler extends TextWebSocketHandler
 					}
 				}
 				else
-					session.sendMessage(new TextMessage("{\"type\":\"ALREADY_QUEUED\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ALREADY_QUEUED\"}"));
 				break;
 
 			//-----------------------------------------------QUEUE_LEAVE----------------------------------------------
 			case "QUEUE_LEAVE": 
-				String userIdLeave = ctx.getUserIdBySessionId(session.getId());
-				if (userIdLeave == null)
+				if (playerId == null)
 				{
-					session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
-				if (matchMaking.leaveQueue(userIdLeave))
-					session.sendMessage(new TextMessage("{\"type\":\"QUEUE_LEFT\"}"));
+				if (matchMaking.leaveQueue(playerId))
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"QUEUE_LEFT\"}"));
 				else
-					session.sendMessage(new TextMessage("{\"type\":\"NOT_QUEUED\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"NOT_QUEUED\"}"));
 				break;
 
 			//-----------------------------------------------MOVE----------------------------------------------
 			case "game.move":
-				String playerId = ctx.getUserIdBySessionId(session.getId());
 				String moveGameId = data.path("gameId").asString();
 				Set<String> matchPlayres = playerByGameId.get(moveGameId);
 
 				if (playerId == null || matchPlayres == null || !matchPlayres.contains(playerId))
 				{
-					session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
-				String moveJson = mapper.writeValueAsString(Map.of(
-								"playerId", playerId,
-								"row", data.path("row"),
-								"column", data.path("col"),
-								"val", data.path("value")
-									));
+				// String moveJson = mapper.writeValueAsString(Map.of(
+				// 				"playerId", playerId,
+				// 				"row", data.path("row"),
+				// 				"column", data.path("col"),
+				// 				"val", data.path("value")
+				// 					));
+
+				JsonNode row = data.path("wor");
+				JsonNode column = data.path("column");
+				JsonNode val = data.path("val");
+				if (!row.isInt() || !column.isInt() || !val.isInt()) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				String moveJson = mapper.writeValueAsString(new MoveRequest(playerId, row.asInt(), column.asInt(), val.asInt()));
 				var moveResponse = gameClient.submitGame("http://localhost:8082", moveGameId, moveJson);
 				if (moveResponse.statusCode() != 200) 
 				{
-					session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
 				JsonNode result = mapper.readTree(moveResponse.body());
@@ -196,7 +213,7 @@ public class Handler extends TextWebSocketHandler
 											"mistakes", result.path("mistakes")
 											// "grid", result.path("grid")
 										));	
-				session.sendMessage(new TextMessage(moveResultMassege));
+				ctx.sendToSession(session,new TextMessage(moveResultMassege));
 				if (result.path("finished").asBoolean(false)) 
 				{
 					String winnerId = result.path("winnerId").asText("");
@@ -213,8 +230,83 @@ public class Handler extends TextWebSocketHandler
 				break;
 
 			//-----------------------------------------------ERROR----------------------------------------------
+			case "match.chat":
+				String gameId = data.path("gameId").asText("");
+				String chatText = data.path("text").asText("").strip();
+				Set<String> chatlayers = playerByGameId.get(gameId);
+
+				if (playerId == null || chatlayers == null || !chatlayers.contains(playerId) || chatText.isEmpty() || chatText.length() > 500) 
+				{
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+					break ;
+				}
+				String matchMessage = mapper.writeValueAsString(Map.of(
+										"type", "match.chat", 
+										"gameId", gameId, 
+										"fromId", playerId, 
+										"text", chatText, 
+										"at", System.currentTimeMillis()));
+				ctx.sendToPlayers(chatlayers, new TextMessage(matchMessage));
+				break;
+
+			// -----------------------------------------FRIEND_REQUEST_SEND--------------------------------------
+			case "FRIEND_REQUEST_SEND":
+				String requestToId = data.path("toId").asText("").strip();
+				if (playerId == null || requestToId.isEmpty() || playerId.equals(requestToId) || !ctx.isUserStillConnected(requestToId)) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				String friendRequestId = UUID.randomUUID().toString();
+				friendRequests.put(friendRequestId, new FriendRequest(playerId, requestToId));
+				String messageJson = mapper.writeValueAsString(Map.of(
+									"type", "FRIEND_REQUEST_RECEIVED", 
+									"requestId", friendRequestId, 
+									"fromId", playerId));
+				ctx.sendToPlayers(Set.of(requestToId), new TextMessage(messageJson));
+				break;
+
+			// -----------------------------------FRIEND_REQUEST_ACCEPT-----------------------------------------
+			case "FRIEND_REQUEST_ACCEPT":
+				String acceptedRequestId = data.path("requestId").asText("").strip();
+				FriendRequest friendRequest = friendRequests.get(acceptedRequestId);
+
+				if (friendRequest== null || !friendRequest.toId().equals(playerId) || !friendRequests.remove(acceptedRequestId, friendRequest)) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				Set<String> newFriends = Set.of(friendRequest.fromId(), friendRequest.toId());
+				friendships.add(newFriends);
+
+				String messageAcceptFriendship = mapper.writeValueAsString(Map.of(
+											"type", "FRIEND_REQUEST_ACCEPTED", 
+											"requestId", acceptedRequestId, 
+											"fromId", friendRequest.fromId(),
+											"toId", friendRequest.toId()));
+				ctx.sendToPlayers(newFriends, new TextMessage(messageAcceptFriendship));
+				break;
+			// -------------------------------------------chat.message------------------------------------
+			case "chat.message":
+				String toId = data.path("toId").asText("").strip();
+				String text = data.path("text").asText("").strip();
+
+				if (playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendships.contains(Set.of(playerId, toId))) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				String messageTosend = mapper.writeValueAsString(Map.of(
+									"type", "chat.message", 
+									"fromId", playerId, 
+									"text", text, 
+									"at", System.currentTimeMillis()));
+				ctx.sendToPlayers(Set.of(toId), new TextMessage(messageTosend));
+				break;
+
+			//-----------------------------------------------ERROR----------------------------------------------
 			default: 
-				session.sendMessage(new TextMessage("{\"type\":\"ERROR\"}"));
+				ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 				break;
 		}
 		// System.out.println(type);
