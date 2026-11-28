@@ -2,6 +2,7 @@ package sudoku.websocket_service;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 // import org.springframework.boot.jackson.autoconfigure.JacksonProperties.Json;
@@ -25,6 +26,11 @@ public class Handler extends TextWebSocketHandler
 	private final GameClient gameClient;
 	private final MatchMaking matchMaking;
 	private final Map<String, Set<String>> playerByGameId = new ConcurrentHashMap<>();
+
+	private record MoveRequest(String playerId, int row, int column, int val) {};
+	private record FriendRequest(String fromId, String toId) {};
+	private final Map<String,FriendRequest> friendRequests = new ConcurrentHashMap<>();
+	private final Set<Set<String>> friendships = ConcurrentHashMap.newKeySet();
 
 	@Override
 	public void afterConnectionEstablished(WebSocketSession session) throws Exception 
@@ -174,12 +180,22 @@ public class Handler extends TextWebSocketHandler
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
-				String moveJson = mapper.writeValueAsString(Map.of(
-								"playerId", playerId,
-								"row", data.path("row"),
-								"column", data.path("col"),
-								"val", data.path("value")
-									));
+				// String moveJson = mapper.writeValueAsString(Map.of(
+				// 				"playerId", playerId,
+				// 				"row", data.path("row"),
+				// 				"column", data.path("col"),
+				// 				"val", data.path("value")
+				// 					));
+
+				JsonNode row = data.path("wor");
+				JsonNode column = data.path("column");
+				JsonNode val = data.path("val");
+				if (!row.isInt() || !column.isInt() || !val.isInt()) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				String moveJson = mapper.writeValueAsString(new MoveRequest(playerId, row.asInt(), column.asInt(), val.asInt()));
 				var moveResponse = gameClient.submitGame("http://localhost:8082", moveGameId, moveJson);
 				if (moveResponse.statusCode() != 200) 
 				{
@@ -231,6 +247,61 @@ public class Handler extends TextWebSocketHandler
 										"text", chatText, 
 										"at", System.currentTimeMillis()));
 				ctx.sendToPlayers(chatlayers, new TextMessage(matchMessage));
+				break;
+
+			// -----------------------------------------FRIEND_REQUEST_SEND--------------------------------------
+			case "FRIEND_REQUEST_SEND":
+				String requestToId = data.path("toId").asText("").strip();
+				if (playerId == null || requestToId.isEmpty() || playerId.equals(requestToId) || !ctx.isUserStillConnected(requestToId)) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				String friendRequestId = UUID.randomUUID().toString();
+				friendRequests.put(friendRequestId, new FriendRequest(playerId, requestToId));
+				String messageJson = mapper.writeValueAsString(Map.of(
+									"type", "FRIEND_REQUEST_RECEIVED", 
+									"requestId", friendRequestId, 
+									"fromId", playerId));
+				ctx.sendToPlayers(Set.of(requestToId), new TextMessage(messageJson));
+				break;
+
+			// -----------------------------------FRIEND_REQUEST_ACCEPT-----------------------------------------
+			case "FRIEND_REQUEST_ACCEPT":
+				String acceptedRequestId = data.path("requestId").asText("").strip();
+				FriendRequest friendRequest = friendRequests.get(acceptedRequestId);
+
+				if (friendRequest== null || !friendRequest.toId().equals(playerId) || !friendRequests.remove(acceptedRequestId, friendRequest)) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				Set<String> newFriends = Set.of(friendRequest.fromId(), friendRequest.toId());
+				friendships.add(newFriends);
+
+				String messageAcceptFriendship = mapper.writeValueAsString(Map.of(
+											"type", "FRIEND_REQUEST_ACCEPTED", 
+											"requestId", acceptedRequestId, 
+											"fromId", friendRequest.fromId(),
+											"toId", friendRequest.toId()));
+				ctx.sendToPlayers(newFriends, new TextMessage(messageAcceptFriendship));
+				break;
+			// -------------------------------------------chat.message------------------------------------
+			case "chat.message":
+				String toId = data.path("toId").asText("").strip();
+				String text = data.path("text").asText("").strip();
+
+				if (playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendships.contains(Set.of(playerId, toId))) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				String messageTosend = mapper.writeValueAsString(Map.of(
+									"type", "chat.message", 
+									"fromId", playerId, 
+									"text", text, 
+									"at", System.currentTimeMillis()));
+				ctx.sendToPlayers(Set.of(toId), new TextMessage(messageTosend));
 				break;
 
 			//-----------------------------------------------ERROR----------------------------------------------
