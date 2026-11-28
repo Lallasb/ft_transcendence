@@ -33,7 +33,7 @@ services:
     environment:
       API_KEY: ${API_KEY}
     ports:
-      - "8081:80"
+      - "8080:80"
       - "4443:443"
     depends_on:
       - public-api-service

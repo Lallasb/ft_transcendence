@@ -81,6 +81,7 @@ public class Handler extends TextWebSocketHandler
 				}
 
 				String userServiceUrl = "http://localhost:8081";
+				// String userServiceUrl = "http://host.docker.internal:8081";
 				var userResponse = authClient.fetchCurrentUser(userServiceUrl, token);
 
 				if (userResponse.statusCode() != 200) 
