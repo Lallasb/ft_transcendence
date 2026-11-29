@@ -14,10 +14,11 @@ import suduko.userService.entity.User;
 public class JwtService {
     @Value("${spring.jwt.secret}")
     private String secret;
-    public String generateToken(Long id)
+    public String generateToken(String username)
     {
         return Jwts.builder()
-            .subject(String.valueOf(id))
+            // .subject(String.valueOf(id))
+            .subject(username)
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
             .signWith(Keys.hmacShaKeyFor(secret.getBytes()))
@@ -46,23 +47,27 @@ public class JwtService {
 
 // 
 
-// public String getUsernameFromToken(String token)
-// {
-//    var claims = Jwts.parser()
-//             .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
-//             .build()
-//             .parseSignedClaims(token)
-//             .getPayload();
-//             return claims.getSubject();
-// }
-public Long getIdFromToken(String token)
+public String getUsernameFromToken(String token)
 {
    var claims = Jwts.parser()
             .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
             .build()
             .parseSignedClaims(token)
             .getPayload();
-    return Long.parseLong(claims.getSubject());
+            return claims.getSubject();
+}
+public Long getIdFromToken(String token)
+{
+    
+
+        var claims = Jwts.parser()
+                 .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
+                 .build()
+                 .parseSignedClaims(token)
+                 .getPayload();
+         return Long.parseLong(claims.getSubject());
+    
+   
 }
 
 

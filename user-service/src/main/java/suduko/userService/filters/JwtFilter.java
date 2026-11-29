@@ -41,20 +41,19 @@ public class JwtFilter extends OncePerRequestFilter {
 
             return;
         }
-        var user = userRepository.findById(jwtService.getIdFromToken(token)).orElse(null);
-        if (user == null)
-        {
-            filterChain.doFilter(request,response);
-            return;
-        }
-        var authentication = new UsernamePasswordAuthenticationToken(
-            user.getUsername(),
-            null,
-            null
-        );
-        authentication.setDetails(
-            new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+
+       
+
+         
+            var authentication = new UsernamePasswordAuthenticationToken(
+                jwtService.getUsernameFromToken(token),
+                null,
+                null
+            );
+        
+       authentication.setDetails(
+           new WebAuthenticationDetailsSource().buildDetails(request));
+           SecurityContextHolder.getContext().setAuthentication(authentication);
         filterChain.doFilter(request,response);
 
 
