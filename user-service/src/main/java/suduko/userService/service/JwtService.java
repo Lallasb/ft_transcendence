@@ -8,15 +8,16 @@ import java.util.Date;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import lombok.AllArgsConstructor;
+import suduko.userService.entity.User;
 
 @Service
 public class JwtService {
     @Value("${spring.jwt.secret}")
     private String secret;
-    public String generateToken(String username)
+    public String generateToken(Long id)
     {
         return Jwts.builder()
-            .subject(username)
+            .subject(String.valueOf(id))
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
             .signWith(Keys.hmacShaKeyFor(secret.getBytes()))
@@ -29,7 +30,6 @@ public class JwtService {
     {
         try
         {
-           
             var claims = Jwts.parser()
             .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
             .build()
@@ -43,24 +43,26 @@ public class JwtService {
         }
     }
 
-//extract user  info
-    public boolean extractUserFromToken(String authHeader)
-    {
-        // var token = authHeader.replace("Bearer ","");
-        // var validToken =validateToken(token);
-        // extract user info to return it 
-        return(true);
-    }
+
 // 
-public String getEmailFromToken(String token)
+
+// public String getUsernameFromToken(String token)
+// {
+//    var claims = Jwts.parser()
+//             .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
+//             .build()
+//             .parseSignedClaims(token)
+//             .getPayload();
+//             return claims.getSubject();
+// }
+public Long getIdFromToken(String token)
 {
    var claims = Jwts.parser()
             .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
             .build()
             .parseSignedClaims(token)
             .getPayload();
-            return claims.getSubject();
-        
+    return Long.parseLong(claims.getSubject());
 }
 
 

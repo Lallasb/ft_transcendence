@@ -47,10 +47,6 @@ public class SecurityConfig {
 
      return provider;
   }
- 
-
-
-
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -58,8 +54,10 @@ public class SecurityConfig {
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .csrf(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(auth -> auth
-        .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
-        .requestMatchers(HttpMethod.GET, "/api/auth/users/**").permitAll()
+        .requestMatchers(HttpMethod.POST, "/internal/auth/**").permitAll()
+        .requestMatchers(HttpMethod.GET, "/internal/auth/me").permitAll()
+        
+        .requestMatchers(HttpMethod.GET, "/internal/auth/users/**").permitAll()
 
         .anyRequest().authenticated()
         // .anyRequest().permitAll()

@@ -1,0 +1,95 @@
+package sudoku.api;
+
+import io.swagger.v3.oas.annotations.Operation;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;    
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+public class UserApiController {
+
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final String USER_SERVICE_URL = "http://user-service:8080/internal/auth";
+
+    @Operation(summary = "Get all users")
+    @GetMapping("/users")
+    public ResponseEntity<String> getAllUsers() {
+        return restTemplate.getForEntity(USER_SERVICE_URL + "/users", String.class);
+    }
+
+    @Operation(summary = "Get the user of a JWT token")
+    @GetMapping("/me")
+    public ResponseEntity<String> getUserByToken(
+            @RequestHeader("Authorization") String auth) {
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", auth);              
+
+        return restTemplate.exchange(
+                USER_SERVICE_URL + "/me",
+                HttpMethod.GET,
+                new HttpEntity<>(headers),
+                String.class);
+    }
+
+    @Operation(summary = "Get a user by ID")
+    @GetMapping("/users/{id}")
+    public ResponseEntity<String> getUser(@PathVariable long id) {
+        return restTemplate.getForEntity(USER_SERVICE_URL + "/users/" + id, String.class);
+    }
+
+    @Operation(summary = "Sign up")
+    @PostMapping("/signup")
+    public ResponseEntity<String> signup(@RequestBody Map<String, Object> body) {
+        ResponseEntity<String> r =
+                restTemplate.postForEntity(USER_SERVICE_URL + "/signup", body, String.class);
+        return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+    }
+
+    @Operation(summary = "Login")
+    @PostMapping("/login")
+    public ResponseEntity<String> login(@RequestBody Map<String, Object> body) {
+        ResponseEntity<String> r =
+                restTemplate.postForEntity(USER_SERVICE_URL + "/login", body, String.class);
+        return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+    }
+
+    @Operation(summary = "Update a user by ID")
+    @PutMapping("/users/{id}")
+    public ResponseEntity<String> updateUser(@PathVariable long id,
+                                             @RequestBody Map<String, Object> body) {
+        ResponseEntity<String> r = restTemplate.exchange(
+                USER_SERVICE_URL + "/users/" + id, HttpMethod.PUT,
+                new HttpEntity<>(body), String.class);
+        return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+    }
+
+    @Operation(summary = "Delete a user by ID")
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<String> deleteUser(@PathVariable long id) {
+        ResponseEntity<String> r = restTemplate.exchange(
+                USER_SERVICE_URL + "/users/" + id, HttpMethod.DELETE,
+                HttpEntity.EMPTY, String.class);
+        return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+    }
+
+    @ExceptionHandler(HttpStatusCodeException.class)
+    public ResponseEntity<String> handleError(HttpStatusCodeException ex) {
+        return ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString());
+    }
+}
+
+
+
+
+
+
+
+

@@ -1,13 +1,13 @@
 package suduko.userService.controller;
 
-
-
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import lombok.AllArgsConstructor;
+import org.springframework.web.server.ResponseStatusException;
 import suduko.userService.dto.JwtResponseDto;
+import suduko.userService.dto.UserResponseDto;
 import suduko.userService.repository.UserRepository;
 import suduko.userService.service.JwtService;
 import suduko.userService.service.RegisterService;
@@ -15,22 +15,19 @@ import suduko.userService.service.RegisterService;
 import org.springframework.http.ResponseEntity;
 import suduko.userService.entity.User;
 import org.springframework.http.HttpStatus;
-
-
+import  suduko.userService.dto.UserResponseDto; 
 import java.util.List;
 
-
-
-// Mapping Entities to DTOs
-
 @RestController 
-@RequestMapping("/api/auth")
+@RequestMapping("/internal/auth")
 @AllArgsConstructor 
 public class UserController {
 
     private final AuthenticationManager authenticationManager;
     private  final RegisterService authService;
     private final JwtService jwtService;
+    private  final UserRepository userRepository;
+
 
     @PostMapping("/signup")
     public ResponseEntity<Void> userRegister(@RequestBody User user) {
@@ -42,22 +39,57 @@ public class UserController {
 
  @PostMapping("/login")
   public ResponseEntity<JwtResponseDto> login(@RequestBody User user) {
-   
-    // authService.userLogin(user.getUsername(),user.getPasswordHash());
+
     authenticationManager.authenticate
     (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPasswordHash()));
-    //return token genarated in the respons
-   var token = jwtService.generateToken(user.getUsername());
+
+   var token = jwtService.generateToken(user.getId());
     return(ResponseEntity.ok(new JwtResponseDto(token)));
   }
   @PostMapping("/validate")
-  public boolean validate(@RequestHeader ("Authorization") String toauthHeader)
+  public boolean validate(@RequestHeader ("Authorization") String authHeader)
   {
        var token = authHeader.replace("Bearer ","");
 
       return(jwtService.validateToken(token));
   }
-//throw exception
+
+  // @PutMapping("/update")
+  // public ResponseEntity<Void> updateUserInfo(@RequestHeader ("Authorization") String authHeader,@RequestBody User user)
+  // {
+  //   var token = authHeader.replace("Bearer ","");
+  //     if (!jwtService.validateToken(token)) {
+  //         return (ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
+    //         }
+
+  // }
+  @GetMapping("/me")
+  public ResponseEntity<UserResponseDto> getUser(@RequestHeader ("Authorization") String authHeader)
+  {
+      var token = authHeader.replace("Bearer ","");
+      if (!jwtService.validateToken(token)) {
+         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token");
+      }
+      Long id = jwtService.getIdFromToken(token);
+      var user = userRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));;
+    var userDto = new UserResponseDto(user.getId(),user.getUsername(),user.getCreatedAt(),user.getAvatar_url());
+
+      return ResponseEntity.ok(userDto);
+  }
+  @GetMapping("/{id}")
+  public ResponseEntity<UserResponseDto> getUser(@PathVariable Long id)
+  {
+    var user = userRepository.findById(id).orElse(null);
+    if (user == null) {
+        return ResponseEntity.notFound().build();
+    }
+    //use structmaper instade of this
+    var userDto = new UserResponseDto(user.getId(),user.getUsername(),user.getCreatedAt(),user.getAvatar_url());
+    return ResponseEntity.ok(userDto);
+  }
+
+    
+//throw exception for 401
 }
 
 //clean mvn target
