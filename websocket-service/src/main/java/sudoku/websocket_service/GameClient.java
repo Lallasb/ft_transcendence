@@ -20,7 +20,12 @@ public class GameClient
 
 	public HttpResponse<String> createMatch(String gameServiceUrl, List<String> playersId) throws IOException, InterruptedException
 	{
-		String requestBody = mapper.writeValueAsString(Map.of("playersId", playersId));
+		// String requestBody = mapper.writeValueAsString(Map.of("playersId", playersId));
+		String requestBody = mapper.writeValueAsString(Map.of(
+								"level", "easy",
+								"numPlayers", playersId.size(),
+								"playerIds", playersId
+							));
 		HttpRequest request = HttpRequest.newBuilder()
 								.uri(URI.create(gameServiceUrl + "/internal/games"))
 								.header("Content-Type", "application/json")

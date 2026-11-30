@@ -81,10 +81,8 @@ public class PublicApiController {
         @ApiResponse(responseCode = "500", description = "Internal server error")
     })
 	@PostMapping("/{id}/checkcell")
-	public ResponseEntity<String> checkCell(
-			@PathVariable String id,
-			@RequestBody Map<String, Object> request) {
-
+	public ResponseEntity<String> checkCell(@PathVariable String id, @RequestBody Map<String, Object> request) 
+    {
 		ResponseEntity<String> response = restTemplate.postForEntity(
 				GAME_SERVICE_URL + "/" + id + "/checkcell",
 				request,

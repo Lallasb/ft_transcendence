@@ -1,10 +1,14 @@
 package sudoku.gameServer;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+
+
+import java.util.HashMap;
 
 @RestController
 public class GridController {
@@ -13,11 +17,14 @@ public class GridController {
 
     @PostMapping("/internal/games")
     public Map<String, Object> create(
-		@PathVariable String id,
+		// @PathVariable String id,
 			@RequestBody Map<String, Object> rqBody) {
 		String		level = rqBody.get("level").toString();
 		int			numPlayers = ((Number) rqBody.get("numPlayers")).intValue();
-		String[] players = (String[]) rqBody.get("playerIds");
+		// String[] players = (String[]) rqBody.get("playerIds");
+		List<?> playerIds = (List<?>) rqBody.get("playerIds");
+		String[] players = playerIds.toArray(String[]::new);
+		// halima
 		Game g = new Game(level, numPlayers, players);
         store.save(g);
         return Map.of("grid", g.OriginalGrid, "gameId", g.gameId);

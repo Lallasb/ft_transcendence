@@ -1,15 +1,17 @@
 package sudoku.gameServer;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 class Game {
+	
 	int[][]					OriginalGrid;
 	String[]				levels = {"easy", "medium", "hard"};
 	int[][]					Solution;
 	String					gameId;
 	int						NumPlayers;
-	Map<String, Play>		Players;
+	Map<String, Play>		Players = new HashMap<>();
 	String[]				playerIds;
 	int						LevelToInt(String lev) {
 		for (int i = 0; i < 3; i++) {
