@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { signUp, signIn } from "../api/authApi.js";
 
 const INITIAL_FORM = {
   username: "",
@@ -26,9 +27,30 @@ export default function useAuthen() {
 
 // authentificaton integration
 
-  const handleSubmit = useCallback((event) => {
+  const handleSubmit = useCallback(async(event) => {
     event.preventDefault();
-  }, []);
+    try{
+        if (mode === 'in')
+        {
+          const data = await signIn(form.username,form.password);
+          console.log("signIn response",data);
+
+        }
+        else{
+          const data = await signUp(
+            form.username,
+            form.email,
+            form.password,
+            form.answer
+          )
+          console.log("signUp response",data);
+        }
+    }
+    catch(error)
+    {
+      console.error("Authentification Erorr", error)
+    }
+  }, [mode,form]);
 
   return {
     mode,

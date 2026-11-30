@@ -54,7 +54,7 @@ public class UserApiController {
     }
 
     @Operation(summary = "Login")
-    @PostMapping("/login")
+    @PostMapping("/signin")
     public ResponseEntity<String> login(@RequestBody Map<String, Object> body) {
         ResponseEntity<String> r =
                 restTemplate.postForEntity(USER_SERVICE_URL + "/login", body, String.class);
