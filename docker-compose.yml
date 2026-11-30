@@ -55,6 +55,9 @@ services:
     networks:
       - transcendence-net
 
+volumes:
+  postgres-data:
+
 
 
   user-service:
