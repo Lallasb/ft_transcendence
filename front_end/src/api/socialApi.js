@@ -27,6 +27,7 @@ async function request(path, options = {}) {
 }
 
 export const socialApi = {
+  getFriends: () => request("/api/social/friends"),
   getFriendRequests: () => request("/api/social/friend-requests"),
   sendFriendRequest: (userId) => 
     request(`/api/social/friend-requests/${encodeURIComponent(userId)}`, {

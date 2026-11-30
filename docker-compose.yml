@@ -21,14 +21,9 @@ services:
   public-api-service:
     build: ./public-api-service
     container_name: public-api-service
-    ports:
-      - "8080:8080"
     environment:
       SERVER_PORT: 8080
       API_KEY: ${API_KEY:?API_KEY is required}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
     depends_on:
       - postgres-db
     networks:
@@ -40,7 +35,7 @@ services:
     environment:
       API_KEY: ${API_KEY}
     ports:
-      - "8081:80"
+      - "8080:80"
       - "4443:443"
     depends_on:
       - public-api-service
@@ -50,10 +45,20 @@ services:
   game-server:
     build: ./gameServer
     container_name: game-server
-    # environment:
-    #   PORT: 8084
+    environment:
+      PORT: 8082
     networks:
       - transcendence-net
+    
+  websocket-service:
+    build: ./websocket-service
+    container_name: websocket-service
+    environment:
+      PORT: 8080
+    networks:
+      - transcendence-net
+
+# lalla port:8081
 
 
 
