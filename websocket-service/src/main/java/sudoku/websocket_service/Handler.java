@@ -80,7 +80,8 @@ public class Handler extends TextWebSocketHandler
 					return;
 				}
 
-				String userServiceUrl = "http://localhost:8081";
+				// String userServiceUrl = "http://localhost:8081";
+				String userServiceUrl = "http://host.docker.internal:8081";
 				var userResponse = authClient.fetchCurrentUser(userServiceUrl, token);
 
 				if (userResponse.statusCode() != 200) 
@@ -135,7 +136,7 @@ public class Handler extends TextWebSocketHandler
 					if (!players.isEmpty())
 					{
 						System.out.println("playres ready for match: " + players);
-						var gameMatchResponse = gameClient.createMatch("http://localhost:8082", players);
+						var gameMatchResponse = gameClient.createMatch("http://game-server:8080", players);
 						if (gameMatchResponse.statusCode() == 200) 
 						{
 							JsonNode gameMatch = mapper.readTree(gameMatchResponse.body());
@@ -174,7 +175,8 @@ public class Handler extends TextWebSocketHandler
 			case "game.move":
 				String moveGameId = data.path("gameId").asString();
 				Set<String> matchPlayres = playerByGameId.get(moveGameId);
-
+					// 
+				System.out.println("MOVE received: " + data);
 				if (playerId == null || matchPlayres == null || !matchPlayres.contains(playerId))
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
@@ -187,19 +189,21 @@ public class Handler extends TextWebSocketHandler
 				// 				"val", data.path("value")
 				// 					));
 
-				JsonNode row = data.path("wor");
-				JsonNode column = data.path("column");
-				JsonNode val = data.path("val");
+				JsonNode row = data.path("row");
+				JsonNode column = data.path("col");
+				JsonNode val = data.path("value");
 				if (!row.isInt() || !column.isInt() || !val.isInt()) 
 				{
 					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
 				String moveJson = mapper.writeValueAsString(new MoveRequest(playerId, row.asInt(), column.asInt(), val.asInt()));
-				var moveResponse = gameClient.submitGame("http://localhost:8082", moveGameId, moveJson);
+				var moveResponse = gameClient.submitGame("http://game-server:8080", moveGameId, moveJson);
+				// 
+				System.out.println("MOVE HTTP " + moveResponse.statusCode() + " | body: " + moveResponse.body());
 				if (moveResponse.statusCode() != 200) 
 				{
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"salma ERROR\"}"));
 					break;
 				}
 				JsonNode result = mapper.readTree(moveResponse.body());

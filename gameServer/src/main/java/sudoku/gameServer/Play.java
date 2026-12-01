@@ -32,6 +32,7 @@ public class Play {
         for(int i = 0; i < 9; i++) {
             Grid[i] = puzzle[i].clone();
         }
+        PlayerId = id;
         mistakes = 0;
         startTime = Instant.now();
         Clues = clues;
