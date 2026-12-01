@@ -40,16 +40,21 @@ public class GridController {
 		int column = ((Number) rqBody.get("column")).intValue();
 		int value = ((Number) rqBody.get("val")).intValue();
 		String player = (String) rqBody.get("playerId");
+		if (game == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
+		}
 		Play p = game.Players.get(player);
-		if (game == null || p == null) {
+		if (player == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		boolean valid = game.Solution[row][column] == value;
 		if (!valid) {
 			p.mistakes += 1; 
 		} else {
-			p.Grid[row][column] = value;
-			p.Clues += 1;
+			if (p.Grid[row][column] == 0) {
+				p.Grid[row][column] = value;
+				p.Clues += 1;
+			}
 		}
 		boolean finished = (p.Clues == 81);
 		return Map.of("valid", valid, "mistakes", p.mistakes, "grid", p.Grid, "finished", finished, "score", p.score);
@@ -64,16 +69,21 @@ public class GridController {
 		int column = ((Number) rqBody.get("column")).intValue();
 		int value = ((Number) rqBody.get("val")).intValue();
 		String player = (String) rqBody.get("playerId");
+		if (game == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
+		}
 		Play p = game.Players.get(player);
-		if (game == null || p == null) {
+		if (player == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		boolean valid = game.Solution[row][column] == value;
 		if (!valid) {
 			p.mistakes += 1; 
 		} else {
-			p.Grid[row][column] = value;
-			p.Clues += 1;
+			if (p.Grid[row][column] == 0) {
+				p.Grid[row][column] = value;
+				p.Clues += 1;
+			}
 		}
 		boolean finished = (p.Clues == 81);
 		if (finished)
