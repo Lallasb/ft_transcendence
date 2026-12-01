@@ -19,6 +19,8 @@ public class GridController {
     public Map<String, Object> create(
 		// @PathVariable String id,
 			@RequestBody Map<String, Object> rqBody) {
+		if (rqBody.get("level") == null)
+			return Map.of("grid", 0);
 		String		level = rqBody.get("level").toString();
 		int			numPlayers = ((Number) rqBody.get("numPlayers")).intValue();
 		// String[] players = (String[]) rqBody.get("playerIds");
@@ -28,6 +30,7 @@ public class GridController {
 		Game g = new Game(level, numPlayers, players);
         store.save(g);
         return Map.of("grid", g.OriginalGrid, "gameId", g.gameId);
+		// return Map.of("grid", level);
     }
 
 	@PostMapping("/internal/games/{id}/checkcell")
