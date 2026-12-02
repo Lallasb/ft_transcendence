@@ -52,7 +52,7 @@ export default function Tournament({
 
       {loading && <p className="mt-6 text-[10px] text-muted">Loading leaderboard…</p>}
       {error && <p className="mt-6 text-[10px] text-rose-400">{error.message}</p>}
-      {!loading && !error && !players.length && me && (
+      {!loading && !error && !players.length && (
         <p className="mt-6 text-[10px] text-muted">No leaderboard data yet.</p>
       )}
 

@@ -3,42 +3,44 @@ import { MessageCircle, Send, ChevronLeft, Swords } from "lucide-react";
 import Pop from "./Pop.jsx";
 import { useT } from "../i18n.jsx";
 import { socialApi } from "../api/socialApi.js";
+import { useChatSocket } from "../websocket/ChatSocketContext.jsx";
 
-export default function Messages({ onInvite, user, onNeedAuth }) {
+export default function Messages({ onInvite, setLevel, user, notice, dismissNotice }) {
   const t = useT();
+  const {
+    messages,
+    unread,
+    totalUnread,
+    connected,
+    sendMessage,
+    markRead,
+  } = useChatSocket();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(null);
   const [friends, setFriends] = useState([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
   const [friendsError, setFriendsError] = useState("");
   const [text, setText] = useState("");
-  const [threads, setThreads] = useState({});
-  const [unread, setUnread] = useState({});
+  const [sendError, setSendError] = useState("");
 
   useEffect(() => {
-    if (!user) {
-      setFriends([]);
-      setFriendsError("");
-      setFriendsLoading(false);
-      setActive(null);
-      return;
-    }
+    if (!open) return;
 
     let cancelled = false;
-    setFriends([]);
     setActive(null);
     setFriendsLoading(true);
     setFriendsError("");
+
     socialApi.getFriends()
       .then((response) => {
         const items = Array.isArray(response) ? response : response?.friends;
         if (!Array.isArray(items)) {
-          throw new Error("The friends response was not a list.");
+          throw new Error("The friends response was not a list or array");
         }
         if (!cancelled) {
           setFriends(items.map((item) => ({
             ...item,
-            name: item.name ?? item.username ?? `${item.firstName ?? ""} ${item.lastName ?? ""}`.trim(),
+            name: item.name.trim(),
             on: Boolean(item.online ?? item.on),
           })));
         }
@@ -53,43 +55,46 @@ export default function Messages({ onInvite, user, onNeedAuth }) {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [open, user]);
 
   const openChat = (id) => {
     setActive(id);
-    setUnread((current) => ({ ...current, [id]: 0 }));
+    markRead(id);
   };
+
+  useEffect(() => {
+    if (active) markRead(active);
+  }, [active, messages, markRead]);
 
   const send = (friend) => {
     if (!text.trim()) return;
-
-    setThreads((current) => ({
-      ...current,
-      [friend.id]: [...(current[friend.id] ?? []), { me: true, text: text.trim() }],
-    }));
+    setSendError("");
+    if (!sendMessage(friend.id, text)) {
+      setSendError(
+        connected ? "Could not send the message." : "Chat is not connected.",
+      );
+      return;
+    }
     setText("");
   };
 
-  const total = Object.values(unread).reduce((a, b) => a + b, 0);
   const friend = friends.find((item) => item.id === active);
+
+  const handleThread = () => onInvite(friend, setLevel);
 
   return (
     <Pop
       open={open}
       setOpen={setOpen}
       label={t("messages")}
-      badge={total}
+      badge={totalUnread}
       icon={<MessageCircle size={18} strokeWidth={2} />}
     >
       {!friend ? (
         <>
-          <p className="mb-2 font-medium">{t("friends")}</p>
+          <p className="mb-2 font-medium"> {t("friends")} </p>
           {friendsError ? (
-            <p role="alert" className="py-2 text-rose-400">{friendsError}</p>
-          ) : !user ? (
-            <button type="button" onClick={onNeedAuth} className="py-2 text-start text-accent">
-              {t("signin")}
-            </button>
+            <p role="alert" className="py-2 text-rose-400"> {friendsError} </p>
           ) : friendsLoading ? (
             <p className="py-2 text-muted">Loading friends…</p>
           ) : friends.length === 0 ? (
@@ -128,40 +133,43 @@ export default function Messages({ onInvite, user, onNeedAuth }) {
             <span className="flex-1 font-medium"> {friend.name} </span>
             <button
               disabled={!friend.on}
-              onClick={() => {
-                onInvite(friend);
-                setThreads((current) => ({
-                  ...current,
-                  [friend.id]: [
-                    ...(current[friend.id] ?? []),
-                    { sys: true, text: t("invited").replace("{n}", friend.name) },
-                  ],
-                }));
-              }}
+              onClick={handleThread}
               className="flex cursor-pointer items-center gap-1 rounded border border-line px-2 py-1 text-[9px] text-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Swords size={10} />
               {t("invite")}
             </button>
           </div>
+          {notice && (
+            <p role="alert" className="mb-2 rounded bg-rose-500/10 px-2 py-1.5 text-[10px] text-rose-500">
+              {t(notice)}
+              <button
+                type="button"
+                aria-label={t("close")}
+                onClick={dismissNotice}
+                className="ms-2 cursor-pointer underline"
+              >
+                {t("close")}
+              </button>
+            </p>
+          )}
           <div className="flex h-44 flex-col gap-1.5 overflow-y-auto">
-            {(threads[friend.id] ?? []).map((message, index) =>
-              message.sys ? (
-                <p key={index} className="py-1 text-center text-[9px] text-muted">
-                  {message.text}
-                </p>
-              ) : (
-                <p
-                  key={index}
-                  className={`max-w-[80%] rounded-lg px-2.5 py-1.5 ${
-                    message.me ? "ms-auto bg-accent text-white" : "bg-tint"
-                  }`}
-                >
-                  {message.text}
-                </p>
-              )
-            )}
+            {(messages[friend.id] ?? []).map((message, index) => (
+              <p
+                key={`${message.at ?? index}-${index}`}
+                className={`max-w-[80%] rounded-lg px-2.5 py-1.5 ${
+                  message.fromId === "me" ? "ms-auto bg-accent text-white" : "bg-tint"
+                }`}
+              >
+                {message.text}
+              </p>
+            ))}
           </div>
+          {sendError && (
+            <p role="alert" className="mt-1 text-[10px] text-rose-400">
+              {sendError}
+            </p>
+          )}
           <div className="mt-2 flex gap-1.5">
             <input
               value={text}

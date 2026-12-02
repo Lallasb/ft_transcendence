@@ -15,6 +15,7 @@ const Btn = ({ children, on, className = "", ...rest }) => (
 export default function Controls({
   selectedValue,
   filled,
+  onFilledChange,
   mistakes = 0,
   gameActive = false,
   canUndo = false,
@@ -24,6 +25,13 @@ export default function Controls({
   onErase,
 }) {
   const t = useT();
+  const applyFilledDelta = (delta) => {
+    if (!delta || !onFilledChange) return;
+    onFilledChange((current) => Math.max(0, Math.min(81, current + delta)));
+  };
+
+  const handleUndo = () => applyFilledDelta(onUndo());
+  const handleErase = () => applyFilledDelta(onErase());
   
     return (
     <section>
@@ -61,7 +69,7 @@ export default function Controls({
           <Btn
             key={d}
             on={selectedValue === d}
-            onClick={() => onDigit(d)}
+            onClick={() => applyFilledDelta(onDigit(d))}
             disabled={selectedLocked}
             className="h-[52px] py-2 disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -72,8 +80,8 @@ export default function Controls({
 
       <div className="mt-3 grid grid-cols-3 gap-2 text-[10px]">
         {[
-          [Undo2, t("undo"), onUndo],
-          [Eraser, t("erase"), onErase],
+          [Undo2, t("undo"), handleUndo],
+          [Eraser, t("erase"), handleErase],
         ].map(([Icon, label, fn]) => (
           <Btn
             key={label}

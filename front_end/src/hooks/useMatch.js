@@ -1,98 +1,198 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameSocket } from "../websocket/GameSocketContext.jsx";
 
-export default function useMatch({ onStart, onFinish } = {}) {
+const MATCH_MODES = ["solo", "duo", "trio"];
+
+const toInitialGrid = (grid) => {
+  return grid.map((row) =>
+    row.map((value) =>
+      value
+        ? { value, status: "given", result: "correct" }
+        : { value: "", status: "empty", result: "" },
+    ),
+  );
+};
+
+export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
   const { send, subscribe, startGame, endSession } = useGameSocket();
   const [match, setMatch] = useState(null);
   const [winners, setWinners] = useState([]);
+  const matchRef = useRef(null);
+  const initialProgressRef = useRef(0);
+
+  const updateMatch = useCallback((next) => {
+    matchRef.current = next;
+    setMatch(next);
+  }, []);
 
   useEffect(() => {
-    const offFound = subscribe("match.found", (message) => {
-      setMatch({
-        id: message.matchId,
-        phase: "found",
-        mode: null,
-        opponent: message.opponent ?? null,
-      });
-    });
+    const offReady = subscribe("MATCH_READY", (message) => {
+      const current = matchRef.current;
+      if (current?.phase !== "searching") return;
 
-    const offStarted = subscribe("match.started", (message) => {
-      setMatch((current) => {
-        if (!current || (message.matchId && message.matchId !== current.id)) {
-          return current;
-        }
-        return {
+      const gameId = message.gameId ?? message.matchId;
+      if (!gameId) {
+        updateMatch({
           ...current,
-          id: message.matchId ?? current.id,
-          phase: "live",
-          mode: message.mode ?? current.mode,
-        };
+          phase: "error",
+          error: "The server returned a match without a game ID.",
+        });
+        return;
+      }
+
+      const puzzle = message.grid ?? message.initialGrid;
+      const initialProgress = message.initialProgress;
+      const players = message.players;
+      initialProgressRef.current = initialProgress;
+      updateMatch({
+        ...current,
+        id: gameId,
+        phase: "live",
+        mode: message.mode ?? current.mode,
+        players,
       });
-      startGame(
-        message.gameId ?? message.matchId,
-        message.initialGrid,
-      );
+      startGame(gameId, toInitialGrid(puzzle));
       onStart?.();
     });
 
-    const offFinished = subscribe("match.finished", (message) => {
-      const winner = message.user ?? null;
-      const winnerName =  typeof winner === "string" ? winner : "Unknown winner";
+    const offFinished = subscribe("MATCH_FINISHED", (message) => {
+      const current = matchRef.current;
+      if (!current || (message.gameId && message.gameId !== current.id)) return;
 
-      setWinners((current) =>
-        [{ name: winnerName, matchId: message.matchId ?? null }, ...current].slice(0, 10),
+      const winnerId = message.winnerId;
+      const winner =
+        current.players?.find(
+          (player) => String(player.id) === String(winnerId),
+        )?.name ?? winnerId ?? null;
+      const matchId = message.gameId ;
+      setWinners((items) =>
+        [{ name: winner ?? "Unknown winner", matchId }, ...items].slice(0, 10),
       );
       endSession();
-      onFinish?.(message);
-      setMatch((current) =>
-        current
-          ? {
-              ...current,
-              id: message.matchId ?? current.id,
-              phase: "done",
-              result: message,
-            }
-          : current,
-      );
+      onFinish?.({ ...message, matchId, user: winner });
+      updateMatch({
+        ...current,
+        id: matchId,
+        phase: "done",
+      });
     });
 
-    const offLeft = subscribe("match.left", (message) => {
-      endSession();
-      setMatch((current) =>
-        !current || (message.matchId && message.matchId !== current.id)
-          ? current
-          : null,
-      );
+    const offQueueLeft = subscribe("QUEUE_LEFT", () => {
+      if (["searching", "error"].includes(matchRef.current?.phase)) {
+        updateMatch(null);
+      }
+    });
+
+    const offError = subscribe("ERROR", (message) => {
+      const current = matchRef.current;
+      if (!current) return;
+      updateMatch({
+        ...current,
+        phase: "error",
+        error: message.message || "Matchmaking request failed.",
+      });
+    });
+
+    const offAlreadyQueued = subscribe("ALREADY_QUEUED", () => {
+      const current = matchRef.current;
+      if (!current) return;
+      updateMatch({
+        ...current,
+        phase: "error",
+        error: "You are already in the matchmaking queue.",
+      });
+    });
+
+    const updatePlayerProgress = (message) => {
+      const current = matchRef.current;
+      if (
+        current?.phase !== "live" ||
+        (message.gameId && message.gameId !== current.id)
+      ) return;
+
+      const playerId = message.playerId ?? message.userId ?? message.id;
+      if (playerId == null) return;
+      if (!message.correct) return;
+
+      const id = String(playerId);
+      const name = message.name ;
+      const players = current.players ?? [];
+      const playerExists = players.some((player) => player.id === id);
+      const currentProgress =
+        players.find((player) => player.id === id)?.progress ??
+        initialProgressRef.current;
+      const progress = currentProgress + 1;
+
+      updateMatch({
+        ...current,
+        players: playerExists
+          ? players.map((player) =>
+              player.id === id
+                ? { ...player, name: name ?? player.name, progress }
+                : player,
+            )
+          : [...players, { id, name: name ?? "Player", progress }],
+      });
+    };
+
+    const offResult = subscribe("game.result", (message) => {
+      const current = matchRef.current;
+      if (!current || (message.gameId && message.gameId !== current.id)) return;
+      updatePlayerProgress({
+        ...message,
+        playerId: message.playerId ?? userId,
+        name: message.name ?? userName,
+      });
+    });
+
+    const offOpponentMove = subscribe("game.opponent.move", (message) => {
+      updatePlayerProgress(message);
     });
 
     return () => {
-      offFound();
-      offStarted();
+      offReady();
       offFinished();
-      offLeft();
+      offQueueLeft();
+      offError();
+      offAlreadyQueued();
+      offResult();
+      offOpponentMove();
     };
-  }, [onStart, onFinish, subscribe, startGame, endSession]);
+  }, [onStart, onFinish, subscribe, startGame, endSession, updateMatch, userId, userName]);
 
   const start = useCallback(() => {
-    setMatch((current) => (current ? current : { phase: "searching", id: null }));
-    send("match.search");
-  }, [send]);
+    const current = matchRef.current;
+    if (["choosing", "searching", "live"].includes(current?.phase)) return;
+    updateMatch({ phase: "choosing", id: null });
+  }, [updateMatch]);
 
   const play = useCallback(
     (mode) => {
-      if (!match?.id) return;
-      send("match.start", { matchId: match.id, mode });
+      const current = matchRef.current;
+      if (current?.phase !== "choosing" || !MATCH_MODES.includes(mode)) return;
+
+      if (!send("QUEUE_JOIN", { mode })) {
+        updateMatch({
+          ...current,
+          phase: "error",
+          error: "The matchmaking server is not connected.",
+        });
+        return;
+      }
+      updateMatch({ ...current, phase: "searching", mode });
     },
-    [match?.id, send],
+    [send, updateMatch],
   );
 
   const leave = useCallback(() => {
-    if (match?.id) {
-      send("match.leave", { matchId: match.id });
+    const current = matchRef.current;
+    if (current?.phase === "searching" || current?.phase === "error") {
+      send("QUEUE_LEAVE");
+    } else if (current?.phase === "live") {
+      endSession();
     }
-    endSession();
-    setMatch(null);
-  }, [match?.id, send, endSession]);
+    updateMatch(null);
+  }, [send, endSession, updateMatch]);
 
   return { match, winners, start, play, leave };
 }

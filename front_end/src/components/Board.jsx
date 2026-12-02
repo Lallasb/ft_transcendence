@@ -76,11 +76,17 @@ export default function Board({
           ))}
         </div>
         <button
-          onClick={mphase === "searching" || mphase === "found" || mphase === "live" ? onLeave : onFind}
+          onClick={["choosing", "searching", "live", "error"].includes(mphase) ? onLeave : onFind}
           className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[10px] font-medium ${mphase === "live" ? "border-rose-400 text-rose-500" : "border-accent bg-tint text-accent"}`}
         >
           {mphase === "searching" ? <Loader2 size={12} className="animate-spin" /> : <Swords size={12} />}
-          {mphase === "searching" ? t("searching") : mphase === "live" || mphase === "found" ? t("leave") : t("randomMatch")}
+          {mphase === "searching"
+            ? t("searching")
+            : mphase === "choosing" || mphase === "error"
+              ? t("cancel")
+              : mphase === "live"
+                ? t("leave")
+                : t("randomMatch")}
         </button>
         <div className="flex items-center gap-3">
           <span className="text-[12px] font-medium tabular-nums"> {fmt(seconds)} </span>
@@ -113,18 +119,22 @@ export default function Board({
                     : "";
             const statusClass =
               cell.status === "correct"
-                ? "font-bold text-emerald-600"
+                ? `font-bold ${index === sel ? "text-white" : "text-emerald-600"}`
                 : cell.status === "given"
                   ? "font-bold"
                   : cell.status === "error"
-                    ? "text-rose-500"
-                    : "";
+                    ? index === sel
+                      ? "text-white"
+                      : "text-rose-500"
+                    : index !== sel
+                      ? "text-accent"
+                      : "";
 
             return (
               <button
                 key={index}
                 onClick={() => setSel(index)}
-                className={`relative aspect-square cursor-pointer text-[22px] ${lines(index)} ${background} ${statusClass} ${index !== sel && cell.status !== "given" ? "text-accent" : ""}`}
+                className={`relative aspect-square cursor-pointer text-[22px] ${lines(index)} ${background} ${statusClass}`}
               >
                 {paused ? "" : cell.value || ""}
               </button>
