@@ -1,12 +1,13 @@
 package sudoku.gameServer;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+
+// winners
 
 @RestController
 public class GridController {
@@ -68,6 +69,17 @@ public class GridController {
 		return Map.of(player, "left");
 	}
 
+	@GetMapping("/internal/games/{id}/ranking")
+	public Map<String, Object> getMatchRank(@PathVariable String id) {
+		Game game = store.get(id);
+		if (game == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
+		}
+		if (!game.finished)
+			return Map.of(id, "game not finished");
+		return Map.of("rank", game.Rank, "scores", game.Scores);
+	}
+
 	@PostMapping("/internal/games/{id}/moves")
 	public Map<String, Object> moves(
 			@PathVariable String id,
@@ -89,7 +101,9 @@ public class GridController {
 			p.mistakes += 1; 
 		} else {
 			p.IncrementClues(row, column, value);
+			if (p.finished)
+				game.CalculWinner();
 		}
-		return Map.of("valid", valid, "mistakes", p.mistakes, "grid", p.Grid, "finished", p.finished, "winnerId", p.PlayerId);
+		return Map.of("valid", valid, "mistakes", p.mistakes, "grid", p.Grid, "finished", p.finished, "winnerId", game.Rank[0]);
 	}
 }

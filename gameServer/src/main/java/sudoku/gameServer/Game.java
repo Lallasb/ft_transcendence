@@ -13,6 +13,9 @@ class Game {
 	int						NumPlayers;
 	Map<String, Play>		Players = new HashMap<>();
 	String[]				playerIds;
+	String[]				Rank;
+	int[]					Scores;
+	boolean					finished;
 	int						LevelToInt(String lev) {
 		for (int i = 0; i < 3; i++) {
 			if (lev.equals(levels[i]))
@@ -27,6 +30,28 @@ class Game {
 		}
 		return -1;
 	}
+	void					CalculWinner() {
+		int[]	scores = new int[NumPlayers];
+		int[]	ranking = new int[NumPlayers];
+		finished = true;
+		for (int i = 0; i < NumPlayers; i++) {
+			ranking[i] = i;
+			scores[i] = Players.get(playerIds[i]).CalcScore();
+		}
+		if (NumPlayers > 1 && scores[0] < scores[1])
+			ranking[0] = 1;ranking[1] = 0;
+		if (NumPlayers == 2 && scores[1] < scores[2]) {
+			ranking[1] = 2;ranking[2] = 1;
+			if (scores[0] < scores[1])
+				ranking[0] = 1;ranking[1] = 0;
+		}
+		Rank = playerIds.clone();
+		scores = new int[NumPlayers];
+		for (int i = 0; i < NumPlayers; i++) {
+			Rank[i] = playerIds[ranking[i]];
+			Scores[i] = scores[ranking[i]];
+		}
+	} 					
 	void 					RemovePlayer(int i) {
 		String[] newArr = new String[NumPlayers - 1];
 		System.arraycopy(playerIds, 0, newArr, 0, i);
@@ -54,6 +79,7 @@ class Game {
 		}
 		Solution = g.filledGrid;
         gameId = UUID.randomUUID().toString();
+		finished = false;
 	}
 	Game() {
 		SudokuGrid g = new SudokuGrid(1);
