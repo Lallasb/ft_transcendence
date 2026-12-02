@@ -20,6 +20,28 @@ class Game {
 		}
 		return (0);
 	}
+	int						PlayerIndex(String player) {
+		for (int i = 0; i < NumPlayers; i++) {
+			if (player.equals(playerIds[i]))
+				return i;
+		}
+		return -1;
+	}
+	void 					RemovePlayer(int i) {
+		String[] newArr = new String[NumPlayers - 1];
+		System.arraycopy(playerIds, 0, newArr, 0, i);
+		System.arraycopy(playerIds, i + 1, newArr, i, NumPlayers - i - 1);
+		playerIds = newArr;
+	}
+	int 					RemovePlay(String player) {
+		int n = PlayerIndex(player);
+		if (n >= 0) {
+			Players.remove(player);
+			RemovePlayer(n);
+			NumPlayers -= 1;
+		}
+		return NumPlayers;
+	}
 	Game(String level, int numPlayers, String[] players) {
 		SudokuGrid g = new SudokuGrid(LevelToInt(level));
 		NumPlayers = numPlayers;

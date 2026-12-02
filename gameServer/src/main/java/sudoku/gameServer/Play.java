@@ -13,6 +13,18 @@ public class Play {
     int     Clues;
     int     hints;
     int     score;
+    boolean finished;
+    void 					IncrementClues(int row, int col, int val) {
+		if (Grid[row][col] == 0) {
+			Grid[row][col] = val;
+			Clues += 1;
+			if (Clues == 81) {
+                endTime = Instant.now();
+				finished = true;
+                CalcScore();
+            }
+		}
+	}
     int     CalcScore() {
         if (Clues != 81)
             return (Clues - mistakes - hints);
