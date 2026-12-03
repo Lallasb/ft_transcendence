@@ -1,7 +1,6 @@
 import { apiRequest } from "./client.js";
 
 export const authApi = {
-  getGuestSession: () => apiRequest("/api/guest/me"),
   getSession: () =>
     apiRequest("/api/auth/me", { redirectOnUnauthorized: false }),
   signIn: (username, password) =>
@@ -14,8 +13,5 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ username, email, password, answer }),
     }),
-  signOut: () =>
-    apiRequest("/api/auth/signout", {
-      method: "POST",
-    }),
+
 };
