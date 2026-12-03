@@ -8,28 +8,44 @@ export default function usePuzzleActions({
   level,
   setLevel,
   setLevelLoading,
-  resetSocketGame,
+  setPuzzleError,
+  startGame,
+  endSession,
   initialFilledRef,
   progressHistoryRef,
   setFilled,
   setSelectedCell,
-  resetAndPauseTimer,
+  pauseTimer,
+  resetTimer,
   setView,
 }) {
   return useCallback(async (difficulty, force = false) => {
     if (
-      sessionActive ||
-      ["choosing", "searching", "live"].includes(matchPhase) ||
       levelLoading ||
+      (!force && ["choosing", "searching", "live"].includes(matchPhase)) ||
       (!force && difficulty === level)
     ) return;
 
+    if (sessionActive) endSession();
     setLevelLoading(true);
+    setPuzzleError("");
+    pauseTimer();
     try {
       const puzzle = await getPuzzle(difficulty);
-      initialFilledRef.current = puzzle.filled;
+      if (
+        typeof puzzle?.gameId !== "string" ||
+        !puzzle.gameId ||
+        !Array.isArray(puzzle?.grid) ||
+        puzzle.grid.length !== 9 ||
+        puzzle.grid.some((row) => !Array.isArray(row) || row.length !== 9)
+      ) {
+        throw new Error("The puzzle service returned an invalid grid.");
+      }
+
+      const initialFilled = puzzle.grid.flat().filter(Boolean).length;
+      initialFilledRef.current = initialFilled;
       progressHistoryRef.current = [];
-      setFilled(puzzle.filled);
+      setFilled(initialFilled);
       const initialGrid = puzzle.grid.map((row) =>
         row.map((value) =>
           value
@@ -38,15 +54,18 @@ export default function usePuzzleActions({
         ),
       );
 
-      resetSocketGame(initialGrid);
+      if (!startGame(puzzle.gameId, initialGrid, { transport: "rest", playerId: "0" })) {
+        throw new Error("The puzzle service did not return a game ID.");
+      }
       setSelectedCell(0);
-      resetAndPauseTimer();
+      resetTimer();
       setView("play");
+      setLevel(difficulty);
     } catch (error) {
       console.error("Could not load puzzle", error);
+      setPuzzleError(error.message || "Could not load puzzle.");
     } finally {
       setLevelLoading(false);
-      setLevel(difficulty);
     }
   }, [
     sessionActive,
@@ -55,12 +74,15 @@ export default function usePuzzleActions({
     level,
     setLevel,
     setLevelLoading,
-    resetSocketGame,
+    setPuzzleError,
+    startGame,
+    endSession,
     initialFilledRef,
     progressHistoryRef,
     setFilled,
     setSelectedCell,
-    resetAndPauseTimer,
+    pauseTimer,
+    resetTimer,
     setView,
   ]);
 }

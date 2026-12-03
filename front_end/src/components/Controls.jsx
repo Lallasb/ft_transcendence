@@ -30,8 +30,9 @@ export default function Controls({
     onFilledChange((current) => Math.max(0, Math.min(81, current + delta)));
   };
 
-  const handleUndo = () => applyFilledDelta(onUndo());
-  const handleErase = () => applyFilledDelta(onErase());
+  const handleAction = async (action) => {
+    applyFilledDelta(await action());
+  };
   
     return (
     <section>
@@ -69,7 +70,7 @@ export default function Controls({
           <Btn
             key={d}
             on={selectedValue === d}
-            onClick={() => applyFilledDelta(onDigit(d))}
+            onClick={() => handleAction(() => onDigit(d))}
             disabled={selectedLocked}
             className="h-[52px] py-2 disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -80,12 +81,12 @@ export default function Controls({
 
       <div className="mt-3 grid grid-cols-3 gap-2 text-[10px]">
         {[
-          [Undo2, t("undo"), handleUndo],
-          [Eraser, t("erase"), handleErase],
+          [Undo2, t("undo"), onUndo],
+          [Eraser, t("erase"), onErase],
         ].map(([Icon, label, fn]) => (
           <Btn
             key={label}
-            onClick={fn}
+            onClick={() => handleAction(fn)}
             disabled={label === t("undo") ? !canUndo : !gameActive || selectedLocked}
             className="flex h-[52px] flex-col items-center justify-center gap-1"
           >
