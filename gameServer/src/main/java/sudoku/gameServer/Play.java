@@ -14,16 +14,29 @@ public class Play {
     int     hints;
     int     score;
     boolean finished;
+
+    // public getters
+    public int[][]          GetGrid() {
+        return Grid;
+    }
+    public int              GetMistakes() {
+        return mistakes;
+    }
+    public boolean          IsFinished() {
+        return finished;
+    }
+    public int              GetClueCount() {
+        return Clues;
+    }
+
     void 					IncrementClues(int row, int col, int val) {
-		if (Grid[row][col] == 0) {
-			Grid[row][col] = val;
-			Clues += 1;
-			if (Clues == 81) {
-                endTime = Instant.now();
-				finished = true;
-                CalcScore();
-            }
-		}
+        Grid[row][col] = val;
+        Clues += 1;
+        if (Clues == 81) {
+            endTime = Instant.now();
+            finished = true;
+            CalcScore();
+        }
 	}
     int     CalcScore() {
         if (Clues != 81)
@@ -40,10 +53,20 @@ public class Play {
             score += 2000;
         return score;
     }
+    public boolean SetMove(int row, int col, int val, boolean valid) {
+        if (Grid[row][col] != 0)
+            return finished;
+        if (valid) {
+            IncrementClues(row, col, val);
+        } else
+            mistakes++;
+        return finished;
+    }
     Play(int[][] puzzle, int clues, String id) {
         for(int i = 0; i < 9; i++) {
             Grid[i] = puzzle[i].clone();
         }
+        finished = false;
         PlayerId = id;
         mistakes = 0;
         startTime = Instant.now();

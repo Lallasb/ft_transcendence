@@ -4,7 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-class Game {
+
+public class Game {
 	
 	int[][]					OriginalGrid;
 	String[]				levels = {"Easy", "Medium", "Hard"};
@@ -16,6 +17,45 @@ class Game {
 	String[]				Rank;
 	int[]					Scores;
 	boolean					finished;
+
+	// public getters
+	public int[][]				GetOriginalGrid() {
+		return OriginalGrid;
+	}
+	public String				GetGameId() {
+		return gameId;
+	}
+	public int					GetNumPlayers() {
+		return NumPlayers;
+	}
+	public Map<String, Play>	GetPlays() {
+		return Players;
+	}
+	public String				GetPlayerId(int i) {
+		if (i >= NumPlayers)
+			return null;
+		return playerIds[i];
+	}
+	public boolean				IsFinished() {
+		return finished;
+	}
+	public String[]				GetRank() {
+		return Rank;
+	}
+	public int[]				GetScores() {
+		return Scores;
+	}
+
+	// public setters
+	public boolean			SetMove(String player, int row, int col, int val) {
+		boolean	valid = val == Solution[row][col];
+		finished = Players.get(player).SetMove(row, col, val, valid);
+		if (finished)
+			CalculWinner();
+		// if (Players.get(player).GetMistakes() >= 3)
+
+		return valid;
+	}
 	int						LevelToInt(String lev) {
 		for (int i = 0; i < 3; i++) {
 			if (lev.equals(levels[i]))
@@ -58,7 +98,7 @@ class Game {
 		System.arraycopy(playerIds, i + 1, newArr, i, NumPlayers - i - 1);
 		playerIds = newArr;
 	}
-	int 					RemovePlay(String player) {
+	public int 					RemovePlay(String player) {
 		int n = PlayerIndex(player);
 		if (n >= 0) {
 			Players.remove(player);
@@ -67,7 +107,7 @@ class Game {
 		}
 		return NumPlayers;
 	}
-	Game(String level, int numPlayers, String[] players) {
+	public Game(String level, int numPlayers, String[] players) {
 		SudokuGrid g = new SudokuGrid(LevelToInt(level));
 		NumPlayers = numPlayers;
 		OriginalGrid = g.grid;
