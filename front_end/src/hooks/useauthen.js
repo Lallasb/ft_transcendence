@@ -12,6 +12,7 @@ export default function useAuthen({ onAuthenticated } = {}) {
   const [mode, setMode] = useState("in");
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState("");
+  const [isConflict, setIsConflict] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSignUp = mode === "up";
 
@@ -22,6 +23,7 @@ export default function useAuthen({ onAuthenticated } = {}) {
         [field]: event.target.value,
       }));
       setError("");
+      setIsConflict(false);
     },
     [],
   );
@@ -29,6 +31,7 @@ export default function useAuthen({ onAuthenticated } = {}) {
   const changeMode = useCallback((nextMode) => {
     setMode(nextMode);
     setError("");
+    setIsConflict(false);
   }, []);
 
   const handleSubmit = useCallback(async (event) => {
@@ -36,6 +39,7 @@ export default function useAuthen({ onAuthenticated } = {}) {
     if (isSubmitting) return;
 
     setError("");
+    setIsConflict(false);
     setIsSubmitting(true);
     let user;
     try {
@@ -43,7 +47,12 @@ export default function useAuthen({ onAuthenticated } = {}) {
         ? await authApi.signUp(form.username, form.email, form.password, form.answer)
         : await authApi.signIn(form.username, form.password);
     } catch (error) {
-      setError(error.message || "Authentication failed.");
+      if (error.status === 409) {
+        setIsConflict(true);
+        setError(error.message || "This username or email is already registered.");
+      } else {
+        setError(error.message || "Authentication failed.");
+      }
       return;
     } finally {
       setIsSubmitting(false);
@@ -60,6 +69,7 @@ export default function useAuthen({ onAuthenticated } = {}) {
     handleSubmit,
     isSignUp,
     error,
+    isConflict,
     isSubmitting,
   };
 }

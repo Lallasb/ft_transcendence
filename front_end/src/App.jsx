@@ -21,7 +21,7 @@ import useGameActions from "./hooks/actions/useGameActions.js";
 import useMatchActions from "./hooks/actions/useMatchActions.js";
 import useProfileActions from "./hooks/actions/useProfileActions.js";
 import usePuzzleActions from "./hooks/actions/usePuzzleActions.js";
-import { I18n } from "./i18n.jsx";
+import { I18n, tr } from "./i18n.jsx";
 import SudokuGuide from "./components/Buttom.jsx";
 import { useGameSocket } from "./websocket/GameSocketContext.jsx";
 import { authApi } from "./api/authApi.js";
@@ -30,8 +30,12 @@ export default function App() {
 
   const {grid,mistakes,sessionActive,gameCompleted,canUndo,sendMove,
     resetGame: resetSocketGame,
+    startGame,
+    endSession,
+    authenticate,
     undoMove,
     clearGame,
+    gameError,
   } = useGameSocket();
 
   const prefs = usePreferences();
@@ -41,6 +45,7 @@ export default function App() {
   const [legalSection, setLegalSection] = useState("privacy");
   const [level, setLevel] = useState("Medium");
   const [levelLoading, setLevelLoading] = useState(false);
+  const [puzzleError, setPuzzleError] = useState("");
   const [filled, setFilled] = useState(0);
   const initialFilledRef = useRef(0);
   const progressHistoryRef = useRef([]);
@@ -57,7 +62,6 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [view]);
 
-/////////////////restore  the session if refrech
   useEffect(() => {
 
     let cancelled = false;
@@ -135,12 +139,15 @@ export default function App() {
     level,
     setLevel,
     setLevelLoading,
-    resetSocketGame,
+    setPuzzleError,
+    startGame,
+    endSession,
     initialFilledRef,
     progressHistoryRef,
     setFilled,
     setSelectedCell,
-    resetAndPauseTimer: timer.resetAndPause,
+    pauseTimer: timer.resetAndPause,
+    resetTimer: timer.reset,
     setView,
   });
 
@@ -148,12 +155,28 @@ export default function App() {
   const { restart, findMatch } = useMatchActions({
     match,
     matchPhase,
-    user,
     grid,
-    resetGame,
+    level,
+    changeLevel,
     lang: prefs.lang,
-    openAuth,
   });
+  const pickMatchMode = useCallback((mode) => {
+    if (!user) {
+      match.leave();
+      openAuth();
+      return;
+    }
+    match.play(mode);
+  }, [match.leave, match.play, user, openAuth]);
+  
+  const chooseLevel = useCallback((difficulty) => {
+    if (
+      sessionActive &&
+      difficulty !== level &&
+      !window.confirm(tr(prefs.lang, "restartAsk"))
+    ) return;
+    return changeLevel(difficulty);
+  }, [sessionActive, level, changeLevel, prefs.lang]);
 
   useEffect(() => {
     if (puzzleLoadStartedRef.current) return;
@@ -210,7 +233,7 @@ export default function App() {
     match.match && matchPhase !== "searching" ? (
       <MatchBar
         m={match.match}
-        onPick={match.play}
+        onPick={pickMatchMode}
       />
     ) : null;
 
@@ -262,7 +285,7 @@ export default function App() {
                     sel={selectedCell}
                     setSel={setSelectedCell}
                     level={level}
-                    setLevel={changeLevel}
+                    setLevel={chooseLevel}
                     seconds={timer.seconds}
                     paused={timer.paused}
                     setPaused={timer.setPaused}
@@ -273,10 +296,12 @@ export default function App() {
                     onLeave={match.leave}
                     above={matchPanel}
                     levelDisabled={
-                      sessionActive ||
                       ["choosing", "searching", "live"].includes(matchPhase)
                     }
                     levelLoading={levelLoading}
+                    puzzleError={puzzleError}
+                    gameError={gameError}
+                    onRetryPuzzle={() => changeLevel(level, true)}
                   />
                 </div>
                 <Controls
@@ -289,7 +314,8 @@ export default function App() {
                   canUndo={canUndo}
                   selectedLocked={
                     grid[Math.floor(selectedCell / 9)]?.[selectedCell % 9]?.status === "given" ||
-                    grid[Math.floor(selectedCell / 9)]?.[selectedCell % 9]?.status === "correct"
+                    grid[Math.floor(selectedCell / 9)]?.[selectedCell % 9]?.status === "correct" ||
+                    grid[Math.floor(selectedCell / 9)]?.[selectedCell % 9]?.status === "pending"
                   }
                   onDigit={submitProgressMove}
                   onUndo={undoProgressMove}
@@ -324,6 +350,7 @@ export default function App() {
             onAuthenticated={(sessionUser) => {
               setUser(sessionUser);
               prefs.setName(sessionUser.username ?? sessionUser.name ?? null);
+              authenticate();
             }}
           />
         )}

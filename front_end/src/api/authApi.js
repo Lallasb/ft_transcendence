@@ -1,17 +1,27 @@
 import { apiRequest } from "./client.js";
 
 export const authApi = {
-  getSession: () =>
-    apiRequest("/api/auth/me", { redirectOnUnauthorized: false }),
-  signIn: (username, password) =>
-    apiRequest("/api/auth/signin", {
+  getSession: async () => {
+    return apiRequest("/api/auth/me", { redirectOnUnauthorized: false });
+  },
+  signIn: async (username, password) => {
+    await apiRequest("/api/auth/signin", {
       method: "POST",
-      body: JSON.stringify({ username, password }),
-    }),
-  signUp: (username, email, password, answer) =>
-    apiRequest("/api/auth/signup", {
+      body: JSON.stringify({ username, passwordHash: password }),
+    });
+    return authApi.getSession();
+  },
+  signUp: async (username, email, password) => {
+    await apiRequest("/api/auth/signup", {
       method: "POST",
-      body: JSON.stringify({ username, email, password, answer }),
-    }),
-
+      body: JSON.stringify({ username, email, passwordHash: password }),
+    });
+    return authApi.signIn(username, password);
+  },
+  signOut: async () => {
+    await apiRequest("/api/auth/signout", {
+      method: "POST",
+      redirectOnUnauthorized: false,
+    });
+  },
 };

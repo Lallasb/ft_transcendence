@@ -41,8 +41,27 @@ export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
       }
 
       const puzzle = message.grid ?? message.initialGrid;
-      const initialProgress = message.initialProgress;
-      const players = message.players;
+      if (
+        !Array.isArray(puzzle) ||
+        puzzle.length !== 9 ||
+        puzzle.some((row) => !Array.isArray(row) || row.length !== 9)
+      ) {
+        updateMatch({
+          ...current,
+          phase: "error",
+          error: "The server returned an invalid puzzle.",
+        });
+        return;
+      }
+
+      const initialProgress = Number(message.initialProgress) || 0;
+      const players = Array.isArray(message.players)
+        ? message.players.map((player) => ({
+            ...player,
+            id: String(player.id),
+            progress: Number(player.progress ?? initialProgress),
+          }))
+        : [];
       initialProgressRef.current = initialProgress;
       updateMatch({
         ...current,
@@ -51,7 +70,14 @@ export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
         mode: message.mode ?? current.mode,
         players,
       });
-      startGame(gameId, toInitialGrid(puzzle));
+      if (!startGame(gameId, toInitialGrid(puzzle))) {
+        updateMatch({
+          ...current,
+          phase: "error",
+          error: "Could not start the match.",
+        });
+        return;
+      }
       onStart?.();
     });
 
@@ -103,6 +129,17 @@ export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
       });
     });
 
+    const offCancelled = subscribe("MATCH_CANCELLED", (message) => {
+      const current = matchRef.current;
+      if (current?.phase !== "live" || message.gameId !== current.id) return;
+      endSession();
+      updateMatch({
+        ...current,
+        phase: "error",
+        error: "The other player left the match.",
+      });
+    });
+
     const updatePlayerProgress = (message) => {
       const current = matchRef.current;
       if (
@@ -118,9 +155,10 @@ export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
       const name = message.name ;
       const players = current.players ?? [];
       const playerExists = players.some((player) => player.id === id);
-      const currentProgress =
+      const currentProgress = Number(
         players.find((player) => player.id === id)?.progress ??
-        initialProgressRef.current;
+        initialProgressRef.current,
+      );
       const progress = currentProgress + 1;
 
       updateMatch({
@@ -155,6 +193,7 @@ export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
       offQueueLeft();
       offError();
       offAlreadyQueued();
+      offCancelled();
       offResult();
       offOpponentMove();
     };

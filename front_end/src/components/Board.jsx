@@ -54,12 +54,14 @@ export default function Board({
   onLeave,
   levelDisabled = false,
   levelLoading = false,
+  puzzleError = "",
+  gameError = "",
+  onRetryPuzzle,
 }) {
   const t = useT();
   const selectedRow = Math.floor(sel / 9);
   const selectedColumn = sel % 9;
-  const selectedValue =
-    sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.value ?? 0 : 0;
+  const selectedValue =  sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.value ?? 0 : 0;
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -105,6 +107,23 @@ export default function Board({
       </div>
 
       {above}
+      {puzzleError && (
+        <div
+          role="alert"
+          className="mb-2 flex items-center justify-between gap-3 rounded-md bg-rose-500/10 px-3 py-2 text-[11px] text-rose-500"
+        >
+          <span>Could not load puzzle: {puzzleError}</span>
+          <button
+            type="button"
+            onClick={onRetryPuzzle}
+            disabled={levelLoading}
+            className="shrink-0 cursor-pointer font-medium underline disabled:cursor-wait disabled:opacity-60"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      
       <div role="grid" className="grid grid-cols-9 border-[1.5px] border-ink/40 bg-card">
         {cells.flatMap((row, rowIndex) =>
           row.map((cell, columnIndex) => {
@@ -119,13 +138,13 @@ export default function Board({
                     : "";
             const statusClass =
               cell.status === "correct"
-                ? `font-bold ${index === sel ? "text-white" : "text-emerald-600"}`
+                ? `font-medium ${index === sel ? "text-white" : "text-emerald-600"}`
                 : cell.status === "given"
-                  ? "font-bold"
+                  ? "font-medium"
                   : cell.status === "error"
                     ? index === sel
                       ? "text-white"
-                      : "text-rose-500"
+                      : "bg-rose-500"
                     : index !== sel
                       ? "text-accent"
                       : "";
@@ -136,7 +155,7 @@ export default function Board({
                 onClick={() => setSel(index)}
                 className={`relative aspect-square cursor-pointer text-[22px] ${lines(index)} ${background} ${statusClass}`}
               >
-                {paused ? "" : cell.value || ""}
+                {cell.value || ""}
               </button>
             );
           })

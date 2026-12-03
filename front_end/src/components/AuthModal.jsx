@@ -1,28 +1,18 @@
 import { useEffect } from "react";
 import { useT } from "../i18n.jsx";
 import useAuthen from "../hooks/useauthen.js";
-import googleIcon from "../public/imgs/google.png";
-import githubIcon from "../public/imgs/github.png";
-import intraIcon from "../public/imgs/intra.png";
-
 const Oauth = [
   {
     id: 'google',
     name: 'Google',
-    path_img: googleIcon,
+    path_img: '/imgs/google.png',
     url: '/api/auth/google',
   },
   {
     id: 'github',
     name: 'GitHub',
-    path_img: githubIcon,
+    path_img: '/imgs/github.png',
     url: '/api/auth/github',
-  },
-  {
-    id: '42',
-    name: '42 Intra',
-    path_img: intraIcon,
-    url: '/api/auth/42',
   },
 ];
 
@@ -47,6 +37,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
     handleSubmit,
     isSignUp,
     error,
+    isConflict,
     isSubmitting,
   } = useAuthen({
     onAuthenticated: (user) => {
@@ -144,6 +135,18 @@ export default function AuthModal({ onClose, onAuthenticated }) {
                 </a>
               ))}
           </div>
+          {isConflict && (
+            <div role="alert" className="rounded-md bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-500">
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={() => setMode("in")}
+                className="mt-1 cursor-pointer font-medium underline"
+              >
+                Switch to sign in
+              </button>
+            </div>
+          )}
           {error && (
             <p role="alert" className="rounded-md bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-500">
               {error}
