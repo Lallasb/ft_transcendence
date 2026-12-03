@@ -1,32 +1,30 @@
 import { useEffect } from "react";
 import { useT } from "../i18n.jsx";
 import useAuthen from "../hooks/useauthen.js";
-
+import googleIcon from "../public/imgs/google.png";
+import githubIcon from "../public/imgs/github.png";
+import intraIcon from "../public/imgs/intra.png";
 
 const Oauth = [
   {
     id: 'google',
     name: 'Google',
-    path_img : './src/public/imgs/google.png',
+    path_img: googleIcon,
     url: '/api/auth/google',
   },
   {
     id: 'github',
     name: 'GitHub',
-    path_img : './src/public/imgs/github.png',
+    path_img: githubIcon,
     url: '/api/auth/github',
   },
   {
     id: '42',
     name: '42 Intra',
-    path_img : './src/public/imgs/intra.png',
+    path_img: intraIcon,
     url: '/api/auth/42',
   },
 ];
-
-function AuthButtons(url) {
-  window.location.href = url;
-}
 
 const Field = ({ label, ...p }) => (
   <label className="block text-[10px] text-muted">
@@ -38,7 +36,7 @@ const Field = ({ label, ...p }) => (
   </label>
 );
 
-export default function AuthModal({ onClose }) {
+export default function AuthModal({ onClose, onAuthenticated }) {
   const t = useT();
 
   const {
@@ -48,7 +46,14 @@ export default function AuthModal({ onClose }) {
     setField,
     handleSubmit,
     isSignUp,
-  } = useAuthen();
+    error,
+    isSubmitting,
+  } = useAuthen({
+    onAuthenticated: (user) => {
+      onAuthenticated?.(user);
+      onClose();
+    },
+  });
 
   useEffect(() => {
     const h = (e) => e.key === "Escape" && onClose();
@@ -61,7 +66,7 @@ export default function AuthModal({ onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label={t("welcome")}
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-4"
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-4 backdrop-blur-[4px]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="w-full max-w-[340px] rounded-2xl border-2 border-ink/60 bg-card p-5 shadow-2xl">
@@ -75,6 +80,7 @@ export default function AuthModal({ onClose }) {
               type="button"
               key={nextMode}
               onClick={() => setMode(nextMode)}
+              disabled={isSubmitting}
               className={`cursor-pointer rounded py-1.5 ${
                 mode === nextMode
                   ? "bg-card font-medium shadow-[0_0_0_1px_var(--color-line)]"
@@ -124,17 +130,35 @@ export default function AuthModal({ onClose }) {
           </div>
           <div className="flex  justify-center">
               {Oauth.map((current) => (
-                <img
+                <a
                   key={current.id}
-                  src={current.path_img}
-                  alt={current.id}
-                  className="w-10 h-10 rounded-full ml-2 cursus-poniter"
-                  onClick={() => AuthButtons(current.url)}
-                />
+                  href={current.url}
+                  aria-label={`Continue with ${current.name}`}
+                  className="ml-2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <img
+                    src={current.path_img}
+                    alt=""
+                    className="h-10 w-10 rounded-full"
+                  />
+                </a>
               ))}
           </div>
-          <button className="w-full cursor-pointer rounded-md bg-accent py-2 text-[12px] font-medium text-white">
-            {isSignUp ? t("signup") : t("signin")}
+          {error && (
+            <p role="alert" className="rounded-md bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-500">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full cursor-pointer rounded-md bg-accent py-2 text-[12px] font-medium text-white disabled:cursor-wait disabled:opacity-60"
+          >
+            {isSubmitting
+              ? "Please wait…"
+              : isSignUp
+                ? t("signup")
+                : t("signin")}
           </button>
         </form>
       </div>

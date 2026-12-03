@@ -9,6 +9,7 @@ export default function useJournal(user) {
   useEffect(() => {
     if (!user) {
       setItems([]);
+      setLoading(false);
       setError(null);
       return;
     }

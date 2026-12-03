@@ -45,7 +45,7 @@ function Journal({ items }) {
 }
 
 // yaeh we can use an api for the real time in her
-export default function Aside({ journal = [], winners = [], authenticated = false, onSignIn }) {
+export default function Aside({ journal = [], winners = [], authenticated = false }) {
   const t = useT();
   const tickerItems = winners.length ? winners : [{ name: "Waiting for a winner", matchId: "empty" }];
 
@@ -79,9 +79,6 @@ export default function Aside({ journal = [], winners = [], authenticated = fals
       :(
           <section className="mt-5 rounded-lg border border-line p-3 text-center">
           <p className="text-[10px] text-muted">{t("signInJournal")}</p>
-          <button onClick={onSignIn} className="mt-2 cursor-pointer rounded-md bg-accent px-3 py-1.5 text-[11px] font-medium text-white">
-            {t("signin")}
-          </button>
           </section>
       )}
       <img
