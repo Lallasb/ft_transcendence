@@ -49,7 +49,7 @@ const books = [
     tag: 'DEEPER STRATEGY',
     title: 'The Logic of Sudoku',
     author: 'Andrew C. Stuart',
-    link : 'https://www.sudokuwiki.org/',
+    link: 'https://www.sudokuwiki.org/',
     desc: 'An illustrated reference for advanced solving. Explore wings, fish, colouring, and chains as your confidence grows.',
   },
 ];
@@ -72,6 +72,30 @@ export default function SudokuGuide() {
           </p>
         </header>
 
+        <div className="mb-14 grid gap-6 rounded-2xl border border-line bg-card p-5 md:grid-cols-[0.8fr_1.2fr] md:items-center md:p-8">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
+              WATCH & LEARN
+            </p>
+            <h2 className="mt-2 font-serif text-2xl font-normal text-ink">
+              Sudoku strategies for beginners
+            </h2>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+              Learn practical ways to scan the grid and find your next certain move.
+            </p>
+          </div>
+          <div className="aspect-video overflow-hidden rounded-xl bg-ink">
+            <iframe
+              className="h-full w-full"
+              src="https://www.youtube-nocookie.com/embed/tIYk4uvnh9s"
+              title="Sudoku Strategies for Beginners by MyLameAnimations"
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-10">
 
