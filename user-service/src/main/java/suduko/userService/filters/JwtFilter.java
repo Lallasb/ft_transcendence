@@ -41,15 +41,11 @@ public class JwtFilter extends OncePerRequestFilter {
 
             return;
         }
-
-       
-
-         
-            var authentication = new UsernamePasswordAuthenticationToken(
-                jwtService.getUsernameFromToken(token),
-                null,
-                null
-            );
+        var authentication = new UsernamePasswordAuthenticationToken(
+            jwtService.getUsernameFromToken(token),
+            null,
+            null
+        );
         
        authentication.setDetails(
            new WebAuthenticationDetailsSource().buildDetails(request));

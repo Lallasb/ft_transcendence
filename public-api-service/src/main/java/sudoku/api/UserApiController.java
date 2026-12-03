@@ -23,7 +23,16 @@ public class UserApiController {
     public ResponseEntity<String> getAllUsers() {
         return restTemplate.getForEntity(USER_SERVICE_URL + "/users", String.class);
     }
-
+    @Operation(summary = "Google OAuth2")
+    @GetMapping("/oauth2/authorization/google")
+    public ResponseEntity<String> googleOAuth() {
+        return restTemplate.getForEntity(USER_SERVICE_URL + "/oauth2/authorization/google" , String.class);
+    }
+    @Operation(summary = "Github OAuth2")
+    @GetMapping("/oauth2/authorization/github")
+    public ResponseEntity<String> githubOAuth() {
+        return restTemplate.getForEntity(USER_SERVICE_URL + "/oauth2/authorization/github" , String.class);
+    }
     @Operation(summary = "Get the user of a JWT token")
     @GetMapping("/me")
     public ResponseEntity<String> getUserByToken(

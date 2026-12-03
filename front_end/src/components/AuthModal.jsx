@@ -8,13 +8,13 @@ const Oauth = [
     id: 'google',
     name: 'Google',
     path_img : './src/public/imgs/google.png',
-    url: '/api/auth/google',
+    url: 'api/auth/login/oauth2/authorization/google',
   },
   {
     id: 'github',
     name: 'GitHub',
     path_img : './src/public/imgs/github.png',
-    url: '/api/auth/github',
+    url: '/api/auth/login/oauth2/authorization/github',
   },
   {
     id: '42',
