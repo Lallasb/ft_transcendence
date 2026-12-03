@@ -28,8 +28,6 @@ public class Player {
     @Id
     @Column(name = "playerId")
     private String playerId;
-    @Column(name = "username")
-    private String username;
     @Column(name = "easy_best_time")
     private Duration easyBestTime;
     @Column(name = "medium_best_time")
