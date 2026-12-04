@@ -63,13 +63,14 @@ public class UserController {
    catch(Exception e)
    {
         System.out.println(e.getMessage());
+       
      
 
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
    }
     }
 
- @PostMapping("/login")
+ @PostMapping("/signin")
   public ResponseEntity<UserResponseDto> login(@RequestBody User user) {
 
     try
@@ -96,6 +97,7 @@ public class UserController {
     }
     catch(Exception e)
     {
+     
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
     }
 

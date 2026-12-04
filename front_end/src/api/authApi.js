@@ -7,14 +7,14 @@ export const authApi = {
   signIn: async (username, password) => {
     await apiRequest("/api/auth/signin", {
       method: "POST",
-      body: JSON.stringify({ username, passwordHash: password }),
+      body: JSON.stringify({ username, password: password }),
     });
     return authApi.getSession();
   },
   signUp: async (username, email, password) => {
     await apiRequest("/api/auth/signup", {
       method: "POST",
-      body: JSON.stringify({ username, email, passwordHash: password }),
+      body: JSON.stringify({ username, email, password: password }),
     });
     return authApi.signIn(username, password);
   },

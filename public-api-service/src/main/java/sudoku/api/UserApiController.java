@@ -71,7 +71,7 @@ public class UserApiController {
     @PostMapping("/signin")
     public ResponseEntity<String> login(@RequestBody Map<String, Object> body) {
         ResponseEntity<String> r =
-                restTemplate.postForEntity(USER_SERVICE_URL + "/login", body, String.class);
+                restTemplate.postForEntity(USER_SERVICE_URL + "/signin", body, String.class);
         HttpHeaders headers = new HttpHeaders();
         headers.put(HttpHeaders.SET_COOKIE,
             r.getHeaders().get(HttpHeaders.SET_COOKIE));
