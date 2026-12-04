@@ -23,14 +23,24 @@ public class UserApiController {
     public ResponseEntity<String> getAllUsers() {
         return restTemplate.getForEntity(USER_SERVICE_URL + "/users", String.class);
     }
-
+    @Operation(summary = "Google OAuth2")
+    @GetMapping("/oauth2/authorization/google")
+    public ResponseEntity<String> googleOAuth() {
+        return restTemplate.getForEntity(USER_SERVICE_URL + "/oauth2/authorization/google" , String.class);
+    }
+    @Operation(summary = "Github OAuth2")
+    @GetMapping("/oauth2/authorization/github")
+    public ResponseEntity<String> githubOAuth() {
+        return restTemplate.getForEntity(USER_SERVICE_URL + "/oauth2/authorization/github" , String.class);
+    }
     @Operation(summary = "Get the user of a JWT token")
     @GetMapping("/me")
     public ResponseEntity<String> getUserByToken(
-            @RequestHeader("Authorization") String auth) {
+            @RequestHeader("COOKIE") String auth) {
 
         HttpHeaders headers = new HttpHeaders();
-        headers.set("Authorization", auth);              
+        headers.set("COOKIE", auth);
+    //    System.out.println("heyyyyy lalla from me public api");
 
         return restTemplate.exchange(
                 USER_SERVICE_URL + "/me",
@@ -50,7 +60,11 @@ public class UserApiController {
     public ResponseEntity<String> signup(@RequestBody Map<String, Object> body) {
         ResponseEntity<String> r =
                 restTemplate.postForEntity(USER_SERVICE_URL + "/signup", body, String.class);
-        return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+    //    System.out.print("heyyyyy lalla from sign up public api");
+        HttpHeaders headers = new HttpHeaders();
+         headers.put(HttpHeaders.SET_COOKIE,
+        r.getHeaders().get(HttpHeaders.SET_COOKIE));
+                return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
     }
 
     @Operation(summary = "Login")
@@ -58,7 +72,11 @@ public class UserApiController {
     public ResponseEntity<String> login(@RequestBody Map<String, Object> body) {
         ResponseEntity<String> r =
                 restTemplate.postForEntity(USER_SERVICE_URL + "/login", body, String.class);
-        return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+        HttpHeaders headers = new HttpHeaders();
+        headers.put(HttpHeaders.SET_COOKIE,
+            r.getHeaders().get(HttpHeaders.SET_COOKIE));
+        
+        return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
     }
 
     @Operation(summary = "Update a user by ID")

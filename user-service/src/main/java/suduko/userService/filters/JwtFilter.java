@@ -2,6 +2,7 @@ package suduko.userService.filters;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -27,29 +28,34 @@ public class JwtFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request
             , @NonNull HttpServletResponse response,@NonNull FilterChain filterChain) throws ServletException, IOException
     {
-        var authHeader = request.getHeader("Authorization");
-        if (authHeader == null || !authHeader.startsWith("Bearer "))
+        var header = request.getHeader("COOKIE");
+        if (header == null)
            {
                filterChain.doFilter(request,response);
                return;
            }
             
-        var token = authHeader.replace("Bearer ","");
+        var cookie = request.getCookies();
+      String token = null;
+        for (Cookie c : request.getCookies())
+        {
+            if ("jwt-token".equals(c.getName()))
+            {
+                token = c.getValue();
+                break;
+            }
+        }
         if (!(jwtService.validateToken(token)))
         {
             filterChain.doFilter(request,response);
 
             return;
         }
-
-       
-
-         
-            var authentication = new UsernamePasswordAuthenticationToken(
-                jwtService.getUsernameFromToken(token),
-                null,
-                null
-            );
+        var authentication = new UsernamePasswordAuthenticationToken(
+            jwtService.getUsernameFromToken(request),
+            null,
+            null
+        );
         
        authentication.setDetails(
            new WebAuthenticationDetailsSource().buildDetails(request));
