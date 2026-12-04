@@ -100,6 +100,6 @@ public class GridController {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		boolean valid = game.SetMove(player, row, column, value);
-		return Map.of("valid", valid, "mistakes", p.GetMistakes(), "grid", p.GetGrid(), "finished", p.IsFinished(), "winnerId", game.GetRank()[0]);
+		return Map.of("valid", valid, "mistakes", p.GetMistakes(), "grid", p.GetGrid(), "finished", p.IsFinished(), "win", p.IsAWin(), "winnerId", game.GetRank()[0]);
 	}
 }

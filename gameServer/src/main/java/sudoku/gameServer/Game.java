@@ -49,11 +49,10 @@ public class Game {
 	// public setters
 	public boolean			SetMove(String player, int row, int col, int val) {
 		boolean	valid = val == Solution[row][col];
-		finished = Players.get(player).SetMove(row, col, val, valid);
-		if (finished)
+		Play p = Players.get(player);
+		p.SetMove(row, col, val, valid);
+		if (p.IsFinished() && p.IsAWin())
 			CalculWinner();
-		// if (Players.get(player).GetMistakes() >= 3)
-
 		return valid;
 	}
 	int						LevelToInt(String lev) {
@@ -119,7 +118,7 @@ public class Game {
 			Players.put(playerIds[j], p);
 		}
 		Solution = g.filledGrid;
-		Rank = players.clone();
+		Rank = new String[]{""};
         gameId = UUID.randomUUID().toString();
 		finished = false;
 	}

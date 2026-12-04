@@ -14,7 +14,7 @@ public class Play {
     int     hints;
     int     score;
     boolean finished;
-    boolean eliminated;
+    boolean win;
 
     // public getters
     public int[][]          GetGrid() {
@@ -26,8 +26,8 @@ public class Play {
     public boolean          IsFinished() {
         return finished;
     }
-    public boolean          IsEliminated() {
-        return eliminated;
+    public boolean          IsAWin() {
+        return win;
     }
     public int              GetClueCount() {
         return Clues;
@@ -58,14 +58,16 @@ public class Play {
         return score;
     }
     public boolean SetMove(int row, int col, int val, boolean valid) {
-        if (Grid[row][col] != 0 || eliminated)
+        if (Grid[row][col] != 0)
             return finished;
         if (valid) {
             IncrementClues(row, col, val);
         } else {
             mistakes++;
-            if (mistakes >= 3)
-                eliminated = true;
+            if (mistakes >= 3) {
+                finished = true;
+                win = false;
+            }
         }
         return finished;
     }
