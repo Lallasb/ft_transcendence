@@ -44,21 +44,20 @@ public class Handler extends TextWebSocketHandler
 		if (cookie != null && !cookie.isBlank()) 
 		{
 			try {
-				var res = authClient.fetchWsIdentity("http://user-service:8080", cookie);
+				var res = authClient.fetchWsUser("http://user-service:8080", cookie);
 				if (res.statusCode() == 200) 
 				{
-					JsonNode jsonREsponse = mapper.readTree(res.body());
-					String id = jsonREsponse.path("id").asText("");
-					String type = jsonREsponse.path("type").asText("");
-					if (!id.isBlank() && (type.equals("USER") || type.equals("GUEST"))) 
+					JsonNode body = mapper.readTree(res.body());
+					String id = body.path("id").asText("");
+					if (!id.isBlank()) 
 					{
 						userId = id;
-						identityType = type;
+						identityType = "USER";
 					}
 
 				}
-			} catch (Exception ignored) {
-				// TODO: handle exception
+			} catch (Exception e) {
+				System.out.println("auth chek skipped, keep GUEST: " + e.getMessage());
 			}	
 		}
 		ctx.setSesionUser(session.getId(), userId);

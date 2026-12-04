@@ -16,7 +16,7 @@ public class AuthClient
 	public HttpRequest buildCookieRequest(String userServiceUrl, String cookieHeader)
 	{
 		HttpRequest.Builder builder = HttpRequest.newBuilder()
-										.uri(URI.create(userServiceUrl + "/internal/auth/ws-identity"))
+										.uri(URI.create(userServiceUrl + "/internal/auth/me"))
 										.GET();
 		if (cookieHeader != null && !cookieHeader.isBlank())
 			builder.header("cookie", cookieHeader);
@@ -24,7 +24,7 @@ public class AuthClient
 		return builder.build();
 	}
 	
-	public HttpResponse<String> fetchWsIdentity(String userServiceUrl, String cookieHeader) throws IOException, InterruptedException
+	public HttpResponse<String> fetchWsUser(String userServiceUrl, String cookieHeader) throws IOException, InterruptedException
 	{
 		HttpRequest request = buildCookieRequest(userServiceUrl, cookieHeader);
 		return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
