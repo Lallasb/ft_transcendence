@@ -7,9 +7,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import sudoku.gameServer.Game;
-import sudoku.gameServer.GameStore;
-import sudoku.gameServer.Play;
+import sudoku.gameServer.model.Game;
+import sudoku.gameServer.model.Play;
+import sudoku.gameServer.service.GameStore;
 
 
 @RestController
@@ -100,6 +100,6 @@ public class GridController {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		boolean valid = game.SetMove(player, row, column, value);
-		return Map.of("valid", valid, "mistakes", p.GetMistakes(), "grid", p.GetGrid(), "finished", p.IsFinished(), "winnerId", game.GetRank()[0]);
+		return Map.of("valid", valid, "mistakes", p.GetMistakes(), "grid", p.GetGrid(), "finished", p.IsFinished(), "win", p.IsAWin(), "winnerId", game.GetRank()[0]);
 	}
 }

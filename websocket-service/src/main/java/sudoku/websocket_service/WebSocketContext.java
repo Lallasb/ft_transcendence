@@ -16,6 +16,7 @@ public class WebSocketContext
 {
 	private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
 	private final Map<String, String> userBySession = new ConcurrentHashMap<>();
+	private final Map<String, String> typeBySession = new ConcurrentHashMap<>();
 
 	public void addSession(WebSocketSession session)
 	{
@@ -26,6 +27,7 @@ public class WebSocketContext
 	{
 		sessions.remove(sessionId);
 		userBySession.remove(sessionId);
+		typeBySession.remove(sessionId);
 	}
 
 	public int sessionCount()
@@ -91,5 +93,15 @@ public class WebSocketContext
 			if (session.isOpen())
 				session.sendMessage(message);
 		}
+	}
+
+	public void setIdentityType(String sessionId, String type)
+	{
+		typeBySession.put(sessionId, type);
+	}
+
+	public String getIdentityType(String sessionId)
+	{
+		return typeBySession.get(sessionId);
 	}
 }

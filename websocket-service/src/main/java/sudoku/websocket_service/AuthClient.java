@@ -13,19 +13,20 @@ public class AuthClient
 {
 	private final HttpClient httpClient = HttpClient.newHttpClient();
 
-	private HttpRequest buildRequest(String userServiceUrl, String token)
+	public HttpRequest buildCookieRequest(String userServiceUrl, String cookieHeader)
 	{
-		return HttpRequest.newBuilder()
-						.uri(URI.create(userServiceUrl + "/api/auth/me"))
-						.header("Authorization", "Bearer "+ token)
-						.GET()
-						.build();
-	}
+		HttpRequest.Builder builder = HttpRequest.newBuilder()
+										.uri(URI.create(userServiceUrl + "/internal/auth/ws-identity"))
+										.GET();
+		if (cookieHeader != null && !cookieHeader.isBlank())
+			builder.header("cookie", cookieHeader);
 
-	public HttpResponse<String> fetchCurrentUser(String userServiceUrl, String token) throws IOException, InterruptedException
-	{
-		HttpRequest request = buildRequest(userServiceUrl, token);
-		return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+		return builder.build();
 	}
 	
+	public HttpResponse<String> fetchWsIdentity(String userServiceUrl, String cookieHeader) throws IOException, InterruptedException
+	{
+		HttpRequest request = buildCookieRequest(userServiceUrl, cookieHeader);
+		return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+	}
 }

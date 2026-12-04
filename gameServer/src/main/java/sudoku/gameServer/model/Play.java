@@ -1,4 +1,4 @@
-package sudoku.gameServer;
+package sudoku.gameServer.model;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -14,6 +14,7 @@ public class Play {
     int     hints;
     int     score;
     boolean finished;
+    boolean win;
 
     // public getters
     public int[][]          GetGrid() {
@@ -24,6 +25,9 @@ public class Play {
     }
     public boolean          IsFinished() {
         return finished;
+    }
+    public boolean          IsAWin() {
+        return win;
     }
     public int              GetClueCount() {
         return Clues;
@@ -58,8 +62,13 @@ public class Play {
             return finished;
         if (valid) {
             IncrementClues(row, col, val);
-        } else
+        } else {
             mistakes++;
+            if (mistakes >= 3) {
+                finished = true;
+                win = false;
+            }
+        }
         return finished;
     }
     Play(int[][] puzzle, int clues, String id) {
