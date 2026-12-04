@@ -1,40 +1,41 @@
     
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { useT } from "../i18n.jsx";
 
 const devs = [
   {
     id:1,
     name: 'Moouhida',
-    role: 'Frontend dev',
+    role: "frontendDeveloper",
     avatar: '/imgs/moouhida.png',
     color: 'yellow',
   },
   {
     id: 2,
     name: 'H-el-ahr',
-    role: 'Backend dev',
+    role: "backendDeveloper",
     avatar: '/imgs/h-el-ahr.png',
     color: 'sky',
   },
   {
     id: 3,
     name: 'Lasoubai',
-    role: 'Backend dev',
+    role: "backendDeveloper",
     avatar: '/imgs/lasoubai.png',
     color: 'green',
   },
   {
     id: 4,
     name: 'Sel-ghai',
-    role: 'Backend dev',
+    role: "backendDeveloper",
     avatar: '/imgs/sel-ghai.png',
     color: 'yellow',
   },
 ]
 
 export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
-  const l = " LatinSquares"
+  const t = useT();
   const [activeId, setActiveId] = useState(null);
 
   const toggleDev = (id) => {
@@ -42,7 +43,7 @@ export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
   };
 
   return (
-    <footer className="relative w-full h-10 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border-t border-zinc-800/80 flex items-center justify-between pr-6 overflow-hidden select-none">
+    <footer dir="ltr" className="relative w-full h-10 bg-gradient-to-r from-footer via-footer-accent to-footer border-t border-footer-line flex items-center justify-between pr-6 overflow-hidden select-none">
       <div className="h-full flex items-stretch">
         {devs.map((dev, index) => {
           const isFirst = index === 0;
@@ -61,9 +62,9 @@ export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
                 clipPath,
                 zIndex: isActive ? 20 : 10 - index,
               }}
-              className={`relative h-full flex items-center text-left bg-zinc-900 transition-all duration-300 ease-out cursor-pointer focus:outline-none group ${
+              className={`relative h-full flex items-center text-left bg-footer transition-all duration-300 ease-out cursor-pointer focus:outline-none group ${
                 !isFirst ? '-ml-3.5' : ''
-              } ${isActive ? 'w-40 sm:w-48 bg-zinc-900' : 'w-16 hover:brightness-110'}`}
+              } ${isActive ? 'w-40 sm:w-48 bg-footer' : 'w-16 hover:brightness-110'}`}
             >
               <div
                 className="relative h-10 w-16 shrink-0 overflow-hidden"
@@ -74,7 +75,7 @@ export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
                   className="h-10 w-16 object-cover object-center transition-transform duration-300 group-hover:scale-105"
                 />
                 {isActive && (
-                  <div className="absolute inset-y-0 right-0 w-6 bg-gradient-to-r from-transparent to-zinc-900" />
+                  <div className="absolute inset-y-0 right-0 w-6 bg-gradient-to-r from-transparent to-footer" />
                 )}
               </div>
               <div
@@ -82,11 +83,11 @@ export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
                   isActive ? 'opacity-100 max-w-[180px]' : 'opacity-0 max-w-0 p-0'
                 }`}
               >
-                <span className="text-sm font-semibold text-zinc-100 tracking-tight">
+                <span className="text-sm font-semibold text-footer-text tracking-tight">
                   {dev.name}
                 </span>
-                <span className="text-xs font-medium text-emerald-400">
-                  {dev.role}
+                <span className="text-xs font-medium text-footer-highlight">
+                  {t(dev.role)}
                 </span>
               </div>
             </button>
@@ -97,38 +98,38 @@ export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
       <div className="mx-auto flex max-w-6xl flex-wrap items-around justify-end  mr-12 gap-2 px-6 py-5">
         <button
           type="button"
-          onClick={() => (onOpenLegal("privacy"))}
-          className="cursor-pointer  text-gray-400 hover:gray-500"
+          onClick={() => onOpenLegal("privacy")}
+          className="cursor-pointer text-footer-text/75 hover:text-footer-text"
         >
-          Privacy policy
+          {t("privacy")}
         </button>
         <button
           type="button"
           onClick={() => onOpenLegal("terms")}
-          className="cursor-pointer  text-gray-400 hover:gray-500"
+          className="cursor-pointer text-footer-text/75 hover:text-footer-text"
         >
-          Terms of service
+          {t("terms")}
         </button>
         <div
           role="group"
-          aria-label="Color theme"
-          className="ml-4 inline-flex items-center gap-0.5 rounded-full border border-zinc-700 bg-zinc-950 p-1"
+          aria-label={t("colorTheme")}
+          className="ml-4 inline-flex items-center gap-0.5 rounded-full border border-footer-line bg-footer p-1"
         >
           {[
-            ["light", "Light mode", Sun],
-            ["dark", "Dark mode", Moon],
+            ["light", "lightMode", Sun],
+            ["dark", "darkMode", Moon],
           ].map(([mode, label, Icon]) => (
             <button
               key={mode}
               type="button"
               onClick={() => onThemeChange(mode)}
-              aria-label={label}
+              aria-label={t(label)}
               aria-pressed={themeMode === mode}
-              title={label}
+              title={t(label)}
               className={`grid size-6 cursor-pointer place-items-center rounded-full transition-colors ${
                 themeMode === mode
-                  ? "bg-accent text-zinc-100"
-                  : "text-accent-500 hover:text-zinc-200"
+                  ? "bg-ink text-paper"
+                  : "text-footer-text/70 hover:text-footer-text"
               }`}
             >
               <Icon size={14} aria-hidden="true" />

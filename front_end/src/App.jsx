@@ -113,6 +113,7 @@ export default function App() {
   const match = useMatch({
     onStart: resetGame,
     onFinish: finishGame,
+    level,
     userId: user?.id,
     userName: user?.username ?? user?.name,
   });
@@ -152,6 +153,7 @@ export default function App() {
   });
 
   const challenge = useFriendChallenges({ onStart: changeLevel });
+
   const { restart, findMatch } = useMatchActions({
     match,
     matchPhase,
@@ -162,14 +164,17 @@ export default function App() {
   });
   const pickMatchMode = useCallback((mode) => {
     if (!user) {
-      match.leave();
+      if (mode === "solo") {
+        match.leave();
+        return;
+      }
       openAuth();
       return;
     }
     match.play(mode);
   }, [match.leave, match.play, user, openAuth]);
   
-  const chooseLevel = useCallback((difficulty) => {
+const chooseLevel = useCallback((difficulty) => {
     if (
       sessionActive &&
       difficulty !== level &&
@@ -196,7 +201,8 @@ export default function App() {
     }).catch((error) => {
       console.error("Could not save completed game", error);
     });
-    if (matchPhase !== "live") clearGame();
+    if (matchPhase !== "live") 
+        clearGame();
     setSelectedCell(0);
     timer.resetAndPause();
   }, [gameCompleted, clearGame, journal.add, level, matchPhase, timer.seconds, timer.resetAndPause]);
@@ -223,7 +229,7 @@ export default function App() {
 
   const me = {
     ...leaderboard.standing,
-    nick: leaderboard.standing?.nick ?? user?.username ?? "Player",
+    nick: leaderboard.standing?.nick ?? user?.username ?? tr(prefs.lang, "player"),
     score: leaderboard.standing?.score ?? 0,
   };
 
@@ -305,7 +311,6 @@ export default function App() {
                   />
                 </div>
                 <Controls
-                //selected value so we can  highliht  the current number  that we  set in that cell 
                   selectedValue={selectedDigit}
                   filled={filled}
                   onFilledChange={setFilled}
@@ -331,7 +336,7 @@ export default function App() {
             </>
           )}
         </main>
-        {view !== "legal" && (
+        {view !== "legal" && view !== "tournament" && (
           <Footer
             onOpenLegal={openLegal}
             themeMode={prefs.themeMode}

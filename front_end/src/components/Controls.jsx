@@ -6,7 +6,7 @@ const Btn = ({ children, on, className = "", ...rest }) => (
   <button
     {...rest}
     className={`cursor-pointer rounded-md border bg-card ${
-      on ? "border-accent bg-tint" : "border-line"
+      on ? "border-board-selected bg-board-related" : "border-line"
     } ${className}`}
   >
     {children}
@@ -43,16 +43,16 @@ export default function Controls({
         <span className="font-medium normal-case text-ink"> {filled} / 81</span>
       </div>
 
-      <div className="mt-1.5 h-[3px] rounded bg-line">
+      <div className="mt-1.5 h-[3px] rounded bg-board-grid">
         <div
-          className="h-full rounded bg-accent"
+          className="h-full rounded bg-board-selected"
           style={{ width: `${(filled / 81) * 100}%` }}
         />
       </div>
 
       <div className="mt-4 flex items-center justify-between">
-        <span className="text-[9px] uppercase tracking-wide text-muted">Mistakes</span>
-        <div className="flex gap-1.5" aria-label={`${3 - Math.min(mistakes, 3)} hearts remaining`}>
+        <span className="text-[9px] uppercase tracking-wide text-muted">{t("mistakes")}</span>
+        <div className="flex gap-1.5" aria-label={t("heartsRemaining").replace("{n}", 3 - Math.min(mistakes, 3))}>
           {[0, 1, 2].map((heart) => (
             <Heart
               key={heart}
@@ -74,7 +74,7 @@ export default function Controls({
             disabled={selectedLocked}
             className="h-[52px] py-2 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <div className="text-[20px] leading-none text-accent"> {d} </div>
+            <div className="text-[20px] leading-none text-board-selected"> {d} </div>
           </Btn>
         ))}
       </div>
@@ -90,16 +90,16 @@ export default function Controls({
             disabled={label === t("undo") ? !canUndo : !gameActive || selectedLocked}
             className="flex h-[52px] flex-col items-center justify-center gap-1"
           >
-            <Icon size={14} strokeWidth={1.5} className="text-accent" />
+            <Icon size={14} strokeWidth={1.5} className="text-board-selected" />
             {label}
           </Btn>
         ))}
       </div>
 
       <div className="mt-5">
-        <p className="text-[9px] uppercase tracking-wide text-muted" > A quiet tip </p>
+        <p className="text-[9px] uppercase tracking-wide text-muted">{t("quietTip")}</p>
         <p className="mt-2 font-serif text-[13px] leading-snug text-muted">
-          Look for what’s missing, not just what’s there.
+          {t("quietTipText")}
         </p>
       </div>
     </section>

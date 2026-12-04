@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { ArrowLeft, UserRound, UserRoundMinus, X } from "lucide-react";
 import Avatar from "./Avatar.jsx";
-import { I18n, useT } from "../i18n.jsx";
+import { I18n, tr, useT } from "../i18n.jsx";
 import { socialApi } from "../api/socialApi.js";
 
 const mmss = (seconds) => {
@@ -20,7 +20,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
   const [removingFriendId, setRemovingFriendId] = useState(null);
   const [selectedFriend, setSelectedFriend] = useState(null);
   const profile = selectedFriend ?? p ?? {};
-  const displayName = profile.nick ?? profile.username ?? profile.name ?? "Player";
+  const displayName = profile.nick ?? profile.username ?? profile.name ?? t("player");
 
   useEffect(() => {
     const h = (e) => e.key === "Escape" && onClose();
@@ -42,18 +42,18 @@ export default function ProfileModal({ p, rank, self, onClose }) {
       .then((response) => {
         const items = Array.isArray(response) ? response : response?.friends;
         if (!Array.isArray(items)) {
-          throw new Error("The friends response was not a list or array");
+          throw new Error(tr(lang, "unexpectedFriendsResponse"));
         }
         if (!cancelled) {
           setFriends(items.map((friend) => ({
             ...friend,
-            name: friend.name ?? friend.username ?? (`${friend.firstName ?? ""} ${friend.lastName ?? ""}`.trim() || "Player"),
+            name: friend.name ?? friend.username ?? (`${friend.firstName ?? ""} ${friend.lastName ?? ""}`.trim() || t("player")),
             on: Boolean(friend.online ?? friend.on),
           })));
         }
       })
       .catch((error) => {
-        if (!cancelled) setFriendsError(error.message);
+        if (!cancelled) setFriendsError(error.message || t("friendsLoadFailed"));
       })
       .finally(() => {
         if (!cancelled) setFriendsLoading(false);
@@ -62,10 +62,10 @@ export default function ProfileModal({ p, rank, self, onClose }) {
     return () => {
       cancelled = true;
     };
-  }, [self]);
+  }, [self, lang, t]);
 
   const removeFriend = async (friend) => {
-    if (!window.confirm(`Unfriend ${friend.name}?`)) return;
+    if (!window.confirm(t("unfriendQuestion").replace("{name}", friend.name))) return;
 
     setRemovingFriendId(friend.id);
     setFriendsError("");
@@ -74,7 +74,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
       setFriends((current) => current.filter((item) => item.id !== friend.id));
       setSelectedFriend((current) => current?.id === friend.id ? null : current);
     } catch (error) {
-      setFriendsError(error.message);
+      setFriendsError(error.message || t("friendRemoveFailed"));
     } finally {
       setRemovingFriendId(null);
     }
@@ -111,7 +111,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
             className="mb-3 flex cursor-pointer items-center gap-1 text-[10px] text-accent"
           >
             <ArrowLeft size={12} />
-            Back to your profile
+            {t("backToProfile")}
           </button>
         )}
         <div className="flex items-center gap-3">
@@ -151,9 +151,9 @@ export default function ProfileModal({ p, rank, self, onClose }) {
             </h3>
             {friendsError && <p role="alert" className="mb-2 text-[10px] text-rose-400">{friendsError}</p>}
             {friendsLoading ? (
-              <p className="py-2 text-[10px] text-muted">Loading friends…</p>
+              <p className="py-2 text-[10px] text-muted">{t("loadingFriends")}</p>
             ) : friends.length === 0 && !friendsError ? (
-              <p className="py-2 text-[10px] text-muted">No friends yet.</p>
+              <p className="py-2 text-[10px] text-muted">{t("noFriends")}</p>
             ) : (
               <ul className="max-h-40 space-y-1 overflow-y-auto">
                 {friends.map((friend) => (
@@ -165,14 +165,14 @@ export default function ProfileModal({ p, rank, self, onClose }) {
                       onClick={() => setSelectedFriend(friend)}
                       className="cursor-pointer rounded px-2 py-1 text-[9px] text-accent hover:bg-tint2"
                     >
-                      View profile
+                      {t("openProfile")}
                     </button>
                     <button
                       type="button"
                       disabled={removingFriendId === friend.id}
                       onClick={() => removeFriend(friend)}
-                      aria-label={`Unfriend ${friend.name}`}
-                      title={`Unfriend ${friend.name}`}
+                      aria-label={t("unfriend").replace("{name}", friend.name)}
+                      title={t("unfriend").replace("{name}", friend.name)}
                       className="grid h-7 w-7 cursor-pointer place-items-center rounded text-rose-500 hover:bg-rose-500/10 disabled:cursor-wait disabled:opacity-50"
                     >
                       <UserRoundMinus size={13} />

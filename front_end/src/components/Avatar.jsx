@@ -1,9 +1,9 @@
 const TINTS = [
   "bg-accent/20 text-accent",
-  "bg-rose-400/20 text-rose-500",
-  "bg-amber-400/20 text-amber-600",
-  "bg-emerald-400/20 text-emerald-600",
-  "bg-sky-400/20 text-sky-600",
+  "bg-accent-soft text-accent",
+  "bg-tint text-ink",
+  "bg-tint2 text-ink",
+  "bg-paper text-accent",
 ];
 
 export default function Avatar({ name, size = 28 }) {

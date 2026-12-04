@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Check, UserRoundPlus, X } from "lucide-react";
 import { socialApi } from "../api/socialApi.js";
+import { useT } from "../i18n.jsx";
 
 export default function FriendRequestIcon({ user }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState(null);
@@ -20,13 +22,13 @@ export default function FriendRequestIcon({ user }) {
         if (!cancelled) setRequests(items ?? []);
       })
       .catch((requestError) => {
-        if (!cancelled) setError(requestError.message);
+        if (!cancelled) setError(requestError.message || t("friendRequestsLoadFailed"));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, t]);
 
   const updateRequest = async (requestId, action) => {
     try {
@@ -35,7 +37,7 @@ export default function FriendRequestIcon({ user }) {
         current.filter((request) => request.id !== requestId),
       );
     } catch (requestError) {
-      setError(requestError.message);
+      setError(requestError.message || t("friendRequestActionFailed"));
     }
   };
 
@@ -46,13 +48,14 @@ export default function FriendRequestIcon({ user }) {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        title="Friend requests"
+        title={t("friendRequests")}
+        aria-label={t("friendRequests")}
         aria-expanded={open}
-        className="relative grid h-8 w-8 cursor-pointer place-items-center rounded-md border border-line bg-card text-muted transition-colors hover:border-accent hover:bg-tint hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+        className="relative grid h-8 w-8 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-tint hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
       >
         <UserRoundPlus size={15} strokeWidth={1.7} />
         {visibleRequests.length > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[8px] font-medium text-white">
+          <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[8px] font-medium text-paper">
             {visibleRequests.length}
           </span>
         )}
@@ -64,7 +67,7 @@ export default function FriendRequestIcon({ user }) {
             <li className="px-2.5 py-3 text-center text-rose-400">{error}</li>
           )}
           {visibleRequests.length === 0 && (
-            <li className="px-2.5 py-3 text-center text-muted"> No friend requests </li>
+            <li className="px-2.5 py-3 text-center text-muted">{t("noFriendRequests")}</li>
           )}
           {visibleRequests.map((request) => (
             <li key={request.id} className="flex items-center justify-between gap-3 rounded-md px-2.5 py-2 hover:bg-tint">
@@ -72,7 +75,7 @@ export default function FriendRequestIcon({ user }) {
               <span className="flex shrink-0 gap-1">
                 <button
                   type="button"
-                  title="Accept request"
+                  title={t("acceptRequest")}
                   onClick={() => updateRequest(request.id, socialApi.acceptFriendRequest)}
                   className="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-accent hover:bg-tint2"
                 >
@@ -80,7 +83,7 @@ export default function FriendRequestIcon({ user }) {
                 </button>
                 <button
                   type="button"
-                  title="Decline request"
+                  title={t("declineRequest")}
                   onClick={() => updateRequest(request.id, socialApi.declineFriendRequest)}
                   className="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-muted hover:bg-tint2 hover:text-ink"
                 >

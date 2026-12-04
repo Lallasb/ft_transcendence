@@ -13,7 +13,7 @@ const toInitialGrid = (grid) => {
   );
 };
 
-export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
+export default function useMatch({ onStart, onFinish, level, userId, userName } = {}) {
   const { send, subscribe, startGame, endSession } = useGameSocket();
   const [match, setMatch] = useState(null);
   const [winners, setWinners] = useState([]);
@@ -210,7 +210,7 @@ export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
       const current = matchRef.current;
       if (current?.phase !== "choosing" || !MATCH_MODES.includes(mode)) return;
 
-      if (!send("QUEUE_JOIN", { mode })) {
+      if (!send("QUEUE_JOIN", { mode, level })) {
         updateMatch({
           ...current,
           phase: "error",
@@ -220,7 +220,7 @@ export default function useMatch({ onStart, onFinish, userId, userName } = {}) {
       }
       updateMatch({ ...current, phase: "searching", mode });
     },
-    [send, updateMatch],
+    [send, updateMatch, level],
   );
 
   const leave = useCallback(() => {
