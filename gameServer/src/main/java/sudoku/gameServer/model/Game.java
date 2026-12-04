@@ -1,8 +1,10 @@
-package sudoku.gameServer;
+package sudoku.gameServer.model;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+
+import sudoku.gameServer.generator.SudokuGrid;
 
 
 public class Game {
@@ -110,22 +112,22 @@ public class Game {
 	public Game(String level, int numPlayers, String[] players) {
 		SudokuGrid g = new SudokuGrid(LevelToInt(level));
 		NumPlayers = numPlayers;
-		OriginalGrid = g.grid;
+		OriginalGrid = g.GetGrid();
 		playerIds = players.clone();
 		for(int j = 0; j < NumPlayers; j++) {
-			Play p = new Play(OriginalGrid, g.Clues, playerIds[j]);
+			Play p = new Play(OriginalGrid, g.GetClueCount(), playerIds[j]);
 			p.level = LevelToInt(level);
 			Players.put(playerIds[j], p);
 		}
-		Solution = g.filledGrid;
+		Solution = g.GetSolution();
 		Rank = new String[]{""};
         gameId = UUID.randomUUID().toString();
 		finished = false;
 	}
 	Game() {
 		SudokuGrid g = new SudokuGrid(1);
-		OriginalGrid = g.grid;
-		Solution = g.filledGrid;
+		OriginalGrid = g.GetGrid();
+		Solution = g.GetSolution();
         gameId = UUID.randomUUID().toString();
 	}
 }

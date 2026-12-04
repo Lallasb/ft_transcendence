@@ -1,4 +1,4 @@
-package sudoku.gameServer;
+package sudoku.gameServer.generator;
 
 public class SudokuLevelDetector {
 	Solution	s = new Solution();

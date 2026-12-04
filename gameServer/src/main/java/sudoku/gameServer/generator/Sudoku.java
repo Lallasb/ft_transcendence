@@ -1,4 +1,4 @@
-package sudoku.gameServer;
+package sudoku.gameServer.generator;
 
 // import java.util.Random;
 import java.util.ArrayList;

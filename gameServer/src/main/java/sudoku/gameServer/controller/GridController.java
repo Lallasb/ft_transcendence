@@ -7,9 +7,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import sudoku.gameServer.Game;
-import sudoku.gameServer.GameStore;
-import sudoku.gameServer.Play;
+import sudoku.gameServer.model.Game;
+import sudoku.gameServer.model.Play;
+import sudoku.gameServer.service.GameStore;
 
 
 @RestController

@@ -1,4 +1,4 @@
-package sudoku.gameServer;
+package sudoku.gameServer.model;
 
 import java.time.Duration;
 import java.time.Instant;
