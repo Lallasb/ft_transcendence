@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useT } from "../i18n.jsx";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { I18n, useT } from "../i18n.jsx";
 import { apiRequest } from "/src/api/client.js"; // adjust to where your function lives
 import { Smile } from "lucide-react";
 
@@ -13,20 +13,21 @@ function getUserTimeZone() {
 
 export default function PageTitle({ user }) {
   const t = useT();
+  const { lang } = useContext(I18n);
   const timeZone = useMemo(getUserTimeZone, []);
   const [offset, setOffset] = useState(0); // API time minus device time (ms)
   const [now, setNow] = useState(() => new Date());
 
   const dateFmt = useMemo(
     () =>
-      new Intl.DateTimeFormat("en-US", {
+      new Intl.DateTimeFormat(lang, {
         timeZone,
         weekday: "long",
         year: "numeric",
         month: "long",
         day: "numeric",
       }),
-    [timeZone]
+    [timeZone, lang]
   );
 
   // Get the exact time for the user's timezone through apiRequest
@@ -64,7 +65,7 @@ export default function PageTitle({ user }) {
       <p className="flex items-center justify-center text-[9px] font-medium uppercase tracking-wide text-muted">
         {dateFmt.format(now)}
         <span className="mx-1">/</span>
-        Hello {!user ? "Soul" : user.name}
+        {t("helloUser").replace("{name}", user?.name ?? t("soul"))}
         <Smile size={14} color="#16a5e8" strokeWidth={2} className="ml-1" />
       </p>
       <h1 className="mt-1.5 font-serif text-[30px] leading-tight">{t("title")}</h1>

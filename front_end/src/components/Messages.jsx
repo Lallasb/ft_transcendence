@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { MessageCircle, Send, ChevronLeft, Swords } from "lucide-react";
 import Pop from "./Pop.jsx";
-import { useT } from "../i18n.jsx";
+import { I18n, tr, useT } from "../i18n.jsx";
 import { socialApi } from "../api/socialApi.js";
 import { useChatSocket } from "../websocket/ChatSocketContext.jsx";
 
 export default function Messages({ onInvite, setLevel, user, notice, dismissNotice }) {
   const t = useT();
+  const { lang } = useContext(I18n);
   const {
     messages,
     unread,
@@ -35,7 +36,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
       .then((response) => {
         const items = Array.isArray(response) ? response : response?.friends;
         if (!Array.isArray(items)) {
-          throw new Error("The friends response was not a list or array");
+          throw new Error(tr(lang, "unexpectedFriendsResponse"));
         }
         if (!cancelled) {
           setFriends(items.map((item) => ({
@@ -46,7 +47,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
         }
       })
       .catch((error) => {
-        if (!cancelled) setFriendsError(error.message);
+        if (!cancelled) setFriendsError(error.message || t("friendsLoadFailed"));
       })
       .finally(() => {
         if (!cancelled) setFriendsLoading(false);
@@ -55,7 +56,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
     return () => {
       cancelled = true;
     };
-  }, [open, user]);
+  }, [open, user, lang, t]);
 
   const openChat = (id) => {
     setActive(id);
@@ -71,7 +72,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
     setSendError("");
     if (!sendMessage(friend.id, text)) {
       setSendError(
-        connected ? "Could not send the message." : "Chat is not connected.",
+        connected ? t("couldNotSendMessage") : t("chatNotConnected"),
       );
       return;
     }
@@ -96,9 +97,9 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
           {friendsError ? (
             <p role="alert" className="py-2 text-rose-400"> {friendsError} </p>
           ) : friendsLoading ? (
-            <p className="py-2 text-muted">Loading friends…</p>
+            <p className="py-2 text-muted">{t("loadingFriends")}</p>
           ) : friends.length === 0 ? (
-            <p className="py-2 text-muted">No friends yet.</p>
+            <p className="py-2 text-muted">{t("noFriends")}</p>
           ) : friends.map((item) => (
             <button
               key={item.id}

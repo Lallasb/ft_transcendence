@@ -21,7 +21,7 @@ function SettingsMenu({ p }) {
     try {
       await p.saveName(p.name);
     } catch (saveError) {
-      setError(saveError.message || "Could not save your profile.");
+      setError(saveError.message || t("saveProfileFailed"));
     } finally {
       setSavingName(false);
     }
@@ -32,7 +32,7 @@ function SettingsMenu({ p }) {
     try {
       await p.signOut();
     } catch (signOutError) {
-      setError(signOutError.message || "Could not sign out.");
+      setError(signOutError.message || t("signOutFailed"));
     }
   };
 
@@ -52,7 +52,7 @@ function SettingsMenu({ p }) {
         disabled={savingName}
         className="mb-3 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start disabled:cursor-wait disabled:opacity-50"
       >
-        {savingName ? "Saving…" : "Save name"}
+        {savingName ? t("saving") : t("saveName")}
       </button>
       {error && (
         <p role="alert" className="mb-2 text-[10px] text-rose-400">

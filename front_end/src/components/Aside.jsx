@@ -18,6 +18,8 @@ function Journal({ items }) {
 
   const title = () => t("jSolo");
   const result = { solved: "rSolved", won: "rWon", lost: "rLost" };
+  const levelLabel = (level) =>
+    t(({ easy: "easy", medium: "medium", hard: "hard" })[String(level).toLowerCase()] ?? "medium");
 
   return (
     <section className="mt-5">
@@ -28,7 +30,7 @@ function Journal({ items }) {
             <li key={game.id} className="flex items-center justify-between py-2.5">
               <div>
                 <p className="text-[11px]"> {title(game)} </p>
-                <p className="mt-0.5 text-[9px] text-muted"> {day(game.at)} · {game.level} </p>
+                <p className="mt-0.5 text-[9px] text-muted"> {day(game.at)} · {levelLabel(game.level)} </p>
               </div>
               <div className="text-end">
                 <p className="text-[11px] tabular-nums">{mmss(game.secs)}</p>
@@ -47,13 +49,13 @@ function Journal({ items }) {
 // yaeh we can use an api for the real time in her
 export default function Aside({ journal = [], winners = [], authenticated = false }) {
   const t = useT();
-  const tickerItems = winners.length ? winners : [{ name: "Waiting for a winner", matchId: "empty" }];
+  const tickerItems = winners.length ? winners : [{ name: t("waitingWinner"), matchId: "empty" }];
 
   return (
     <aside>
       <div className="rounded-xl bg-tint p-4">
         <div className="flex items-center justify-between text-[8px] uppercase tracking-wide text-muted">
-          <span> Instant Winners </span>
+          <span>{t("instantWinners")}</span>
           <Trophy size={13} className="text-accent" />
         </div>
         <div className="mt-3 overflow-hidden border-y border-tint2 py-2.5">
@@ -83,7 +85,7 @@ export default function Aside({ journal = [], winners = [], authenticated = fals
       )}
       <img
         src="/imgs/family.png"
-        alt="FAMILY"
+        alt={t("familyAlt")}
         className="h-100 w-300 hover:bg-brightness-150 mt-4 rounded-[28px]"
       />
     </aside>

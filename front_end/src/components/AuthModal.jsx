@@ -116,7 +116,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
           )}
           <div className="flex justify-center ">
               <div className="w-1/2 h-px bg-gradient-to-r from-gray-300 via-gray-200 to-gray-100"></div>
-              <div className="text-serif text-muted"> .with. </div>
+              <div className="text-serif text-muted"> {t("oauthWith")} </div>
               <div className="w-1/2 h-px bg-gradient-to-l from-gray-300 via-gray-200 to-gray-100"></div>
           </div>
           <div className="flex  justify-center">
@@ -124,7 +124,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
                 <a
                   key={current.id}
                   href={current.url}
-                  aria-label={`Continue with ${current.name}`}
+                  aria-label={t("continueWith").replace("{provider}", current.name)}
                   className="ml-2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <img
@@ -143,7 +143,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
                 onClick={() => setMode("in")}
                 className="mt-1 cursor-pointer font-medium underline"
               >
-                Switch to sign in
+                {t("switchToSignIn")}
               </button>
             </div>
           )}
@@ -158,7 +158,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
             className="w-full cursor-pointer rounded-md bg-accent py-2 text-[12px] font-medium text-white disabled:cursor-wait disabled:opacity-60"
           >
             {isSubmitting
-              ? "Please wait…"
+              ? t("pleaseWait")
               : isSignUp
                 ? t("signup")
                 : t("signin")}

@@ -1,7 +1,7 @@
 import { Loader2, Swords } from "lucide-react";
 import { useT } from "../i18n.jsx";
 
-const LEVELS = ["Easy", "Medium", "Hard"];
+const LEVELS = [["Easy", "easy"], ["Medium", "medium"], ["Hard", "hard"]];
 
 export default function FriendChallengeDialog({ challenge, onChooseLevel, onClose }) {
   const t = useT();
@@ -44,14 +44,14 @@ export default function FriendChallengeDialog({ challenge, onChooseLevel, onClos
           <>
             <p className="mt-5 text-sm font-medium text-ink">{t("chooseLevel")}</p>
             <div className="mt-3 grid grid-cols-3 gap-2">
-              {LEVELS.map((level) => (
+              {LEVELS.map(([level, labelKey]) => (
                 <button
                   key={level}
                   type="button"
                   onClick={() => onChooseLevel(level)}
                   className="cursor-pointer rounded-md border border-line px-2 py-2 text-sm text-accent hover:border-accent hover:bg-tint"
                 >
-                  {level}
+                  {t(labelKey)}
                 </button>
               ))}
             </div>

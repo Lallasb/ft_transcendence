@@ -48,7 +48,7 @@ export default function MatchBar({
     return (
       <section className="mb-3 rounded-md border border-line bg-card p-3">
         <p className="mb-2 text-[11px] font-medium">
-          {players.length ? "Players" : "Waiting for player progress…"}
+          {players.length ? t("players") : t("waitingProgress")}
         </p>
         <ul className="space-y-2.5">
           {players.map((player) => {

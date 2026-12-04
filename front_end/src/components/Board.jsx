@@ -1,12 +1,12 @@
 import { Pause, Play, RotateCcw, Swords, Loader2 } from "lucide-react";
 import { useT } from "../i18n.jsx";
 
-const LEVELS = ["Easy", "Medium", "Hard"];
+const LEVELS = [["Easy", "easy"], ["Medium", "medium"], ["Hard", "hard"]];
 
 const LEGEND = [
-  { dot: "bg-accent", label: "Selected Cell" },
-  { dot: "bg-tint2", label: "Related Cells" },
-  { dot: "bg-red-300", label: "Mistake" },
+  { dot: "bg-accent", label: "selectedCell" },
+  { dot: "bg-tint2", label: "relatedCells" },
+  { dot: "bg-red-300", label: "mistake" },
 ];
 
 const fmt = (seconds) =>
@@ -66,14 +66,14 @@ export default function Board({
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex rounded-md bg-tint p-0.5 text-[10px]">
-          {LEVELS.map((difficulty) => (
+          {LEVELS.map(([difficulty, labelKey]) => (
             <button
               key={difficulty}
               disabled={levelDisabled || levelLoading}
               onClick={() => setLevel(difficulty)}
               className={`${levelDisabled || levelLoading ? "cursor-not-allowed opacity-40" : "cursor-pointer"} rounded px-3 py-1.5 ${difficulty === level ? "bg-card font-medium shadow-[0_0_0_1px var(--color-line)]" : "text-muted"}`}
             >
-              {difficulty}
+              {t(labelKey)}
             </button>
           ))}
         </div>
@@ -96,7 +96,7 @@ export default function Board({
             <RotateCcw size={10} />
           </button>
           <button
-            aria-label={paused ? "Resume" : "Pause"}
+            aria-label={t(paused ? "resume" : "pause")}
             onClick={() => gameActive && setPaused(!paused)}
             disabled={!gameActive}
             className={`grid h-6 w-6 place-items-center rounded border border-line bg-card ${gameActive ? "cursor-pointer" : "cursor-not-allowed opacity-40"}`}
@@ -112,14 +112,14 @@ export default function Board({
           role="alert"
           className="mb-2 flex items-center justify-between gap-3 rounded-md bg-rose-500/10 px-3 py-2 text-[11px] text-rose-500"
         >
-          <span>Could not load puzzle: {puzzleError}</span>
+          <span>{t("puzzleLoadFailed").replace("{error}", puzzleError)}</span>
           <button
             type="button"
             onClick={onRetryPuzzle}
             disabled={levelLoading}
             className="shrink-0 cursor-pointer font-medium underline disabled:cursor-wait disabled:opacity-60"
           >
-            Retry
+            {t("retry")}
           </button>
         </div>
       )}
@@ -166,7 +166,7 @@ export default function Board({
         {LEGEND.map(({ dot, label }) => (
           <span key={label} className="flex items-center gap-1.5">
             <span className={`h-3 w-3 rounded-full ${dot}`} />
-            {label}
+            {t(label)}
           </span>
         ))}
       </div>

@@ -51,8 +51,8 @@ export default function Controls({
       </div>
 
       <div className="mt-4 flex items-center justify-between">
-        <span className="text-[9px] uppercase tracking-wide text-muted">Mistakes</span>
-        <div className="flex gap-1.5" aria-label={`${3 - Math.min(mistakes, 3)} hearts remaining`}>
+        <span className="text-[9px] uppercase tracking-wide text-muted">{t("mistakes")}</span>
+        <div className="flex gap-1.5" aria-label={t("heartsRemaining").replace("{n}", 3 - Math.min(mistakes, 3))}>
           {[0, 1, 2].map((heart) => (
             <Heart
               key={heart}
@@ -97,9 +97,9 @@ export default function Controls({
       </div>
 
       <div className="mt-5">
-        <p className="text-[9px] uppercase tracking-wide text-muted" > A quiet tip </p>
+        <p className="text-[9px] uppercase tracking-wide text-muted">{t("quietTip")}</p>
         <p className="mt-2 font-serif text-[13px] leading-snug text-muted">
-          Look for what’s missing, not just what’s there.
+          {t("quietTipText")}
         </p>
       </div>
     </section>
