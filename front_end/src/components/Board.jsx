@@ -4,8 +4,8 @@ import { useT } from "../i18n.jsx";
 const LEVELS = [["Easy", "easy"], ["Medium", "medium"], ["Hard", "hard"]];
 
 const LEGEND = [
-  { dot: "bg-accent", label: "selectedCell" },
-  { dot: "bg-tint2", label: "relatedCells" },
+  { dot: "bg-board-selected", label: "selectedCell" },
+  { dot: "bg-board-related", label: "relatedCells" },
   { dot: "bg-red-300", label: "mistake" },
 ];
 
@@ -19,14 +19,14 @@ const lines = (index) => {
     column === 8
       ? ""
       : column % 3 === 2
-        ? "border-r-[1.5px] border-r-ink/40"
-        : "border-r border-r-line";
+        ? "border-r-2 border-r-board-grid-strong"
+        : "border-r border-r-board-grid";
   const bottom =
     row === 8
       ? ""
       : row % 3 === 2
-        ? "border-b-[1.5px] border-b-ink/40"
-        : "border-b border-b-line";
+        ? "border-b-2 border-b-board-grid-strong"
+        : "border-b border-b-board-grid";
   return `${right} ${bottom}`;
 };
 
@@ -63,7 +63,7 @@ export default function Board({
   const selectedColumn = sel % 9;
   const selectedValue =  sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.value ?? 0 : 0;
   return (
-    <section>
+    <section className="relative">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex rounded-md bg-tint p-0.5 text-[10px]">
           {LEVELS.map(([difficulty, labelKey]) => (
@@ -124,26 +124,27 @@ export default function Board({
         </div>
       )}
       
-      <div role="grid" className="grid grid-cols-9 border-[1.5px] border-ink/40 bg-card">
+      <div role="grid" className="grid grid-cols-9 border-2 border-board-grid-strong bg-board-cell">
         {cells.flatMap((row, rowIndex) =>
           row.map((cell, columnIndex) => {
             const index = rowIndex * 9 + columnIndex;
+            const isRelated =
+              related(index, sel) ||
+              Boolean(selectedValue && cell.value === selectedValue);
             const background =
               index === sel
-                ? "bg-accent text-white"
-                : selectedValue && cell.value === selectedValue
-                  ? "bg-tint2"
-                  : related(index, sel)
-                    ? "bg-tint"
-                    : "";
+                ? "bg-board-selected text-board-selected-text"
+                : isRelated
+                  ? "bg-board-related"
+                  : "";
             const statusClass =
               cell.status === "correct"
-                ? `font-medium ${index === sel ? "text-white" : "text-emerald-600"}`
+                ? `font-medium ${index === sel ? "text-board-selected-text" : "text-emerald-600"}`
                 : cell.status === "given"
                   ? "font-medium"
                   : cell.status === "error"
                     ? index === sel
-                      ? "text-white"
+                      ? "text-board-selected-text"
                       : "bg-rose-500"
                     : index !== sel
                       ? "text-accent"

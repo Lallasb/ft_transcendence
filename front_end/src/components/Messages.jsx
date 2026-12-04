@@ -114,7 +114,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
                 <span className="block text-[9px] text-muted">{item.on ? t("online") : t("offline")}</span>
               </span>
               {unread[item.id] > 0 && (
-                <span className="rounded-full bg-accent px-1.5 text-[8px] text-white">
+                <span className="rounded-full bg-ink px-1.5 text-[8px] text-paper">
                   {unread[item.id]}
                 </span>
               )}
@@ -159,7 +159,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
               <p
                 key={`${message.at ?? index}-${index}`}
                 className={`max-w-[80%] rounded-lg px-2.5 py-1.5 ${
-                  message.fromId === "me" ? "ms-auto bg-accent text-white" : "bg-tint"
+                  message.fromId === "me" ? "ms-auto bg-ink text-paper" : "bg-tint"
                 }`}
               >
                 {message.text}
@@ -182,7 +182,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
             <button
               aria-label={t("send")}
               onClick={() => send(friend)}
-              className="grid w-8 cursor-pointer place-items-center rounded bg-accent text-white"
+              className="grid w-8 cursor-pointer place-items-center rounded bg-ink text-paper"
             >
               <Send size={12} />
             </button>

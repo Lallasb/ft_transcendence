@@ -115,9 +115,9 @@ export default function AuthModal({ onClose, onAuthenticated }) {
             />
           )}
           <div className="flex justify-center ">
-              <div className="w-1/2 h-px bg-gradient-to-r from-gray-300 via-gray-200 to-gray-100"></div>
+              <div className="h-px w-1/2 bg-gradient-to-r from-line via-line/70 to-card"></div>
               <div className="text-serif text-muted"> {t("oauthWith")} </div>
-              <div className="w-1/2 h-px bg-gradient-to-l from-gray-300 via-gray-200 to-gray-100"></div>
+              <div className="h-px w-1/2 bg-gradient-to-l from-line via-line/70 to-card"></div>
           </div>
           <div className="flex  justify-center">
               {Oauth.map((current) => (
@@ -155,7 +155,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full cursor-pointer rounded-md bg-accent py-2 text-[12px] font-medium text-white disabled:cursor-wait disabled:opacity-60"
+            className="w-full cursor-pointer rounded-md bg-ink py-2 text-[12px] font-medium text-paper disabled:cursor-wait disabled:opacity-60"
           >
             {isSubmitting
               ? t("pleaseWait")

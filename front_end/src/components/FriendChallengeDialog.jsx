@@ -73,7 +73,7 @@ export default function FriendChallengeDialog({ challenge, onChooseLevel, onClos
             type="button"
             onClick={onClose}
             disabled={starting}
-            className="mt-5 cursor-pointer rounded-md bg-accent px-4 py-2 text-sm text-white disabled:cursor-wait disabled:opacity-60"
+            className="mt-5 cursor-pointer rounded-md bg-ink px-4 py-2 text-sm text-paper disabled:cursor-wait disabled:opacity-60"
           >
             {t("close")}
           </button>

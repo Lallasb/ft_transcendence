@@ -61,15 +61,15 @@ export default function Searchbar() {
 
   return (
 
-    <div className="relative w-[220px] max-w-[42vw] shrink-0">
-      <Search size={14} className=" ml-4 pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted" />
+    <div className="relative w-full min-w-0">
+      <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
       <input
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t("searchUsers")}
         aria-label={t("searchUsers")}
-        className="ml-4 w-[600px] rounded-md border border-line bg-card py-1.5 ps-8 pe-2 text-[11px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/15"
+        className="w-full min-w-0 rounded-lg border border-line bg-card/90 py-2 ps-9 pe-3 text-[12px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/15"
       />
       {query.trim() && (
         <ul

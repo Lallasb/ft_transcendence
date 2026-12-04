@@ -164,7 +164,10 @@ export default function App() {
   });
   const pickMatchMode = useCallback((mode) => {
     if (!user) {
-      match.leave();
+      if (mode === "solo") {
+        match.leave();
+        return;
+      }
       openAuth();
       return;
     }
@@ -333,7 +336,7 @@ const chooseLevel = useCallback((difficulty) => {
             </>
           )}
         </main>
-        {view !== "legal" && (
+        {view !== "legal" && view !== "tournament" && (
           <Footer
             onOpenLegal={openLegal}
             themeMode={prefs.themeMode}

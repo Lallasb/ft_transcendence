@@ -9,11 +9,8 @@ export default function MatchBar({
 
   if (m.phase === "choosing") {
     return (
-      <section className="mb-3 rounded-md border border-line bg-card p-3">
-        <p className="text-[11px] font-medium">
-          {t("choosePlayers")}
-        </p>
-        <div className="mt-2.5 grid grid-cols-3 gap-2">
+      <section className="absolute left-1/2 top-10 z-30 w-40 -translate-x-1/2 rounded-md border border-line bg-card p-2 shadow-lg shadow-ink/15">
+        <div className="grid grid-cols-3 gap-1.5">
           {[
             ["solo", "soloMode", UserRound],
             ["duo", "duoMode", Users],
@@ -24,9 +21,9 @@ export default function MatchBar({
               onClick={() => onPick(mode)}
               aria-label={t(labelKey)}
               title={t(labelKey)}
-              className="grid min-h-14 cursor-pointer place-items-center rounded-md border border-line p-2.5 text-accent hover:border-accent hover:bg-tint"
+              className="grid min-h-10 cursor-pointer place-items-center rounded-md border border-line p-2 text-accent hover:border-accent hover:bg-tint"
             >
-              <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
+              <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
             </button>
           ))}
         </div>

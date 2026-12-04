@@ -6,7 +6,7 @@ const Btn = ({ children, on, className = "", ...rest }) => (
   <button
     {...rest}
     className={`cursor-pointer rounded-md border bg-card ${
-      on ? "border-accent bg-tint" : "border-line"
+      on ? "border-board-selected bg-board-related" : "border-line"
     } ${className}`}
   >
     {children}
@@ -43,9 +43,9 @@ export default function Controls({
         <span className="font-medium normal-case text-ink"> {filled} / 81</span>
       </div>
 
-      <div className="mt-1.5 h-[3px] rounded bg-line">
+      <div className="mt-1.5 h-[3px] rounded bg-board-grid">
         <div
-          className="h-full rounded bg-accent"
+          className="h-full rounded bg-board-selected"
           style={{ width: `${(filled / 81) * 100}%` }}
         />
       </div>
@@ -74,7 +74,7 @@ export default function Controls({
             disabled={selectedLocked}
             className="h-[52px] py-2 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <div className="text-[20px] leading-none text-accent"> {d} </div>
+            <div className="text-[20px] leading-none text-board-selected"> {d} </div>
           </Btn>
         ))}
       </div>
@@ -90,7 +90,7 @@ export default function Controls({
             disabled={label === t("undo") ? !canUndo : !gameActive || selectedLocked}
             className="flex h-[52px] flex-col items-center justify-center gap-1"
           >
-            <Icon size={14} strokeWidth={1.5} className="text-accent" />
+            <Icon size={14} strokeWidth={1.5} className="text-board-selected" />
             {label}
           </Btn>
         ))}

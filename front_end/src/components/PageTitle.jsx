@@ -66,7 +66,7 @@ export default function PageTitle({ user }) {
         {dateFmt.format(now)}
         <span className="mx-1">/</span>
         {t("helloUser").replace("{name}", user?.name ?? t("soul"))}
-        <Smile size={14} color="#16a5e8" strokeWidth={2} className="ml-1" />
+        <Smile size={14} strokeWidth={2} className="ml-1 text-accent" />
       </p>
       <h1 className="mt-1.5 font-serif text-[30px] leading-tight">{t("title")}</h1>
       <p className="mt-2 text-[11px] text-muted">{t("subtitle")}</p>

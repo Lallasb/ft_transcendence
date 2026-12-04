@@ -51,11 +51,11 @@ export default function FriendRequestIcon({ user }) {
         title={t("friendRequests")}
         aria-label={t("friendRequests")}
         aria-expanded={open}
-        className="relative grid h-8 w-8 cursor-pointer place-items-center rounded-md border border-line bg-card text-muted transition-colors hover:border-accent hover:bg-tint hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+        className="relative grid h-8 w-8 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-tint hover:text-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
       >
         <UserRoundPlus size={15} strokeWidth={1.7} />
         {visibleRequests.length > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[8px] font-medium text-white">
+          <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[8px] font-medium text-paper">
             {visibleRequests.length}
           </span>
         )}
