@@ -14,4 +14,16 @@ spring:
   jwt:
     secret: ${JWT_SECRET}
 
+  security:
+    oauth2:
+      client:
+        google:
+          registration:
+            client-id: ${CLIENT_ID}
+            client-secret: ${CLIENT_SECRET}
+          redirect_uri: ${REDIRECT_URI}
+
+# // google
+# client id = 784913398129-jn0t9t9u9485gpde052o0si3tn2u71ar.apps.googleusercontent.com
+# client secret = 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
 
