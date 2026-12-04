@@ -191,7 +191,7 @@ export function GameSocketProvider({ children }) {
         result: "",
       });
       try {
-        const result = await apiRequest(`/api/games/${id}/checkcell`, {
+        const result = await apiRequest(`/api/games/${id}/moves`, {
           method: "POST",
           body: JSON.stringify({
             row,
@@ -242,7 +242,7 @@ export function GameSocketProvider({ children }) {
       moveInFlightRef.current = true;
       setGameError("");
       try {
-        const result = await apiRequest(`/api/games/${id}/checkcell`, {
+        const result = await apiRequest(`/api/games/${id}/moves`, {
           method: "POST",
           body: JSON.stringify({
             row: prev.row,
