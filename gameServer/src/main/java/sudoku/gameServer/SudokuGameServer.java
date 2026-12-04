@@ -4,7 +4,7 @@ import java.util.Random;
 // import java.util.Arrays;
 
 class SudokuGrid {
-	int[][] grid = {
+	int[][] filledGrid = {
 		{0, 0, 0, 0, 0, 0, 0, 0, 0},
 		{0, 0, 0, 0, 0, 0, 0, 0, 0},
 		{0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -15,10 +15,10 @@ class SudokuGrid {
 		{0, 0, 0, 0, 0, 0, 0, 0, 0},
 		{0, 0, 0, 0, 0, 0, 0, 0, 0}
 	};
-	int[][] filledGrid = new int[9][9];
+	int[][] grid = new int[9][9];
 	int	Clues;
+	Random rand = new Random();
 	void	ShuffleArray(int[] array) {
-		Random rand = new Random();
 		for (int i = array.length - 1; i > 0; i--) {
 			int index = rand.nextInt(i + 1);
 			int temp = array[index];
@@ -30,15 +30,15 @@ class SudokuGrid {
 		int[] array = {1, 2, 3, 4, 5, 6, 7, 8, 9};
 		ShuffleArray(array);
 		for (int i = 0; i < 9; i++) {
-			grid[i / 3][i % 3] = array[i];
+			filledGrid[i / 3][i % 3] = array[i];
 		}
 		ShuffleArray(array);
 		for (int i = 0; i < 9; i++) {
-			grid[i / 3 + 3][i % 3 + 3] = array[i];
+			filledGrid[i / 3 + 3][i % 3 + 3] = array[i];
 		}
 		ShuffleArray(array);
 		for (int i = 0; i < 9; i++) {
-			grid[i / 3 + 6][i % 3 + 6] = array[i];
+			filledGrid[i / 3 + 6][i % 3 + 6] = array[i];
 		}
 	}
 	void	CopyGrid() {

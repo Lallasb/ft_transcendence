@@ -71,6 +71,8 @@ public class Game {
 		return -1;
 	}
 	void					CalculWinner() {
+		if (NumPlayers == 1)
+			return ;
 		int[]	scores = new int[NumPlayers];
 		int[]	ranking = new int[NumPlayers];
 		finished = true;
@@ -85,7 +87,6 @@ public class Game {
 			if (scores[0] < scores[1])
 				ranking[0] = 1;ranking[1] = 0;
 		}
-		Rank = playerIds.clone();
 		scores = new int[NumPlayers];
 		for (int i = 0; i < NumPlayers; i++) {
 			Rank[i] = playerIds[ranking[i]];
