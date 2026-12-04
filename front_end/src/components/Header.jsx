@@ -91,8 +91,17 @@ export default function Header({ prefs, onInvite, setLevel, notice, dismissNotic
 
   return (
     <header className="relative isolate w-full border border-line bg-card shadow-sm shadow-accent/5">
+      <button
+        type="button"
+        onClick={() => setView("play")}
+        aria-label={t("title")}
+        title={t("title")}
+        className="absolute left-0 top-0 z-20 grid h-14 w-14 cursor-pointer place-items-center transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+      >
+        <img src="/imgs/sudoku-logo.png" alt="" className="size-10 object-contain" />
+      </button>
       {prefs.user ? (
-        <div className="relative z-10 mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-2 sm:px-6">
+        <div className="relative z-10 mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 ps-14 pe-4 py-2 sm:ps-14 sm:pe-6">
           <div className="flex shrink-0 items-center gap-3">
             <ProfileButton name={prefs.name} onClick={onProfile} />
             <nav className="flex items-center gap-1 text-[13px]">
