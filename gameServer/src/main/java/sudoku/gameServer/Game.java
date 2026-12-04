@@ -118,6 +118,7 @@ public class Game {
 			Players.put(playerIds[j], p);
 		}
 		Solution = g.filledGrid;
+		Rank = players.clone();
         gameId = UUID.randomUUID().toString();
 		finished = false;
 	}

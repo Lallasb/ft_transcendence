@@ -99,14 +99,6 @@ public class GridController {
 		if (p == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
-		// boolean valid = game.Solution[row][column] == value;
-		// if (!valid) {
-		// 	p.GetMistakes() += 1; 
-		// } else {
-		// 	p.IncrementClues(row, column, value);
-		// 	if (p.IsFinished())
-		// 		game.CalculWinner();
-		// }
 		boolean valid = game.SetMove(player, row, column, value);
 		return Map.of("valid", valid, "mistakes", p.GetMistakes(), "grid", p.GetGrid(), "finished", p.IsFinished(), "winnerId", game.GetRank()[0]);
 	}
