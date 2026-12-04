@@ -1,4 +1,4 @@
- package suduko.userService.entity; 
+package suduko.userService.entity; 
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
