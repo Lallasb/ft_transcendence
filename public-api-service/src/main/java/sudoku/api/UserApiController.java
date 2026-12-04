@@ -40,7 +40,7 @@ public class UserApiController {
 
         HttpHeaders headers = new HttpHeaders();
         headers.set("COOKIE", auth);
-       System.out.println("heyyyyy lalla from me public api");
+    //    System.out.println("heyyyyy lalla from me public api");
 
         return restTemplate.exchange(
                 USER_SERVICE_URL + "/me",
@@ -60,9 +60,11 @@ public class UserApiController {
     public ResponseEntity<String> signup(@RequestBody Map<String, Object> body) {
         ResponseEntity<String> r =
                 restTemplate.postForEntity(USER_SERVICE_URL + "/signup", body, String.class);
-       System.out.print("heyyyyy lalla from sign up public api");
-        
-                return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+    //    System.out.print("heyyyyy lalla from sign up public api");
+        HttpHeaders headers = new HttpHeaders();
+         headers.put(HttpHeaders.SET_COOKIE,
+        r.getHeaders().get(HttpHeaders.SET_COOKIE));
+                return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
     }
 
     @Operation(summary = "Login")
@@ -70,7 +72,11 @@ public class UserApiController {
     public ResponseEntity<String> login(@RequestBody Map<String, Object> body) {
         ResponseEntity<String> r =
                 restTemplate.postForEntity(USER_SERVICE_URL + "/login", body, String.class);
-        return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+        HttpHeaders headers = new HttpHeaders();
+        headers.put(HttpHeaders.SET_COOKIE,
+            r.getHeaders().get(HttpHeaders.SET_COOKIE));
+        
+        return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
     }
 
     @Operation(summary = "Update a user by ID")

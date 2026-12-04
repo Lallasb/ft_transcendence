@@ -18,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import suduko.userService.entity.User;
 import org.springframework.http.HttpStatus;
 import suduko.userService.dto.UserResponseDto;
-//import java.net.http.HttpHeaders;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
 import org.springframework.http.ResponseCookie;
@@ -34,8 +33,8 @@ public class UserController {
 
 
     @PostMapping("/signup")
-    public ResponseEntity<UserResponseDto> userRegister(@RequestBody User user) {
- 
+    public ResponseEntity<UserResponseDto> userRegister(@RequestBody User user,HttpServletRequest req) {
+
       try{
 
         authService.userRegister(user.getUsername()
@@ -45,24 +44,26 @@ public class UserController {
         var token = jwtService.generateToken(user.getUsername());
         ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
             .httpOnly(true)
-            .secure(true)
+            .secure(false)
             .path("/")
             .sameSite("Strict")
             .maxAge(3600)
             .build();
-      var userDto = new UserResponseDto(user.getId()
-                                      ,user.getUsername()
-                                      ,user.getCreatedAt()
-                                    ,user.getAvatar_url());
-       System.out.print("heyyyyy lalla");
-          
-      return(ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body(userDto));
-    // return(ResponseEntity.status(HttpStatus.CREATED).build());
+          var username = jwtService.getUsernameFromToken(token);
+
+      var createdUser = userRepository.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+      var userDto = new UserResponseDto(createdUser.getId()
+                                      ,createdUser.getUsername()
+                                      ,createdUser.getCreatedAt()
+                                    ,createdUser.getAvatar_url());
+        // System.out.println("COOKIE: " + cookie.toString());
+      return(ResponseEntity.status(HttpStatus.CREATED).header(HttpHeaders.SET_COOKIE, cookie.toString()).body(userDto));
       }
    catch(Exception e)
    {
-        System.out.print(e.getMessage());
-       System.out.print("heyyyyy lalla");
+        System.out.println(e.getMessage());
+     
 
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
    }
@@ -73,23 +74,24 @@ public class UserController {
 
     try
     {
-
       authenticationManager.authenticate
       (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPassword()));
-  
      var token = jwtService.generateToken(user.getUsername());
       ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
               .httpOnly(true)
-              .secure(true)
+              .secure(false)
               .path("/")
               .sameSite("Strict")
               .maxAge(3600)
               .build();
-      var userDto = new UserResponseDto(user.getId()
-                              ,user.getUsername()
-                              ,user.getCreatedAt()
-                            ,user.getAvatar_url());
-      // return(ResponseEntity.ok(new JwtResponseDto(token)));
+       var username = jwtService.getUsernameFromToken(token);
+
+      var createdUser = userRepository.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+      var userDto = new UserResponseDto(createdUser.getId()
+                                      ,createdUser.getUsername()
+                                      ,createdUser.getCreatedAt()
+                                    ,createdUser.getAvatar_url());
       return(ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body(userDto));
     }
     catch(Exception e)
@@ -98,32 +100,42 @@ public class UserController {
     }
 
   }
-  @PostMapping("/validate")
-  public boolean validate(@RequestHeader ("Authorization") String authHeader)
-  {
-       var token = authHeader.replace("Bearer ","");
+  // @PostMapping("/validate")
+  // public boolean validate(@RequestHeader ("Authorization") String authHeader)
+  // {
+  //      var token = authHeader.replace("Bearer ","");
 
-      return(jwtService.validateToken(token));
-  }
+  //     return(jwtService.validateToken(token));
+  // }
 
   @GetMapping("/me")
   public ResponseEntity<UserResponseDto> getUser( HttpServletRequest req)
   {
-    var username = jwtService.getUsernameFromToken(req);
-    if (username == null)
-      {
-        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token");
-      }
-      var user = userRepository.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-      var userDto = new UserResponseDto(user.getId(),user.getUsername(),user.getCreatedAt(),user.getAvatar_url());
-      
-      return ResponseEntity.ok(userDto);
+    try 
+    {
+
+      var username = jwtService.getUsernameFromToken(req);
+      if (username == null)
+        {
+          throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token");
+        }
+        var user = userRepository.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var userDto = new UserResponseDto(user.getId(),user.getUsername(),user.getCreatedAt(),user.getAvatar_url());
+  
+        return ResponseEntity.ok(userDto);
     }
-
-
-
-
     
+    catch(Exception e)
+    {
+        return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+      
+    }
+  }
+
+
+
+
+
     @GetMapping("/{id}")
     public ResponseEntity<UserResponseDto> getUser(@PathVariable Long id)
     {
@@ -135,15 +147,7 @@ public class UserController {
       var userDto = new UserResponseDto(user.getId(),user.getUsername(),user.getCreatedAt(),user.getAvatar_url());
       return ResponseEntity.ok(userDto);
     }
-    // @PutMapping("/update")
-    // public ResponseEntity<Void> updateUserInfo(@RequestHeader ("Authorization") String authHeader,@RequestBody User user)
-    // {
-    //   var token = authHeader.replace("Bearer ","");
-    //     if (!jwtService.validateToken(token)) {
-    //         return (ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
-      //         }
   
-    // }
 
     
 //throw exception for 401

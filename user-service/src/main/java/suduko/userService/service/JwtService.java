@@ -67,6 +67,16 @@ public String getUsernameFromToken(HttpServletRequest req)
             .getPayload();
             return claims.getSubject();
 }
+public String getUsernameFromToken(String token)
+{
+  
+   var claims = Jwts.parser()
+            .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
+            return claims.getSubject();
+}
 public Long getIdFromToken(String token)
 {
         var claims = Jwts.parser()

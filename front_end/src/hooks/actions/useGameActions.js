@@ -39,24 +39,27 @@ export default function useGameActions({
     pauseTimer();
   }, [journal.add, clearGame, setSelectedCell, pauseTimer]);
 
-  const submitProgressMove = useCallback((value) => {
+  const submitProgressMove = useCallback(async (value) => {
     const row = Math.floor(selectedCell / 9);
     const column = selectedCell % 9;
     const wasFilled = Boolean(grid[row]?.[column]?.value);
-    if (!sendMove(row, column, value)) return 0; 
+    if (!await sendMove(row, column, value)) return 0;
 
     progressHistoryRef.current.push({ row, column, wasFilled });
     return Number(Boolean(value)) - Number(wasFilled);
   }, [grid, selectedCell, sendMove, progressHistoryRef]);
 
-  const undoProgressMove = useCallback(() => {
+  const undoProgressMove = useCallback(async () => {
     const previousMove = progressHistoryRef.current.pop();
     if (!previousMove) {
-      undoMove();
+      await undoMove();
       return 0;
     }
 
-    undoMove();
+    if (!await undoMove()) {
+      progressHistoryRef.current.push(previousMove);
+      return 0;
+    }
     const isFilled = Boolean(
       grid[previousMove.row]?.[previousMove.column]?.value,
     );

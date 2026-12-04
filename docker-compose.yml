@@ -46,7 +46,12 @@ services:
     build: ./gameServer
     container_name: game-server
     environment:
-      PORT: 8082
+      GAME_DB_URL: jdbc:postgresql://postgres-db:5432/game_db
+      GAME_DB_USER: ${GAME_DB_USER}
+      GAME_DB_PASSWORD: ${GAME_DB_PASSWORD}
+    depends_on:
+      postgres-db:
+        condition: service_healthy
     networks:
       - transcendence-net
     

@@ -72,7 +72,7 @@ public class PublicApiController {
                 .body(response.getBody());
     }
 
-	@Operation(summary = "Check cell")
+	@Operation(summary = "moves")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "201", description = "Cell checked successfully"),
         @ApiResponse(responseCode = "400", description = "Invalid request"),
@@ -80,11 +80,11 @@ public class PublicApiController {
         @ApiResponse(responseCode = "429", description = "Rate limit exceeded"),
         @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-	@PostMapping("/{id}/checkcell")
-	public ResponseEntity<String> checkCell(@PathVariable String id, @RequestBody Map<String, Object> request) 
+	@PostMapping("/{id}/moves")
+	public ResponseEntity<String> moves(@PathVariable String id, @RequestBody Map<String, Object> request) 
     {
 		ResponseEntity<String> response = restTemplate.postForEntity(
-				GAME_SERVICE_URL + "/" + id + "/checkcell",
+				GAME_SERVICE_URL + "/" + id + "/moves",
 				request,
 				String.class);
 

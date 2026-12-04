@@ -4,11 +4,10 @@ import { tr } from "../../i18n.jsx";
 export default function useMatchActions({
   match,
   matchPhase,
-  user,
   grid,
-  resetGame,
+  level,
+  changeLevel,
   lang,
-  openAuth,
 }) {
   const confirm = useCallback(
     (key) => window.confirm(tr(lang, key)),
@@ -19,16 +18,17 @@ export default function useMatchActions({
 
   const restart = useCallback(() => {
     if (!confirm("restartAsk")) return;
-    if (matchPhase === "done") match.leave();
-    resetGame();
-  }, [confirm, matchPhase, match.leave, resetGame]);
+    if (matchPhase !== "idle") match.leave();
+    changeLevel(level, true);
+  }, [confirm, matchPhase, match.leave, changeLevel, level]);
 
   const findMatch = useCallback(() => {
-    if (!user) return openAuth();
-    const hasProgress = grid.some((row) => row.some((cell) => cell.value));
+    const hasProgress = grid.some((row) =>
+      row.some((cell) => ["correct", "error", "pending"].includes(cell.status)),
+    );
     if (hasProgress && !confirm("restartAsk")) return;
     startMatch();
-  }, [user, openAuth, grid, confirm, startMatch]);
+  }, [grid, confirm, startMatch]);
 
   return { restart, findMatch };
 }

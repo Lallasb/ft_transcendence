@@ -14,7 +14,7 @@ export async function apiRequest(path, { redirectOnUnauthorized = true, ...optio
     let message = `Request failed with status ${response.status}`;
     try {
       const body = await response.json();
-      message = body.message || message;
+      message = body.message ;
     } catch {
     }
     const error = new Error(message);
@@ -26,5 +26,6 @@ export async function apiRequest(path, { redirectOnUnauthorized = true, ...optio
   }
 
   if (response.status === 204) return null;
-  return response.json();
+  const body = await response.text();
+  return body ? JSON.parse(body) : null;
 }

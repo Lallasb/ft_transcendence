@@ -12,6 +12,8 @@ RUN npm run build
 
 FROM nginx:alpine
 
+ENV NGINX_ENVSUBST_FILTER="^API_KEY$"
+
 RUN apk add --no-cache openssl
 
 RUN mkdir -p /etc/nginx/ssl
@@ -21,7 +23,7 @@ RUN openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
     -out /etc/nginx/ssl/cert.pem \
     -subj "/C=MA/ST=Rabat/L=Rabat/O=1337/CN=moouhida.42.fr"
 
-COPY  ./nginx.conf /etc/nginx/conf.d/default.conf
+COPY  ./nginx.conf /etc/nginx/templates/default.conf.template
 
 COPY  --from=builder  /FrontEnd/dist /usr/share/nginx/html
 
