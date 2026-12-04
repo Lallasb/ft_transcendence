@@ -19,7 +19,7 @@ public class ApiKeyRateLimitFilter extends OncePerRequestFilter {
     @Value("${API_KEY}")
     private String secretApiKey;
 
-    private static final int MAX_REQUESTS = 10;
+    private static final int MAX_REQUESTS = 60;
     private static final long WINDOW_MS = 60_000L;
 
     private final ConcurrentHashMap<String, RateLimitEntry> requestCounts =
