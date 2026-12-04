@@ -32,14 +32,45 @@ public class Handler extends TextWebSocketHandler
 	private final Map<String,FriendRequest> friendRequests = new ConcurrentHashMap<>();
 	private final Set<Set<String>> friendships = ConcurrentHashMap.newKeySet();
 
+// ------------------------------------------afterConnectionEstablished-----------------------------------------------
+
 	@Override
 	public void afterConnectionEstablished(WebSocketSession session) throws Exception 
 	{
 		ctx.addSession(session);
-		ctx.sendToSession(session,new TextMessage("{\"type\":\"CONNECTED\"}"));
-		// System.out.println("sessions: " + ctx.sessionCount());
+		String userId = "guest_" + UUID.randomUUID();
+		String identityType = "GUEST";
+		String cookie = session.getHandshakeHeaders().getFirst("Cookie");
+		if (cookie != null && !cookie.isBlank()) 
+		{
+			try {
+				var res = authClient.fetchWsIdentity("http://user-service:8080", cookie);
+				if (res.statusCode() == 200) 
+				{
+					JsonNode jsonREsponse = mapper.readTree(res.body());
+					String id = jsonREsponse.path("id").asText("");
+					String type = jsonREsponse.path("type").asText("");
+					if (!id.isBlank() && (type.equals("USER") || type.equals("GUEST"))) 
+					{
+						userId = id;
+						identityType = type;
+					}
+
+				}
+			} catch (Exception ignored) {
+				// TODO: handle exception
+			}	
+		}
+		ctx.setSesionUser(session.getId(), userId);
+		ctx.setIdentityType(session.getId(), identityType);
+		ctx.sendToSession(session, new TextMessage(mapper.writeValueAsString(Map.of(
+																				"type", "CONNECTED", 
+																				"userId", userId, 
+																				"identityType", identityType))));
+		ctx.broadcastOnlineCount();
 	}
 
+// ------------------------------------------afterConnectionClosed-----------------------------------------------
 	@Override
 	public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception
 	{
@@ -48,9 +79,13 @@ public class Handler extends TextWebSocketHandler
 		if (playerId != null && !ctx.isUserStillConnected(playerId))
 			matchMaking.leaveQueue(playerId);
 		ctx.broadcastOnlineCount();
-		// System.out.println(ctx.sessionCount());
-		// System.out.println(ctx.onlineUserCount());
 	}
+// ---------------------------------------------isRegistredUser--------------------------------------
+	private boolean isRegistredUser(WebSocketSession session)
+	{
+		return "USER".equals(ctx.getIdentityType(session.getId()));
+	}
+
 // ----------------------------------------------handleTextMessage------------------------------------------------------
 	@Override
 	protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception 
@@ -66,83 +101,74 @@ public class Handler extends TextWebSocketHandler
 		}
 		
 		String type = data.path("type").asText();
+		
 		String playerId = ctx.getUserIdBySessionId(session.getId());
 
 		switch (type) 
 		{
 			//-----------------------------------AUTH------------------------------------------------------
-			case "AUTH":
-				String token = data.path("token").asText();
+			// case "AUTH":
+			// 	String token = data.path("token").asText();
 
-				if (token.isBlank())
-				{
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
-					return;
-				}
+			// 	if (token.isBlank())
+			// 	{
+			// 		ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+			// 		return;
+			// 	}
 
-				// String userServiceUrl = "http://localhost:8081";
-				String userServiceUrl = "http://host.docker.internal:8081";
-				var userResponse = authClient.fetchCurrentUser(userServiceUrl, token);
+			// 	// String userServiceUrl = "http://localhost:8081";
+			// 	String userServiceUrl = "http://host.docker.internal:8081";
+			// 	var userResponse = authClient.fetchIdentity(userServiceUrl, token);
 
-				if (userResponse.statusCode() != 200) 
-				{
-					System.out.println("auth http tatus: " + userResponse.statusCode());
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
-					return ;
-				}
+				// if (userResponse.statusCode() != 200) 
+				// {
+				// 	System.out.println("auth http tatus: " + userResponse.statusCode());
+				// 	ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+				// 	return ;
+				// }
 
-				JsonNode user = mapper.readTree(userResponse.body());
-				String userId = user.path("id").asText();
-
-				if (userId.isBlank())
-				{
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
-					return ;	
-				}
-				ctx.setSesionUser(session.getId(), userId);
-				ctx.sendToSession(session,new TextMessage("{\"type\":\"AUTH_OK\"}"));
-				ctx.broadcastOnlineCount();
-				break;
+				// JsonNode identity = mapper.readTree(userResponse.body());
+				// String userId = identity.path("id").asText("");
+				// String identityType = identity.path("type").asText("");
+				// if (userId.isBlank() || (!identityType.equals("USER") && !identityType.equals("GUEST")))
+				// {
+				// 	ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+				// 	return ;	
+				// }
+				// ctx.setSesionUser(session.getId(), userId);
+				// ctx.setIdentityType(session.getId(), identityType);
+				// ctx.sendToSession(session,new TextMessage("{\"type\":\"AUTH_OK\"}"));
+				// ctx.broadcastOnlineCount();
+				// break;
 
 			//-----------------------------------------------ONLINE_COUNT_REQUEST----------------------------------------------
 			case "ONLINE_COUNT_REQUEST":
 				long count = ctx.onlineUserCount();
 				ctx.sendToSession(session,new TextMessage("{\"type\":\"ONLINE_COUNT\",\"count\":" + count +"}"));
 				break;
-			// case "CREATE_MATCH":
-			// 	var gameResponse = gameClient.createGame("http://localhost:8082");
-			// 	if (gameResponse.statusCode() != 200)
-			// 	{
-			// 		System.out.println("auth http tatus: " + gameResponse.statusCode());
-			// 		ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
-			// 		return;
-			// 	}
-			// 	JsonNode game = mapper.readTree(gameResponse.body());
-			// 	System.out.println("game id: " + game.path("gameId").asText());
-			// 	break;
 
 			//-----------------------------------------------QUEUE_JOIN----------------------------------------------
 			case "QUEUE_JOIN":
-				if (playerId == null)
+				String level = data.path("level").asText("");
+				String mode = data.path("mode").asText("");
+			
+				if (!isRegistredUser(session) || playerId == null || !Set.of("Easy", "Medium", "Hard").contains(level) || !Set.of("solo", "duo", "trio").contains(mode))
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
-				// var joined = matchMaking.joinQueue(playerId);
-				if (matchMaking.joinQueue(playerId))
+				if (matchMaking.joinQueue(playerId, level, mode))
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"QUEUE_JOINED\"}"));
-					var players = matchMaking.takePlayersForMatch();
+					var players = matchMaking.takePlayersForMatch(level, mode);
 					if (!players.isEmpty())
 					{
-						System.out.println("playres ready for match: " + players);
-						var gameMatchResponse = gameClient.createMatch("http://game-server:8080", players);
+						var gameMatchResponse = gameClient.createMatch("http://game-server:8080", players, level);
 						if (gameMatchResponse.statusCode() == 200) 
 						{
 							JsonNode gameMatch = mapper.readTree(gameMatchResponse.body());
 							String gameId = gameMatch.path("gameId").asText();
 							playerByGameId.put(gameId, Set.copyOf(players));
-							// System.out.println("match game id: " + gameMatch.path("gameId").asText());
 							String matchReadyMessage = mapper.writeValueAsString(Map.of(
 													"type", "MATCH_READY",
 													"gameId", gameMatch.path("gameId").asText(),
@@ -160,7 +186,7 @@ public class Handler extends TextWebSocketHandler
 
 			//-----------------------------------------------QUEUE_LEAVE----------------------------------------------
 			case "QUEUE_LEAVE": 
-				if (playerId == null)
+				if (playerId == null || !isRegistredUser(session))
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
@@ -173,22 +199,14 @@ public class Handler extends TextWebSocketHandler
 
 			//-----------------------------------------------MOVE----------------------------------------------
 			case "game.move":
-				String moveGameId = data.path("gameId").asString();
+				String moveGameId = data.path("gameId").asText("");
 				Set<String> matchPlayres = playerByGameId.get(moveGameId);
-					// 
-				System.out.println("MOVE received: " + data);
+				// System.out.println("MOVE received: " + data);
 				if (playerId == null || matchPlayres == null || !matchPlayres.contains(playerId))
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
-				// String moveJson = mapper.writeValueAsString(Map.of(
-				// 				"playerId", playerId,
-				// 				"row", data.path("row"),
-				// 				"column", data.path("col"),
-				// 				"val", data.path("value")
-				// 					));
-
 				JsonNode row = data.path("row");
 				JsonNode column = data.path("col");
 				JsonNode val = data.path("value");
@@ -199,22 +217,20 @@ public class Handler extends TextWebSocketHandler
 				}
 				String moveJson = mapper.writeValueAsString(new MoveRequest(playerId, row.asInt(), column.asInt(), val.asInt()));
 				var moveResponse = gameClient.submitGame("http://game-server:8080", moveGameId, moveJson);
-				// 
-				System.out.println("MOVE HTTP " + moveResponse.statusCode() + " | body: " + moveResponse.body());
 				if (moveResponse.statusCode() != 200) 
 				{
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"salma ERROR\"}"));
+					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
 				JsonNode result = mapper.readTree(moveResponse.body());
 				String moveResultMassege = mapper.writeValueAsString(Map.of(
 											"type", "game.result",
 											"gameId", moveGameId,
-											"row", data.path("row"),
-											"col", data.path("col"),
-											"value", data.path("value"),
-											"correct", result.path("valid"),
-											"mistakes", result.path("mistakes")
+											"row", row.asInt(),
+											"col", column.asInt(),
+											"value", val.asInt(),
+											"correct", result.path("valid").asBoolean(false),
+											"mistakes", result.path("mistakes").asInt(0)
 											// "grid", result.path("grid")
 										));	
 				ctx.sendToSession(session,new TextMessage(moveResultMassege));
@@ -228,18 +244,17 @@ public class Handler extends TextWebSocketHandler
 												"gameId", moveGameId, 
 												"winnerId", winnerId));
 						ctx.sendToPlayers(matchPlayres, new TextMessage(matchFinishMessage));
-					}
-					
+					}	
 				}
 				break;
 
-			//-----------------------------------------------ERROR----------------------------------------------
+			//-----------------------------------------------match.chat----------------------------------------------
 			case "match.chat":
 				String gameId = data.path("gameId").asText("");
 				String chatText = data.path("text").asText("").strip();
 				Set<String> chatlayers = playerByGameId.get(gameId);
 
-				if (playerId == null || chatlayers == null || !chatlayers.contains(playerId) || chatText.isEmpty() || chatText.length() > 500) 
+				if (!isRegistredUser(session) || playerId == null || chatlayers == null || !chatlayers.contains(playerId) || chatText.isEmpty() || chatText.length() > 500) 
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break ;
@@ -256,7 +271,7 @@ public class Handler extends TextWebSocketHandler
 			// -----------------------------------------FRIEND_REQUEST_SEND--------------------------------------
 			case "FRIEND_REQUEST_SEND":
 				String requestToId = data.path("toId").asText("").strip();
-				if (playerId == null || requestToId.isEmpty() || playerId.equals(requestToId) || !ctx.isUserStillConnected(requestToId)) 
+				if (!isRegistredUser(session) || playerId == null || requestToId.isEmpty() || playerId.equals(requestToId) || !ctx.isUserStillConnected(requestToId)) 
 				{
 					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
@@ -275,7 +290,7 @@ public class Handler extends TextWebSocketHandler
 				String acceptedRequestId = data.path("requestId").asText("").strip();
 				FriendRequest friendRequest = friendRequests.get(acceptedRequestId);
 
-				if (friendRequest== null || !friendRequest.toId().equals(playerId) || !friendRequests.remove(acceptedRequestId, friendRequest)) 
+				if (!isRegistredUser(session) || friendRequest== null || !friendRequest.toId().equals(playerId) || !friendRequests.remove(acceptedRequestId, friendRequest)) 
 				{
 					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
@@ -295,7 +310,7 @@ public class Handler extends TextWebSocketHandler
 				String toId = data.path("toId").asText("").strip();
 				String text = data.path("text").asText("").strip();
 
-				if (playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendships.contains(Set.of(playerId, toId))) 
+				if (!isRegistredUser(session) || playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendships.contains(Set.of(playerId, toId))) 
 				{
 					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
 					break;

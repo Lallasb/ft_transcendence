@@ -9,29 +9,41 @@ import org.springframework.stereotype.Component;
 @Component 
 public class MatchMaking 
 {
-	private final Queue<String> waitingPlayers = new ArrayDeque<>();
+	private record QueuedPlayer(String playerId, String level, String mode){};
+	private final Queue<QueuedPlayer> waitingPlayers = new ArrayDeque<>();
 
-	public synchronized boolean joinQueue(String userId)
+	public synchronized boolean joinQueue(String playerId, String level, String mode)
 	{
-		if (waitingPlayers.contains(userId))
+		if (waitingPlayers.stream().anyMatch(player->player.playerId().equals(playerId)))
 			return false;
-		waitingPlayers.offer(userId);
+		waitingPlayers.offer(new QueuedPlayer(playerId, level, mode));
 		return true;
 	}
 
-	public synchronized boolean leaveQueue(String userId)
+	public synchronized boolean leaveQueue(String playerId)
 	{
-		return waitingPlayers.remove(userId);
+		return waitingPlayers.removeIf(player->player.playerId().equals(playerId));
 	}
 
-	public synchronized List<String> takePlayersForMatch()
+	public synchronized List<String> takePlayersForMatch(String level, String mode)
 	{
-		if (waitingPlayers.size() < 3)
+		int requiredPlayers = switch (mode)
+							{
+								case "solo"->1;
+								case "duo"->2;
+								case "trio"->3;
+								default ->0;
+							};
+		if (requiredPlayers == 0)
 			return List.of();
-		return List.of(	waitingPlayers.poll(),
-						waitingPlayers.poll(),
-						waitingPlayers.poll()
-						);
+		List<QueuedPlayer> sameLevelPlayers = waitingPlayers.stream()
+												.filter(player->player.level().equals(level) && player.mode().equals(mode))
+												.limit(requiredPlayers)
+												.toList();
+		if (sameLevelPlayers.size() < requiredPlayers)
+			return List.of();
+		waitingPlayers.removeAll(sameLevelPlayers);
+		return sameLevelPlayers.stream().map(player->player.playerId()).toList();
 	}
 	
 }

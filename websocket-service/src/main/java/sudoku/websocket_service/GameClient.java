@@ -18,11 +18,11 @@ public class GameClient
 	private final HttpClient httpClient = HttpClient.newHttpClient();
 	private final JsonMapper mapper = JsonMapper.builder().build();
 
-	public HttpResponse<String> createMatch(String gameServiceUrl, List<String> playersId) throws IOException, InterruptedException
+	public HttpResponse<String> createMatch(String gameServiceUrl, List<String> playersId, String level) throws IOException, InterruptedException
 	{
 		// String requestBody = mapper.writeValueAsString(Map.of("playersId", playersId));
 		String requestBody = mapper.writeValueAsString(Map.of(
-								"level", "easy",
+								"level", level,
 								"numPlayers", playersId.size(),
 								"playerIds", playersId
 							));
