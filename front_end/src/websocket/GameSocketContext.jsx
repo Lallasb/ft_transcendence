@@ -1,14 +1,12 @@
-
-/// awdi i am trying to do better, we cocked -_-
-
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { authApi } from "../api/authApi.js";
 
 const SIZE = 9;
 const SocketContext = createContext(null);
 
 const emptyGrid = () =>
   Array.from({ length: SIZE }, () =>
-    Array.from({ length: SIZE }, () => ({ value: "", status: "empty" ,result: "" })),
+    Array.from({ length: SIZE }, () => ({ value: "", status: "empty" })),
   );
 
 export function GameSocketProvider({ children }) {
@@ -24,9 +22,8 @@ export function GameSocketProvider({ children }) {
   const [canUndo, setCanUndo] = useState(false);
   const [grid, setGrid] = useState(emptyGrid);
   const [mistakes, setMistakes] = useState(0);
+  const [lastOpponentMove, setLastOpponentMove] = useState(null);
 
-  //thing for message type we have to make sure  that socket split  bet event of th  game  and  the  message  event
-  // that obj is magic 
   const subscribersRef = useRef(new Map());
 
   const updateCell = (row, col, cell) =>
@@ -45,12 +42,9 @@ export function GameSocketProvider({ children }) {
 
     const id = gameIdRef.current;
     if (id) send("game.completed", { gameId: id });
-    gameIdRef.current = null;
     historyRef.current = [];
     setCanUndo(false);
-    setSessionActive(false);
     setGameCompleted(true);
-    setGrid(emptyGrid());
   }, [grid, sessionActive]);
 
   const subscribe = useCallback((type, callback) => {
@@ -77,11 +71,34 @@ export function GameSocketProvider({ children }) {
 
       ws.onopen = () => {
         setConnected(true);
-        ws.send(JSON.stringify({ type: "user.connected" }));
+        const authenticate = async () => {
+          let session;
+          try {
+            session = await authApi.getSession();
+          } catch (error) {
+            if (error.status !== 401 && error.status !== 403) {
+              console.error("Could not load the WebSocket session", error);
+              return;
+            }
+            try {
+              session = await authApi.getGuestSession();
+            } catch (guestError) {
+              console.error("Could not create a guest session", guestError);
+              return;
+            }
+          }
+
+          const token = session?.accessToken ?? session?.token;
+          if (!token) {
+            console.error("The REST session response did not include a WebSocket token");
+            return;
+          }
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: "AUTH", token }));
+          }
+        };
+        authenticate();
       };
-
-
-
       ws.onmessage = (event) => {
         let msg;
         try {
@@ -90,19 +107,25 @@ export function GameSocketProvider({ children }) {
           return;
         }
         if (msg.type === "game.result" && msg.gameId === gameIdRef.current) {
-          const row = msg.row
-          const col = msg.col
-          updateCell(row, col, {
-            value: msg.value,
+          const row = Number(msg.row);
+          const col = Number(msg.col);
+            updateCell(row, col, {
+              value: msg.value,
+            status: msg.correct ? "correct" : "error",
             result: msg.correct ? "correct" : "error",
-            status: msg.correct ? "permanent" : "removable",
-          });
-          setMistakes(msg.mistakes);
+            });
+          setMistakes(Number(msg.mistakes));
+          if (msg.playerId || msg.opponentMove) {
+            setLastOpponentMove({
+              playerId: msg.playerId ?? null,
+              row,
+              col,
+              value: msg.value,
+              correct: Boolean(msg.correct),
+            });
+          }
         }
-        else
-        {
-          subscribersRef.current.get(msg.type)?.forEach((callback) => callback(msg));
-        }
+        subscribersRef.current.get(msg.type)?.forEach((callback) => callback(msg));
       };
 
       ws.onclose = () => {
@@ -200,7 +223,7 @@ export function GameSocketProvider({ children }) {
 
 
   const value = {
-    send, subscribe ,connected, sessionActive, gameCompleted, canUndo, grid, mistakes,
+    send, subscribe, connected, sessionActive, gameCompleted, canUndo, grid, mistakes, lastOpponentMove,
     startGame, endSession, sendMove, undoMove, resetGame, clearGame,
   };
 

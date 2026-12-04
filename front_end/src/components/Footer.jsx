@@ -1,34 +1,34 @@
     
 import React, { useState } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 
 const devs = [
   {
     id:1,
     name: 'Moouhida',
     role: 'Frontend dev',
-    avatar: './src/public/imgs/moouhida.jpg',
+    avatar: './src/public/imgs/moouhida.png',
     color: 'yellow',
   },
   {
     id: 2,
     name: 'H-el-ahr',
     role: 'Backend dev',
-    avatar: './src/public/imgs/h-el-ahr.jpg',
+    avatar: './src/public/imgs/h-el-ahr.png',
     color: 'sky',
   },
   {
     id: 3,
     name: 'Lasoubai',
     role: 'Backend dev',
-    avatar: './src/public/imgs/lasoubai.jpg',
+    avatar: './src/public/imgs/lasoubai.png',
     color: 'green',
   },
   {
     id: 4,
     name: 'Sel-ghai',
     role: 'Backend dev',
-    avatar: './src/public/imgs/sel-ghai.jpg',
+    avatar: './src/public/imgs/sel-ghai.png',
     color: 'yellow',
   },
 ]
@@ -42,7 +42,7 @@ export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
   };
 
   return (
-    <footer className="w-full h-10 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border-t border-zinc-800/80 flex items-center justify-between pr-6 overflow-hidden select-none">
+    <footer className="relative w-full h-10 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border-t border-zinc-800/80 flex items-center justify-between pr-6 overflow-hidden select-none">
       <div className="h-full flex items-stretch">
         {devs.map((dev, index) => {
           const isFirst = index === 0;
@@ -95,7 +95,6 @@ export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
       </div>
 
       <div className="mx-auto flex max-w-6xl flex-wrap items-around justify-end  mr-12 gap-2 px-6 py-5">
-        {/* <span className="ml-10 flex justify-begin"> ©2026-2026{l}</span> */}
         <button
           type="button"
           onClick={() => (onOpenLegal("privacy"))}
@@ -116,7 +115,6 @@ export default function Footer({ onOpenLegal, themeMode, onThemeChange }) {
           className="ml-4 inline-flex items-center gap-0.5 rounded-full border border-zinc-700 bg-zinc-950 p-1"
         >
           {[
-            ["system", "System theme", Monitor],
             ["light", "Light mode", Sun],
             ["dark", "Dark mode", Moon],
           ].map(([mode, label, Icon]) => (

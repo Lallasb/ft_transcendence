@@ -2,23 +2,31 @@ package sudoku.gameServer;
 
 public class SudokuLevelDetector {
 	Solution	s = new Solution();
-	int			ScoreSolve(int[][] board, int[] candidates, int[] mask) {
+	int[]			ScoreSolve(int[][] board, int[] candidates, int[] mask, int level) {
 		int n = 1;
-		int score = 0;
+		int level1 = 0;
+		int level2 = 0;
+		int level3 = 0;
 		while(n == 1) {
-			if (s.NakedSingles(board, candidates, mask) == 1) {
-				score += 1;
-			} else if (s.HiddenSingles(board, candidates, mask) == 1) {
-				score += 3;
-			} else if (s.LockedPairs(board, candidates, mask) == 1) {
-				score += 8;
+			n = s.NakedSingles(board, candidates, mask);
+			if (n == -1) {
+				return new int[]{0, 0, 0};
+			}
+			else if (n == 1)
+				level1 += 1;
+			else if (level > 0 && s.HiddenSingles(board, candidates, mask) == 1) {
+				n = 1;
+				level2 += 1;
+			} else if (level > 1 && s.LockedCandidates(board, candidates, mask) == 1) {
+				n = 1;
+				level3 += 1;
 			} else {
 				n = 0;
 			}
 		}
-		return score;
+		return new int[]{level1, level2, level3};
 	}
-    public int	SudokuLevelDetect(int[][] board) {
+    public int[]	SudokuLevelDetect(int[][] board, int level) {
         int[][]		copyBoard = new int[9][9];
 		int[] mask = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 		int[] candidates = new int[81];
@@ -34,9 +42,9 @@ public class SudokuLevelDetector {
 				}
 			}
 		}
-		int score = ScoreSolve(copyBoard, candidates, mask);
+		int[] score = ScoreSolve(copyBoard, candidates, mask, level);
 		if (!s.FilledGrid(mask))
-			return (0);
+			return new int[]{0, 0, 0};
         return (score);
     }
 }

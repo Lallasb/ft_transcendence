@@ -18,23 +18,23 @@ public class RegisterService {
     private  final UserRepository userRepository;
     private  final PasswordEncoder passwordEncoder;
 
-    public String userRegister(String username,String email,String passwordHash)
+    public String userRegister(String username,String email,String password)
     {
         User user = new User();
 
         user.setUsername(username);
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(passwordHash));
+        user.setEmail(email);//check email
+        user.setPassword(passwordEncoder.encode(password));
         user.setAvatar_url("/assets/default-avatar.png"); 
         userRepository.save(user);
         return("user registered successfully");
     }
 
-    // public String userLogin(String username,String passwordHash)
+    // public String userLogin(String username,String password)
     // {
     //    User user = userRepository.findByUsername(username)
     //         .orElseThrow(() -> new UsernameNotFoundException("User name or password not correct"));
-    //     if(!passwordEncoder.matches(passwordHash, user.getPasswordHash()))
+    //     if(!passwordEncoder.matches(password, user.getPasswordord()))
     //             throw new BadCredentialsException("Invalid password");
     //     return "User logged in successfully";
     // }

@@ -36,10 +36,11 @@ public class UserApiController {
     @Operation(summary = "Get the user of a JWT token")
     @GetMapping("/me")
     public ResponseEntity<String> getUserByToken(
-            @RequestHeader("Authorization") String auth) {
+            @RequestHeader("COOKIE") String auth) {
 
         HttpHeaders headers = new HttpHeaders();
-        headers.set("Authorization", auth);              
+        headers.set("COOKIE", auth);
+       System.out.println("heyyyyy lalla from me public api");
 
         return restTemplate.exchange(
                 USER_SERVICE_URL + "/me",
@@ -59,7 +60,9 @@ public class UserApiController {
     public ResponseEntity<String> signup(@RequestBody Map<String, Object> body) {
         ResponseEntity<String> r =
                 restTemplate.postForEntity(USER_SERVICE_URL + "/signup", body, String.class);
-        return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
+       System.out.print("heyyyyy lalla from sign up public api");
+        
+                return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
     }
 
     @Operation(summary = "Login")

@@ -7,7 +7,7 @@ import java.util.UUID;
 class Game {
 	
 	int[][]					OriginalGrid;
-	String[]				levels = {"easy", "medium", "hard"};
+	String[]				levels = {"Easy", "Medium", "Hard"};
 	int[][]					Solution;
 	String					gameId;
 	int						NumPlayers;
@@ -15,7 +15,7 @@ class Game {
 	String[]				playerIds;
 	int						LevelToInt(String lev) {
 		for (int i = 0; i < 3; i++) {
-			if (lev == levels[i])
+			if (lev.equals(levels[i]))
 				return (i + 1);
 		}
 		return (0);

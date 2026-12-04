@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { signUp, signIn } from "../api/authApi.js";
+import { authApi } from "../api/authApi.js";
 
 const INITIAL_FORM = {
   username: "",
@@ -8,56 +8,58 @@ const INITIAL_FORM = {
   answer: "",
 };
 
-export default function useAuthen() {
+export default function useAuthen({ onAuthenticated } = {}) {
   const [mode, setMode] = useState("in");
   const [form, setForm] = useState(INITIAL_FORM);
-
-  //ey we are using the key  of the files value  as the key name instead  of  just  putign  a random name so nice to handle it like  so evry  fiel  has  its name 
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSignUp = mode === "up";
 
   const setField = useCallback(
-
     (field) => (event) => {
       setForm((current) => ({
         ...current,
         [field]: event.target.value,
       }));
+      setError("");
     },
     [],
   );
 
-// authentificaton integration
+  const changeMode = useCallback((nextMode) => {
+    setMode(nextMode);
+    setError("");
+  }, []);
 
-  const handleSubmit = useCallback(async(event) => {
+  const handleSubmit = useCallback(async (event) => {
     event.preventDefault();
-    try{
-        if (mode === 'in')
-        {
-          const data = await signIn(form.username,form.password);
-          console.log("signIn response",data);
+    if (isSubmitting) return;
 
-        }
-        else{
-          const data = await signUp(
-            form.username,
-            form.email,
-            form.password,
-            form.answer
-          )
-          console.log("signUp response",data);
-        }
+    setError("");
+    setIsSubmitting(true);
+    let user;
+    try {
+      user = isSignUp
+        ? await authApi.signUp(form.username, form.email, form.password, form.answer)
+        : await authApi.signIn(form.username, form.password);
+    } catch (error) {
+      setError(error.message || "Authentication failed.");
+      return;
+    } finally {
+      setIsSubmitting(false);
     }
-    catch(error)
-    {
-      console.error("Authentification Erorr", error)
-    }
-  }, [mode,form]);
+
+    onAuthenticated?.(user);
+  }, [form, isSignUp, isSubmitting, onAuthenticated]);
 
   return {
     mode,
-    setMode,
+    setMode: changeMode,
     form,
     setField,
     handleSubmit,
-    isSignUp: mode === "up",
+    isSignUp,
+    error,
+    isSubmitting,
   };
 }

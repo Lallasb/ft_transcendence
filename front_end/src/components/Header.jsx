@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Moon, Sun, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 import Avatar from "./Avatar.jsx";
 import Pop from "./Pop.jsx";
 import Messages from "./Messages.jsx";
@@ -12,6 +12,30 @@ const chip = (on) => `cursor-pointer rounded border px-2.5 py-1.5 ${on ? "border
 function SettingsMenu({ p }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [savingName, setSavingName] = useState(false);
+  const [error, setError] = useState("");
+
+  const saveName = async () => {
+    setError("");
+    setSavingName(true);
+    try {
+      await p.saveName(p.name);
+    } catch (saveError) {
+      setError(saveError.message || "Could not save your profile.");
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const signOut = async () => {
+    setError("");
+    try {
+      await p.signOut();
+    } catch (signOutError) {
+      setError(signOutError.message || "Could not sign out.");
+    }
+  };
+
   return (
     <Pop
       open={open} setOpen={setOpen} label={t("settingsBtn")}
@@ -22,18 +46,27 @@ function SettingsMenu({ p }) {
         {t("name")}
         <input value={p.name} onChange={(e) => p.setName(e.target.value)} className="mt-1 w-full rounded border border-line bg-paper px-2 py-1.5 text-ink outline-none focus:border-accent" />
       </label>
+      <button
+        type="button"
+        onClick={saveName}
+        disabled={savingName}
+        className="mb-3 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start disabled:cursor-wait disabled:opacity-50"
+      >
+        {savingName ? "Saving…" : "Save name"}
+      </button>
+      {error && (
+        <p role="alert" className="mb-2 text-[10px] text-rose-400">
+          {error}
+        </p>
+      )}
       <p className="mb-1 text-muted">{t("language")}</p>
       <div className="mb-3 flex gap-1.5">
         {LANGS.map(([k, label]) => (
           <button key={k} onClick={() => p.setLang(k)} className={chip(p.lang === k)}>{label}</button>
         ))}
       </div>
-      <button onClick={() => p.setDark(!p.dark)} className="flex w-full cursor-pointer items-center justify-between rounded border border-line px-2.5 py-2">
-        {t("dark")}
-        {p.dark ? <Moon size={14} className="text-accent" /> : <Sun size={14} className="text-muted" />}
-      </button>
       {p.user ? (
-        <button onClick={p.signOut} className="mt-2 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start">{t("signout")} · {p.user.username}</button>
+        <button onClick={signOut} className="mt-2 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start">{t("signout")} · {p.user.username}</button>
       ) : (
         <button onClick={p.openAuth} className="mt-2 w-full cursor-pointer rounded bg-accent px-2.5 py-2 text-white">{t("signin")}</button>
       )}
@@ -50,7 +83,7 @@ function ProfileButton({ name, onClick }) {
   );
 }
 
-export default function Header({ prefs, onInvite, view, setView, onProfile }) {
+export default function Header({ prefs, onInvite, setLevel, notice, dismissNotice, view, setView, onProfile }) {
   const t = useT();
   
   const style = !prefs.name ? "w-full h-max-[50px] flex justify-center bg-accent group-hover:text-blue-500 ":"border-b border-line rounded-[25px] bg-sky-100 mt-2"
@@ -75,7 +108,13 @@ export default function Header({ prefs, onInvite, view, setView, onProfile }) {
             <div className="order-3 flex w-full shrink-0 items-center justify-end gap-5 text-muted sm:order-none sm:ms-auto sm:w-auto">
         
               <FriendRequestIcon user={prefs.user} />
-              <Messages onInvite={onInvite} user={prefs.user} onNeedAuth={prefs.openAuth} />
+              <Messages
+                onInvite={onInvite}
+                setLevel={setLevel}
+                user={prefs.user}
+                notice={notice}
+                dismissNotice={dismissNotice}
+              />
               <SettingsMenu p={prefs} />
             </div>
           </div> )}

@@ -59,7 +59,7 @@ public class SecurityConfig {
         
         .requestMatchers(HttpMethod.GET, "/internal/auth/users/**").permitAll()
 
-        .anyRequest().authenticated().and().oauth2()
+        .anyRequest().authenticated()
         // .anyRequest().permitAll()
         )
         .addFilterBefore(jwtFilter,UsernamePasswordAuthenticationFilter.class);

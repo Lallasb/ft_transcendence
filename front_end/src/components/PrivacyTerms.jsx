@@ -32,7 +32,7 @@ const sections = {
       {
         title: "Your choices and this build",
         body:
-          "You can choose what profile information to provide and may stop using social features at any time. In this current build, sign-in forms are placeholders and do not submit credentials. The information actually collected may change as the service develops; this page should be updated to match the deployed service before public launch.",
+          "You can choose what profile information to provide and may stop using social features at any time. Sign-in, sign-up, and profile changes are sent to the configured service. Confirm the information collected, retention period, and available account controls against the deployed service before launch.",
       },
     ],
   },

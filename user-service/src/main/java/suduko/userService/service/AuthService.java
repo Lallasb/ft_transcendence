@@ -22,6 +22,6 @@ public class AuthService  implements UserDetailsService{
     public UserDetails loadUserByUsername( String username) throws UsernameNotFoundException
     {
         var user = userRepository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException(username));
-        return (new User(user.getUsername(),user.getPasswordHash(),Collections.emptyList()));
+        return (new User(user.getUsername(),user.getPassword(),Collections.emptyList()));
     }
 }
