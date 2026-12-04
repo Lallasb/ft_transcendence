@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { MessageCircle, Send, ChevronLeft, Swords } from "lucide-react";
 import Pop from "./Pop.jsx";
-import { useT } from "../i18n.jsx";
+import { I18n, tr, useT } from "../i18n.jsx";
 import { socialApi } from "../api/socialApi.js";
 import { useChatSocket } from "../websocket/ChatSocketContext.jsx";
 
 export default function Messages({ onInvite, setLevel, user, notice, dismissNotice }) {
   const t = useT();
+  const { lang } = useContext(I18n);
   const {
     messages,
     unread,
@@ -35,7 +36,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
       .then((response) => {
         const items = Array.isArray(response) ? response : response?.friends;
         if (!Array.isArray(items)) {
-          throw new Error("The friends response was not a list or array");
+          throw new Error(tr(lang, "unexpectedFriendsResponse"));
         }
         if (!cancelled) {
           setFriends(items.map((item) => ({
@@ -46,7 +47,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
         }
       })
       .catch((error) => {
-        if (!cancelled) setFriendsError(error.message);
+        if (!cancelled) setFriendsError(error.message || t("friendsLoadFailed"));
       })
       .finally(() => {
         if (!cancelled) setFriendsLoading(false);
@@ -55,7 +56,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
     return () => {
       cancelled = true;
     };
-  }, [open, user]);
+  }, [open, user, lang, t]);
 
   const openChat = (id) => {
     setActive(id);
@@ -71,7 +72,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
     setSendError("");
     if (!sendMessage(friend.id, text)) {
       setSendError(
-        connected ? "Could not send the message." : "Chat is not connected.",
+        connected ? t("couldNotSendMessage") : t("chatNotConnected"),
       );
       return;
     }
@@ -96,9 +97,9 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
           {friendsError ? (
             <p role="alert" className="py-2 text-rose-400"> {friendsError} </p>
           ) : friendsLoading ? (
-            <p className="py-2 text-muted">Loading friends…</p>
+            <p className="py-2 text-muted">{t("loadingFriends")}</p>
           ) : friends.length === 0 ? (
-            <p className="py-2 text-muted">No friends yet.</p>
+            <p className="py-2 text-muted">{t("noFriends")}</p>
           ) : friends.map((item) => (
             <button
               key={item.id}
@@ -113,7 +114,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
                 <span className="block text-[9px] text-muted">{item.on ? t("online") : t("offline")}</span>
               </span>
               {unread[item.id] > 0 && (
-                <span className="rounded-full bg-accent px-1.5 text-[8px] text-white">
+                <span className="rounded-full bg-ink px-1.5 text-[8px] text-paper">
                   {unread[item.id]}
                 </span>
               )}
@@ -158,7 +159,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
               <p
                 key={`${message.at ?? index}-${index}`}
                 className={`max-w-[80%] rounded-lg px-2.5 py-1.5 ${
-                  message.fromId === "me" ? "ms-auto bg-accent text-white" : "bg-tint"
+                  message.fromId === "me" ? "ms-auto bg-ink text-paper" : "bg-tint"
                 }`}
               >
                 {message.text}
@@ -181,7 +182,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
             <button
               aria-label={t("send")}
               onClick={() => send(friend)}
-              className="grid w-8 cursor-pointer place-items-center rounded bg-accent text-white"
+              className="grid w-8 cursor-pointer place-items-center rounded bg-ink text-paper"
             >
               <Send size={12} />
             </button>

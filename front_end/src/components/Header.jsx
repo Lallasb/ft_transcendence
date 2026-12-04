@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Settings } from "lucide-react";
+import { LogIn, Settings } from "lucide-react";
 import Avatar from "./Avatar.jsx";
 import Pop from "./Pop.jsx";
 import Messages from "./Messages.jsx";
@@ -21,7 +21,7 @@ function SettingsMenu({ p }) {
     try {
       await p.saveName(p.name);
     } catch (saveError) {
-      setError(saveError.message || "Could not save your profile.");
+      setError(saveError.message || t("saveProfileFailed"));
     } finally {
       setSavingName(false);
     }
@@ -32,7 +32,7 @@ function SettingsMenu({ p }) {
     try {
       await p.signOut();
     } catch (signOutError) {
-      setError(signOutError.message || "Could not sign out.");
+      setError(signOutError.message || t("signOutFailed"));
     }
   };
 
@@ -52,7 +52,7 @@ function SettingsMenu({ p }) {
         disabled={savingName}
         className="mb-3 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start disabled:cursor-wait disabled:opacity-50"
       >
-        {savingName ? "Saving…" : "Save name"}
+        {savingName ? t("saving") : t("saveName")}
       </button>
       {error && (
         <p role="alert" className="mb-2 text-[10px] text-rose-400">
@@ -65,10 +65,8 @@ function SettingsMenu({ p }) {
           <button key={k} onClick={() => p.setLang(k)} className={chip(p.lang === k)}>{label}</button>
         ))}
       </div>
-      {p.user ? (
+      {p.user && (
         <button onClick={signOut} className="mt-2 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start">{t("signout")} · {p.user.username}</button>
-      ) : (
-        <button onClick={p.openAuth} className="mt-2 w-full cursor-pointer rounded bg-accent px-2.5 py-2 text-white">{t("signin")}</button>
       )}
     </Pop>
   );
@@ -77,47 +75,82 @@ function SettingsMenu({ p }) {
 function ProfileButton({ name, onClick }) {
   const t = useT();
   return (
-    <button aria-label={t("profileBtn")} title={t("profileBtn")} onClick={onClick} className="cursor-pointer">
-      <Avatar name={name} size={24} />
+    <button
+      aria-label={t("profileBtn")}
+      title={t("profileBtn")}
+      onClick={onClick}
+      className="rounded-full border border-line bg-card p-1 shadow-sm transition hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <Avatar name={name} size={28} />
     </button>
   );
 }
 
 export default function Header({ prefs, onInvite, setLevel, notice, dismissNotice, view, setView, onProfile }) {
   const t = useT();
-  
-  const style = !prefs.name ? "w-full h-max-[50px] flex justify-center bg-accent group-hover:text-blue-500 ":"border-b border-line rounded-[25px] bg-sky-100 mt-2"
-  
+
   return (
-    <header className={style}>
-          { !prefs.name ? (
-            <button 
-              onClick={prefs.openAuth}
-              className="cursor-pointer rounded-md bg-accent px-3 py-1.5 text-[12px] font-medium text-white flex hover:text-red-300">
-              {t("signing")}
-            </button>)
-            : 
-          ( <div className="mx-auto flex min-h-[52px] max-w-6xl flex-wrap items-center gap-3 px-6 py-2">
+    <header className="relative isolate w-full border border-line bg-card shadow-sm shadow-accent/5">
+      <button
+        type="button"
+        onClick={() => setView("play")}
+        aria-label={t("title")}
+        title={t("title")}
+        className="absolute left-0 top-0 z-20 grid h-14 w-14 cursor-pointer place-items-center transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+      >
+        <img src="/imgs/sudoku-logo.png" alt="" className="size-10 object-contain" />
+      </button>
+      {prefs.user ? (
+        <div className="relative z-10 mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 ps-14 pe-4 py-2 sm:ps-14 sm:pe-6">
+          <div className="flex shrink-0 items-center gap-3">
             <ProfileButton name={prefs.name} onClick={onProfile} />
-            <nav className="flex items-center gap-3 text-[13px]">
+            <nav className="flex items-center gap-1 text-[13px]">
               {[["play", "play"], ["tournament", "tournament"]].map(([v, k]) => (
-                <button key={v} onClick={() => setView(v)} className={`cursor-pointer ${view === v ? "font-medium text-accent" : "text-muted"}`}>{t(k)}</button>
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  aria-current={view === v ? "page" : undefined}
+                  className={`cursor-pointer rounded-lg px-3 py-2 transition-colors ${
+                    view === v
+                      ? "bg-accent/10 font-medium text-accent"
+                      : "text-muted hover:bg-paper hover:text-ink"
+                  }`}
+                >
+                  {t(k)}
+                </button>
               ))}
             </nav>
+          </div>
+
+          <div className="order-3 min-w-0 w-full sm:order-none sm:min-w-[180px] sm:flex-1">
             <Searchbar />
-            <div className="order-3 flex w-full shrink-0 items-center justify-end gap-5 text-muted sm:order-none sm:ms-auto sm:w-auto">
-        
-              <FriendRequestIcon user={prefs.user} />
-              <Messages
-                onInvite={onInvite}
-                setLevel={setLevel}
-                user={prefs.user}
-                notice={notice}
-                dismissNotice={dismissNotice}
-              />
-              <SettingsMenu p={prefs} />
-            </div>
-          </div> )}
+          </div>
+
+          <div className="order-2 ms-auto flex shrink-0 items-center gap-2 text-muted sm:order-none">
+            <FriendRequestIcon user={prefs.user} />
+            <Messages
+              onInvite={onInvite}
+              setLevel={setLevel}
+              user={prefs.user}
+              notice={notice}
+              dismissNotice={dismissNotice}
+            />
+            <SettingsMenu p={prefs} />
+          </div>
+        </div>
+      ) : (
+        <div className="relative z-10 flex min-h-14 items-center justify-center px-4 py-2 sm:px-6">
+          <button
+            type="button"
+            onClick={prefs.openAuth}
+            aria-label={t("signin")}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-md shadow-accent/20 transition hover:-translate-y-0.5 hover:bg-ink/90 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <LogIn size={16} aria-hidden="true" />
+            {t("signin")}
+          </button>
+        </div>
+      )}
     </header>
   );
 }

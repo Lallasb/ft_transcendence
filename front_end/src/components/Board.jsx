@@ -1,12 +1,12 @@
 import { Pause, Play, RotateCcw, Swords, Loader2 } from "lucide-react";
 import { useT } from "../i18n.jsx";
 
-const LEVELS = ["Easy", "Medium", "Hard"];
+const LEVELS = [["Easy", "easy"], ["Medium", "medium"], ["Hard", "hard"]];
 
 const LEGEND = [
-  { dot: "bg-accent", label: "Selected Cell" },
-  { dot: "bg-tint2", label: "Related Cells" },
-  { dot: "bg-red-300", label: "Mistake" },
+  { dot: "bg-board-selected", label: "selectedCell" },
+  { dot: "bg-board-related", label: "relatedCells" },
+  { dot: "bg-red-300", label: "mistake" },
 ];
 
 const fmt = (seconds) =>
@@ -19,14 +19,14 @@ const lines = (index) => {
     column === 8
       ? ""
       : column % 3 === 2
-        ? "border-r-[1.5px] border-r-ink/40"
-        : "border-r border-r-line";
+        ? "border-r-2 border-r-board-grid-strong"
+        : "border-r border-r-board-grid";
   const bottom =
     row === 8
       ? ""
       : row % 3 === 2
-        ? "border-b-[1.5px] border-b-ink/40"
-        : "border-b border-b-line";
+        ? "border-b-2 border-b-board-grid-strong"
+        : "border-b border-b-board-grid";
   return `${right} ${bottom}`;
 };
 
@@ -63,17 +63,17 @@ export default function Board({
   const selectedColumn = sel % 9;
   const selectedValue =  sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.value ?? 0 : 0;
   return (
-    <section>
+    <section className="relative">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex rounded-md bg-tint p-0.5 text-[10px]">
-          {LEVELS.map((difficulty) => (
+          {LEVELS.map(([difficulty, labelKey]) => (
             <button
               key={difficulty}
               disabled={levelDisabled || levelLoading}
               onClick={() => setLevel(difficulty)}
               className={`${levelDisabled || levelLoading ? "cursor-not-allowed opacity-40" : "cursor-pointer"} rounded px-3 py-1.5 ${difficulty === level ? "bg-card font-medium shadow-[0_0_0_1px var(--color-line)]" : "text-muted"}`}
             >
-              {difficulty}
+              {t(labelKey)}
             </button>
           ))}
         </div>
@@ -96,7 +96,7 @@ export default function Board({
             <RotateCcw size={10} />
           </button>
           <button
-            aria-label={paused ? "Resume" : "Pause"}
+            aria-label={t(paused ? "resume" : "pause")}
             onClick={() => gameActive && setPaused(!paused)}
             disabled={!gameActive}
             className={`grid h-6 w-6 place-items-center rounded border border-line bg-card ${gameActive ? "cursor-pointer" : "cursor-not-allowed opacity-40"}`}
@@ -112,38 +112,39 @@ export default function Board({
           role="alert"
           className="mb-2 flex items-center justify-between gap-3 rounded-md bg-rose-500/10 px-3 py-2 text-[11px] text-rose-500"
         >
-          <span>Could not load puzzle: {puzzleError}</span>
+          <span>{t("puzzleLoadFailed").replace("{error}", puzzleError)}</span>
           <button
             type="button"
             onClick={onRetryPuzzle}
             disabled={levelLoading}
             className="shrink-0 cursor-pointer font-medium underline disabled:cursor-wait disabled:opacity-60"
           >
-            Retry
+            {t("retry")}
           </button>
         </div>
       )}
       
-      <div role="grid" className="grid grid-cols-9 border-[1.5px] border-ink/40 bg-card">
+      <div role="grid" className="grid grid-cols-9 border-2 border-board-grid-strong bg-board-cell">
         {cells.flatMap((row, rowIndex) =>
           row.map((cell, columnIndex) => {
             const index = rowIndex * 9 + columnIndex;
+            const isRelated =
+              related(index, sel) ||
+              Boolean(selectedValue && cell.value === selectedValue);
             const background =
               index === sel
-                ? "bg-accent text-white"
-                : selectedValue && cell.value === selectedValue
-                  ? "bg-tint2"
-                  : related(index, sel)
-                    ? "bg-tint"
-                    : "";
+                ? "bg-board-selected text-board-selected-text"
+                : isRelated
+                  ? "bg-board-related"
+                  : "";
             const statusClass =
               cell.status === "correct"
-                ? `font-medium ${index === sel ? "text-white" : "text-emerald-600"}`
+                ? `font-medium ${index === sel ? "text-board-selected-text" : "text-emerald-600"}`
                 : cell.status === "given"
                   ? "font-medium"
                   : cell.status === "error"
                     ? index === sel
-                      ? "text-white"
+                      ? "text-board-selected-text"
                       : "bg-rose-500"
                     : index !== sel
                       ? "text-accent"
@@ -166,7 +167,7 @@ export default function Board({
         {LEGEND.map(({ dot, label }) => (
           <span key={label} className="flex items-center gap-1.5">
             <span className={`h-3 w-3 rounded-full ${dot}`} />
-            {label}
+            {t(label)}
           </span>
         ))}
       </div>

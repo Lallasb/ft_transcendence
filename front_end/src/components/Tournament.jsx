@@ -50,10 +50,10 @@ export default function Tournament({
         )}
       </div>
 
-      {loading && <p className="mt-6 text-[10px] text-muted">Loading leaderboard…</p>}
-      {error && <p className="mt-6 text-[10px] text-rose-400">{error.message}</p>}
+      {loading && <p className="mt-6 text-[10px] text-muted">{t("loadingLeaderboard")}</p>}
+      {error && <p className="mt-6 text-[10px] text-rose-400">{error.message || t("leaderboardLoadFailed")}</p>}
       {!loading && !error && !players.length && (
-        <p className="mt-6 text-[10px] text-muted">No leaderboard data yet.</p>
+        <p className="mt-6 text-[10px] text-muted">{t("noLeaderboardData")}</p>
       )}
 
       <Label>{t("trending")}</Label>
