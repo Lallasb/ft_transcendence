@@ -12,7 +12,7 @@ public class Play {
     Instant endTime;
     int     Clues;
     int     hints;
-    int     score;
+    long     score;
     boolean finished;
     boolean win;
 
@@ -32,6 +32,15 @@ public class Play {
     public int              GetClueCount() {
         return Clues;
     }
+    public long             GetScore() {
+        return score;
+    }
+    public Duration         getTime() {
+        if (!finished)
+            return Duration.ZERO;
+        Duration d = Duration.between(startTime, endTime);
+        return d;
+    }
 
     void 					IncrementClues(int row, int col, int val) {
         Grid[row][col] = val;
@@ -42,7 +51,7 @@ public class Play {
             CalcScore();
         }
 	}
-    int     CalcScore() {
+    long                     CalcScore() {
         if (Clues != 81)
             return (Clues - mistakes - hints);
         Duration d = Duration.between(startTime, endTime);

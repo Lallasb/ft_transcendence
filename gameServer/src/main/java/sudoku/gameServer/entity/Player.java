@@ -21,7 +21,7 @@ import lombok.NoArgsConstructor;
 @Setter
 
 @AllArgsConstructor
-@NoArgsConstructor //why??
+// @NoArgsConstructor //why??
 
 public class Player {
 
@@ -40,5 +40,13 @@ public class Player {
     private long bestScore;
     @Column(name = "cumulative_score")
     private long cumulativeScore;
-    
+    public Player(String id) {
+        playerId = id;
+    }
+    public void addToCumulativeScore(long newScore) {
+        cumulativeScore += newScore;
+    }
+    public void addToWins() {
+        wins += 1;
+    }
 }
