@@ -1,15 +1,22 @@
 package sudoku.gameServer.model;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import sudoku.gameServer.generator.SudokuGrid;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 
 public class Game {
 	
 	int[][]					OriginalGrid;
+	int 					level;
 	String[]				levels = {"Easy", "Medium", "Hard"};
 	int[][]					Solution;
 	String					gameId;
@@ -17,38 +24,59 @@ public class Game {
 	Map<String, Play>		Players = new HashMap<>();
 	String[]				playerIds;
 	String[]				Rank;
-	int[]					Scores;
+	long[]					Scores;
 	boolean					finished;
 
 	// public getters
-	public int[][]				GetOriginalGrid() {
-		return OriginalGrid;
-	}
-	public String				GetGameId() {
-		return gameId;
-	}
-	public int					GetNumPlayers() {
-		return NumPlayers;
-	}
-	public Map<String, Play>	GetPlays() {
-		return Players;
-	}
+	// public int[][]				GetOriginalGrid() {
+	// 	return OriginalGrid;
+	// }
+	// public String				GetGameId() {
+	// 	return gameId;
+	// }
+	// public int					GetNumPlayers() {
+	// 	return NumPlayers;
+	// }
+	// public Map<String, Play>	GetPlays() {
+	// 	return Players;
+	// }
 	public String				GetPlayerId(int i) {
 		if (i >= NumPlayers)
 			return null;
 		return playerIds[i];
 	}
-	public boolean				IsFinished() {
-		return finished;
+	// public boolean				IsFinished() {
+	// 	return finished;
+	// }
+	// public String[]				GetRank() {
+	// 	return Rank;
+	// }
+	public long					GetScore(String playerId) {
+		Play p = Players.get(playerId);
+		if (p == null || !p.IsFinished())
+			return 0;
+		return p.GetScore();
 	}
-	public String[]				GetRank() {
-		return Rank;
+	// public long[]				GetScores() {
+	// 	return Scores;
+	// }
+	// public int					GetLevel() {
+	// 	return level;
+	// }
+	public Duration				getTime(String playerId) {
+		Play p = Players.get(playerId);
+		if (p == null || !p.IsFinished())
+			return Duration.ZERO;
+		return p.getTime();
 	}
-	public int[]				GetScores() {
-		return Scores;
+	public boolean				IsWinner(String playerId) {
+		if (Players.get(playerId) == null)
+			return false;
+		if (Players.get(playerId).IsAWin())
+			return true;
+		return false;
 	}
 
-	// public setters
 	public boolean			SetMove(String player, int row, int col, int val) {
 		boolean	valid = val == Solution[row][col];
 		Play p = Players.get(player);
@@ -72,11 +100,11 @@ public class Game {
 		return -1;
 	}
 	void					CalculWinner() {
+		finished = true;
 		if (NumPlayers == 1)
 			return ;
-		int[]	scores = new int[NumPlayers];
+		long[]	scores = new long[NumPlayers];
 		int[]	ranking = new int[NumPlayers];
-		finished = true;
 		for (int i = 0; i < NumPlayers; i++) {
 			ranking[i] = i;
 			scores[i] = Players.get(playerIds[i]).CalcScore();
@@ -88,7 +116,7 @@ public class Game {
 			if (scores[0] < scores[1])
 				ranking[0] = 1;ranking[1] = 0;
 		}
-		scores = new int[NumPlayers];
+		scores = new long[NumPlayers];
 		for (int i = 0; i < NumPlayers; i++) {
 			Rank[i] = playerIds[ranking[i]];
 			Scores[i] = scores[ranking[i]];
@@ -110,7 +138,8 @@ public class Game {
 		return NumPlayers;
 	}
 	public Game(String level, int numPlayers, String[] players) {
-		SudokuGrid g = new SudokuGrid(LevelToInt(level));
+		this.level = LevelToInt(level);
+		SudokuGrid g = new SudokuGrid(this.level);
 		NumPlayers = numPlayers;
 		OriginalGrid = g.GetGrid();
 		playerIds = players.clone();

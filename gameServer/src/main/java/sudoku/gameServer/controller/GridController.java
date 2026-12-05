@@ -27,7 +27,7 @@ public class GridController {
 		String[] players = playerIds.toArray(String[]::new);
 		Game g = new Game(level, numPlayers, players);
         store.save(g);
-        return Map.of("grid", g.GetOriginalGrid(), "gameId", g.GetGameId());
+        return Map.of("grid", g.getOriginalGrid(), "gameId", g.getGameId());
     }
 
 	@GetMapping("/internal/games/{id}/{playerId}")
@@ -36,7 +36,7 @@ public class GridController {
 		if (game == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
-		Play p = game.GetPlays().get(playerId);
+		Play p = game.getPlayers().get(playerId);
 		if (p == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
@@ -50,8 +50,8 @@ public class GridController {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		Map<String, Object> pl = new HashMap<>();
-		for (int i = 0; i < game.GetNumPlayers(); i++) {
-			Play p = game.GetPlays().get(game.GetPlayerId(i));
+		for (int i = 0; i < game.getNumPlayers(); i++) {
+			Play p = game.getPlayers().get(game.GetPlayerId(i));
 			pl.put(game.GetPlayerId(i), Map.of("clues", p.GetClueCount(), "mistakes", p.GetMistakes()));
 		}
 		return pl;
@@ -78,9 +78,9 @@ public class GridController {
 		if (game == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
-		if (!game.IsFinished())
+		if (!game.isFinished())
 			return Map.of(id, "game not finished");
-		return Map.of("rank", game.GetRank(), "scores", game.GetScores());
+		return Map.of("rank", game.getRank(), "scores", game.getScores());
 	}
 
 	@PostMapping("/internal/games/{id}/moves")
@@ -95,11 +95,11 @@ public class GridController {
 		int column = ((Number) rqBody.get("column")).intValue();
 		int value = ((Number) rqBody.get("val")).intValue();
 		String player = (String) rqBody.get("playerId");
-		Play p = game.GetPlays().get(player);
+		Play p = game.getPlayers().get(player);
 		if (p == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		boolean valid = game.SetMove(player, row, column, value);
-		return Map.of("valid", valid, "mistakes", p.GetMistakes(), "grid", p.GetGrid(), "finished", p.IsFinished(), "win", p.IsAWin(), "winnerId", game.GetRank()[0]);
+		return Map.of("valid", valid, "mistakes", p.GetMistakes(), "grid", p.GetGrid(), "finished", p.IsFinished(), "win", p.IsAWin(), "winnerId", game.getRank()[0]);
 	}
 }
