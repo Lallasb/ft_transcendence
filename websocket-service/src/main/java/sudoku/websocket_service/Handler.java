@@ -40,7 +40,7 @@ public class Handler extends TextWebSocketHandler
 		ctx.addSession(session);
 		String userId = "guest_" + UUID.randomUUID();
 		String identityType = "GUEST";
-		String cookie = session.getHandshakeHeaders().getFirst("Cookie");
+		String cookie = session.getHandshakeHeaders().getFirst("COOKIE");
 		if (cookie != null && !cookie.isBlank()) 
 		{
 			try {

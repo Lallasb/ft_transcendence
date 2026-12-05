@@ -36,7 +36,12 @@ public class UserController {
     public ResponseEntity<UserResponseDto> userRegister(@RequestBody User user,HttpServletRequest req) {
 
       try{
-
+       if (user.getUsername() == null || user.getUsername().isBlank()
+        || user.getEmail() == null || user.getEmail().isBlank()
+        || user.getPassword() == null || user.getPassword().isBlank()) {
+    throw new IllegalArgumentException("Username, email, and password are required");
+}
+          
         authService.userRegister(user.getUsername()
         ,user.getEmail()
         ,user.getPassword()
@@ -63,9 +68,6 @@ public class UserController {
    catch(Exception e)
    {
         System.out.println(e.getMessage());
-       
-     
-
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
    }
     }
@@ -75,6 +77,10 @@ public class UserController {
 
     try
     {
+      if (user.getUsername() == null || user.getUsername().isBlank()
+        || user.getPassword() == null || user.getPassword().isBlank()) {
+    throw new IllegalArgumentException("Username, and password are required");
+}
       authenticationManager.authenticate
       (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPassword()));
      var token = jwtService.generateToken(user.getUsername());
@@ -115,7 +121,6 @@ public class UserController {
   {
     try 
     {
-
       var username = jwtService.getUsernameFromToken(req);
       if (username == null)
         {
@@ -123,12 +128,15 @@ public class UserController {
         }
         var user = userRepository.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var userDto = new UserResponseDto(user.getId(),user.getUsername(),user.getCreatedAt(),user.getAvatar_url());
-  
+        
+        System.out.println("hey    meeeeeeeee");
         return ResponseEntity.ok(userDto);
     }
     
     catch(Exception e)
     {
+        System.out.println("hey  11111111111111111111111111eee");
+
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
       
     }
