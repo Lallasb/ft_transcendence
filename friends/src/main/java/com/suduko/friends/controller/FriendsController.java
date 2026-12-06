@@ -1,3 +1,4 @@
+
 package com.suduko.friends.controller;
 
 import org.springframework.http.ResponseEntity;
@@ -7,13 +8,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import lombok.Data;
+@RestController
+@RequestMapping("/")
+public class FriensController {
 
+    // no need search in user service 
+    // @GetMapping("/users/search")
+    // public ResponseEntity<?> matchFriend(@RequestParam ("q") String q, @RequestParam ("limit") int limit)
+    // {
 
-import com.suduko.friends.repository.FriendRepository;
-import jakarta.servlet.http.HttpServletRequest;
+    // }
 
-
+    @PostMapping("/friend-requests")
+    public ResponseEntity<?>  sendRequest()
+    {
+        
+    }
 // todo lalla 
 	// @PostMapping ("/friend-requests")
 	// @GetMapping ("/users/friends")
@@ -21,24 +31,6 @@ import jakarta.servlet.http.HttpServletRequest;
 	// @GetMapping ("/friend-requests/incoming")
 	// @PostMapping ("/friend-requests/{requestId}/accept")
 	// @PostMapping ("/friend-requests/{requestId}/decline")
-
-@RestController
-@RequestMapping("/")
-@Data 
-public class FriendsController {
-
-    private final FriendRepository friendRepository;
-    @GetMapping("/friends/search")
-    public ResponseEntity<?> findFriend()
-    {
-        
-    }
-
-    @PostMapping("/friend-requests")
-    public ResponseEntity<?>  sendRequest(HttpServletRequest request)
-    {
-        
-    }
-
+    // @GetMapping("/internal/friendships/check") (playerId, friendId) return boolean
     
 }
