@@ -78,6 +78,8 @@ public class Game {
 	}
 
 	public boolean			SetMove(String player, int row, int col, int val) {
+		if (val == 0)
+			return true;
 		boolean	valid = val == Solution[row][col];
 		Play p = Players.get(player);
 		p.SetMove(row, col, val, valid);

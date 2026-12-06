@@ -2,14 +2,17 @@ package sudoku.gameServer.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 import java.util.HashMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import sudoku.gameServer.dto.request.*;
+import sudoku.gameServer.dto.response.*;
 import sudoku.gameServer.model.Game;
 import sudoku.gameServer.model.Play;
-import sudoku.gameServer.service.GameStore;
+import sudoku.gameServer.repository.GameStore;
 
 
 @RestController
@@ -19,19 +22,19 @@ public class GridController {
 
 
 	@PostMapping("/internal/games")
-    public Map<String, Object> create(
-			@RequestBody Map<String, Object> rqBody) {
-		String		level = rqBody.get("level").toString();
-		int			numPlayers = ((Number) rqBody.get("numPlayers")).intValue();
-		List<?> playerIds = (List<?>) rqBody.get("playerIds");
-		String[] players = playerIds.toArray(String[]::new);
+	public CreateGameResponse create(
+			@RequestBody CreateGameRequest rqBody) {
+		String		level = rqBody.level();
+		int			numPlayers = rqBody.numPlayers();
+		String[] players = rqBody.playerIds();
 		Game g = new Game(level, numPlayers, players);
         store.save(g);
-        return Map.of("grid", g.getOriginalGrid(), "gameId", g.getGameId());
+		CreateGameResponse r = new CreateGameResponse(g.getOriginalGrid(), g.getGameId());
+		return r;
     }
 
 	@GetMapping("/internal/games/{id}/{playerId}")
-	public Map<String, Object> getGame(@PathVariable String id, @PathVariable String playerId) {
+	public PlayerGameResponse getGame(@PathVariable String id, @PathVariable String playerId) {
 		Game game = store.get(id);
 		if (game == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
@@ -40,32 +43,35 @@ public class GridController {
 		if (p == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
-		return Map.of("grid", p.GetGrid(), "mistakes", p.GetMistakes(), "finished", p.IsFinished());
+		PlayerGameResponse r = new PlayerGameResponse(p.GetGrid(), p.GetMistakes(), p.IsFinished());
+		return r;
 	}
 
 	@GetMapping("/internal/games/{id}/progress")
-	public Map<String, Object> getMatchProgress(@PathVariable String id) {
+	public ProgressResponse getMatchProgress(@PathVariable String id) {
 		Game game = store.get(id);
 		if (game == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
-		Map<String, Object> pl = new HashMap<>();
+		List<PlayerProgress> pl = new ArrayList<>();
 		for (int i = 0; i < game.getNumPlayers(); i++) {
-			Play p = game.getPlayers().get(game.GetPlayerId(i));
-			pl.put(game.GetPlayerId(i), Map.of("clues", p.GetClueCount(), "mistakes", p.GetMistakes()));
+			Play play = game.getPlayers().get(game.GetPlayerId(i));
+			PlayerProgress p = new PlayerProgress(game.GetPlayerId(i), play.GetClueCount(), play.GetMistakes());
+			pl.add(p);
 		}
-		return pl;
+		ProgressResponse r = new ProgressResponse(pl);
+		return r;
 	}
 
 	@PostMapping("/internal/games/{id}/leave")
 	public Map<String, Object> leave(
 			@PathVariable String id,
-			@RequestBody Map<String, Object> rqBody) {
+			@RequestBody LeaveRequest rqBody) {
 		Game game = store.get(id);
 		if (game == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
-		String player = (String) rqBody.get("playerId");
+		String player = rqBody.playerId();
 		int n = game.RemovePlay(player);
 		if (n == 0)
 			store.remove(game);
@@ -73,33 +79,35 @@ public class GridController {
 	}
 
 	@GetMapping("/internal/games/{id}/ranking")
-	public Map<String, Object> getMatchRank(@PathVariable String id) {
+	public RankingResponse getMatchRank(@PathVariable String id) {
 		Game game = store.get(id);
 		if (game == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		if (!game.isFinished())
-			return Map.of(id, "game not finished");
-		return Map.of("rank", game.getRank(), "scores", game.getScores());
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Rank not found");
+		RankingResponse response = new RankingResponse(game.getRank(), game.getScores());
+		return response;
 	}
 
 	@PostMapping("/internal/games/{id}/moves")
-	public Map<String, Object> moves(
+	public MoveResponse moves(
 			@PathVariable String id,
-			@RequestBody Map<String, Object> rqBody) {
+			@RequestBody MoveRequest rqBody) {
 		Game game = store.get(id);
 		if (game == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
-		int row = ((Number) rqBody.get("row")).intValue();
-		int column = ((Number) rqBody.get("column")).intValue();
-		int value = ((Number) rqBody.get("val")).intValue();
-		String player = (String) rqBody.get("playerId");
+		int row = rqBody.row();
+		int column = rqBody.column();
+		int value = rqBody.val();
+		String player = rqBody.playerId();
 		Play p = game.getPlayers().get(player);
 		if (p == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
 		}
 		boolean valid = game.SetMove(player, row, column, value);
-		return Map.of("valid", valid, "mistakes", p.GetMistakes(), "grid", p.GetGrid(), "finished", p.IsFinished(), "win", p.IsAWin(), "winnerId", game.getRank()[0]);
+		MoveResponse response = new MoveResponse(valid, p.GetMistakes(), p.GetGrid(), p.IsFinished(), p.IsAWin(), game.getRank()[0]);
+		return response;
 	}
 }
