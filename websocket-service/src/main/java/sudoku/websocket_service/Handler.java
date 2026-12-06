@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-// import org.springframework.boot.jackson.autoconfigure.JacksonProperties.Json;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -25,12 +24,10 @@ public class Handler extends TextWebSocketHandler
 	private final AuthClient authClient;
 	private final GameClient gameClient;
 	private final MatchMaking matchMaking;
+	private final FriendClient friendClient;
 	private final Map<String, Set<String>> playerByGameId = new ConcurrentHashMap<>();
 
 	private record MoveRequest(String playerId, int row, int column, int val) {};
-	private record FriendRequest(String fromId, String toId) {};
-	private final Map<String,FriendRequest> friendRequests = new ConcurrentHashMap<>();
-	private final Set<Set<String>> friendships = ConcurrentHashMap.newKeySet();
 
 // ------------------------------------------afterConnectionEstablished-----------------------------------------------
 
@@ -248,68 +245,68 @@ public class Handler extends TextWebSocketHandler
 				break;
 
 			//-----------------------------------------------match.chat----------------------------------------------
-			case "match.chat":
-				String gameId = data.path("gameId").asText("");
-				String chatText = data.path("text").asText("").strip();
-				Set<String> chatlayers = playerByGameId.get(gameId);
+			// case "match.chat":
+			// 	String gameId = data.path("gameId").asText("");
+			// 	String chatText = data.path("text").asText("").strip();
+			// 	Set<String> chatlayers = playerByGameId.get(gameId);
 
-				if (!isRegistredUser(session) || playerId == null || chatlayers == null || !chatlayers.contains(playerId) || chatText.isEmpty() || chatText.length() > 500) 
-				{
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
-					break ;
-				}
-				String matchMessage = mapper.writeValueAsString(Map.of(
-										"type", "match.chat", 
-										"gameId", gameId, 
-										"fromId", playerId, 
-										"text", chatText, 
-										"at", System.currentTimeMillis()));
-				ctx.sendToPlayers(chatlayers, new TextMessage(matchMessage));
-				break;
+			// 	if (!isRegistredUser(session) || playerId == null || chatlayers == null || !chatlayers.contains(playerId) || chatText.isEmpty() || chatText.length() > 500) 
+			// 	{
+			// 		ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+			// 		break ;
+			// 	}
+			// 	String matchMessage = mapper.writeValueAsString(Map.of(
+			// 							"type", "match.chat", 
+			// 							"gameId", gameId, 
+			// 							"fromId", playerId, 
+			// 							"text", chatText, 
+			// 							"at", System.currentTimeMillis()));
+			// 	ctx.sendToPlayers(chatlayers, new TextMessage(matchMessage));
+			// 	break;
 
 			// -----------------------------------------FRIEND_REQUEST_SEND--------------------------------------
 			case "FRIEND_REQUEST_SEND":
 				String requestToId = data.path("toId").asText("").strip();
-				if (!isRegistredUser(session) || playerId == null || requestToId.isEmpty() || playerId.equals(requestToId) || !ctx.isUserStillConnected(requestToId)) 
+				if (!isRegistredUser(session) || playerId == null || requestToId.isEmpty() || playerId.equals(requestToId)) 
 				{
 					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
 				}
-				String friendRequestId = UUID.randomUUID().toString();
-				friendRequests.put(friendRequestId, new FriendRequest(playerId, requestToId));
-				String messageJson = mapper.writeValueAsString(Map.of(
+				if (ctx.isUserStillConnected(requestToId))	
+				{
+					String messageJson = mapper.writeValueAsString(Map.of(
 									"type", "FRIEND_REQUEST_RECEIVED", 
-									"requestId", friendRequestId, 
 									"fromId", playerId));
-				ctx.sendToPlayers(Set.of(requestToId), new TextMessage(messageJson));
+					ctx.sendToPlayers(Set.of(requestToId), new TextMessage(messageJson));
+				}
 				break;
 
 			// -----------------------------------FRIEND_REQUEST_ACCEPT-----------------------------------------
-			case "FRIEND_REQUEST_ACCEPT":
-				String acceptedRequestId = data.path("requestId").asText("").strip();
-				FriendRequest friendRequest = friendRequests.get(acceptedRequestId);
+			// case "FRIEND_REQUEST_ACCEPT":
+			// 	String acceptedRequestId = data.path("requestId").asText("").strip();
+			// 	FriendRequest friendRequest = friendRequests.get(acceptedRequestId);
 
-				if (!isRegistredUser(session) || friendRequest== null || !friendRequest.toId().equals(playerId) || !friendRequests.remove(acceptedRequestId, friendRequest)) 
-				{
-					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
-					break;
-				}
-				Set<String> newFriends = Set.of(friendRequest.fromId(), friendRequest.toId());
-				friendships.add(newFriends);
+			// 	if (!isRegistredUser(session) || friendRequest== null || !friendRequest.toId().equals(playerId) || !friendRequests.remove(acceptedRequestId, friendRequest)) 
+			// 	{
+			// 		ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+			// 		break;
+			// 	}
+			// 	Set<String> newFriends = Set.of(friendRequest.fromId(), friendRequest.toId());
+			// 	// friendships.add(newFriends);
 
-				String messageAcceptFriendship = mapper.writeValueAsString(Map.of(
-											"type", "FRIEND_REQUEST_ACCEPTED", 
-											"requestId", acceptedRequestId, 
-											"fromId", friendRequest.fromId(),
-											"toId", friendRequest.toId()));
-				ctx.sendToPlayers(newFriends, new TextMessage(messageAcceptFriendship));
-				break;
+			// 	String messageAcceptFriendship = mapper.writeValueAsString(Map.of(
+			// 								"type", "FRIEND_REQUEST_ACCEPTED", 
+			// 								"requestId", acceptedRequestId, 
+			// 								"fromId", friendRequest.fromId(),
+			// 								"toId", friendRequest.toId()));
+			// 	ctx.sendToPlayers(newFriends, new TextMessage(messageAcceptFriendship));
+			// 	break;
 			// -------------------------------------------chat.message------------------------------------
 			case "chat.message":
 				String toId = data.path("toId").asText("").strip();
 				String text = data.path("text").asText("").strip();
 
-				if (!isRegistredUser(session) || playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendships.contains(Set.of(playerId, toId))) 
+				if (!isRegistredUser(session) || playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendClient.areFriends(playerId, toId)) 
 				{
 					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
 					break;

@@ -1,4 +1,4 @@
-package sudoku.gameServer.service;
+package sudoku.gameServer.repository;
 
 import java.util.concurrent.*;
 import java.util.Map;
