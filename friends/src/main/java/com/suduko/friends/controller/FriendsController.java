@@ -10,13 +10,8 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.Data;
 
 
-
-//send request to user-service to get the user by username or email
-//return the user to the front-end
-//friend request will be added to table in the friends-service
-//  database in the row with the user id of the sender in user id in frend table
-
-
+import com.suduko.friends.repository.FriendRepository;
+import jakarta.servlet.http.HttpServletRequest;
 
 
 // todo lalla 
@@ -40,7 +35,7 @@ public class FriendsController {
     }
 
     @PostMapping("/friend-requests")
-    public ResponseEntity<?>  sendRequest(httpServletRequest request)
+    public ResponseEntity<?>  sendRequest(HttpServletRequest request)
     {
         
     }

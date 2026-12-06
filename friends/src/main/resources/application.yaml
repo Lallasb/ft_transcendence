@@ -1,3 +1,12 @@
 spring:
   application:
     name: suduko
+
+  datasource:
+    url: jdbc:postgresql://postgres-db:5432/friends_db
+    username: ${FRIENDS_DB_USER}
+    password: ${FRIENDS_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
