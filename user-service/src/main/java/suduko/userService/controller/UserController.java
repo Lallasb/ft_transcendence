@@ -143,7 +143,16 @@ public class UserController {
   }
 
 
-
+////////search users by username endpoint
+  @GetMapping("/users/search")
+  public ResponseEntity<List<UserResponseDto>> searchUsers(@RequestParam("q") String query)
+  {
+    List<User> users = userRepository.findByUsernameStartingWith(query);
+      List<UserResponseDto> userDtos = users.stream()
+              .map(user -> new UserResponseDto(user.getId(), user.getUsername(), user.getCreatedAt(), user.getAvatar_url()))
+              .toList();
+      return ResponseEntity.ok(userDtos);
+  }
 
 
     @GetMapping("/{id}")

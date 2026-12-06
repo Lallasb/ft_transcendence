@@ -6,13 +6,13 @@ const Oauth = [
     id: 'google',
     name: 'Google',
     path_img: '/imgs/google.png',
-    url: '/oauth2/authorization/google',
+    url: '/api/auth/oauth2/authorization/google',
   },
   {
     id: 'github',
     name: 'GitHub',
     path_img: '/imgs/github.png',
-    url: '/oauth2/authorization/github',
+    url: '/api/auth/oauth2/authorization/github',
   },
 ];
 

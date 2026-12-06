@@ -18,13 +18,3 @@ public class Friends {
     private LocalDateTime createdAt;
 
 }
-
-// @Enumerated(EnumType.STRING)
-// @Column(nullable = false)
-// private FriendshipStatus status;
-
-// public enum FriendshipStatus {
-//     PENDING,
-//     ACCEPTED,
-//     REJECTED
-// }
