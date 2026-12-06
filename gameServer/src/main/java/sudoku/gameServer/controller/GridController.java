@@ -13,12 +13,17 @@ import sudoku.gameServer.dto.response.*;
 import sudoku.gameServer.model.Game;
 import sudoku.gameServer.model.Play;
 import sudoku.gameServer.repository.GameStore;
+import sudoku.gameServer.service.GameService;
 
 
 @RestController
 public class GridController {
     private final GameStore store;
-    public GridController(GameStore store) { this.store = store; }
+	private final GameService gameService;
+    public GridController(GameStore store, GameService gameService) { 
+		this.store = store;
+		this.gameService = gameService;
+	}
 
 
 	@PostMapping("/internal/games")
@@ -94,20 +99,7 @@ public class GridController {
 	public MoveResponse moves(
 			@PathVariable String id,
 			@RequestBody MoveRequest rqBody) {
-		Game game = store.get(id);
-		if (game == null) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
-		}
-		int row = rqBody.row();
-		int column = rqBody.column();
-		int value = rqBody.val();
-		String player = rqBody.playerId();
-		Play p = game.getPlayers().get(player);
-		if (p == null) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found");
-		}
-		boolean valid = game.SetMove(player, row, column, value);
-		MoveResponse response = new MoveResponse(valid, p.GetMistakes(), p.GetGrid(), p.IsFinished(), p.IsAWin(), game.getRank()[0]);
-		return response;
+		return gameService.playMove(id, rqBody.row(), 
+			rqBody.column(), rqBody.val(), rqBody.playerId());
 	}
 }

@@ -26,43 +26,20 @@ public class Game {
 	String[]				Rank;
 	long[]					Scores;
 	boolean					finished;
+	final boolean			guest;
 
-	// public getters
-	// public int[][]				GetOriginalGrid() {
-	// 	return OriginalGrid;
-	// }
-	// public String				GetGameId() {
-	// 	return gameId;
-	// }
-	// public int					GetNumPlayers() {
-	// 	return NumPlayers;
-	// }
-	// public Map<String, Play>	GetPlays() {
-	// 	return Players;
-	// }
+
 	public String				GetPlayerId(int i) {
 		if (i >= NumPlayers)
 			return null;
 		return playerIds[i];
 	}
-	// public boolean				IsFinished() {
-	// 	return finished;
-	// }
-	// public String[]				GetRank() {
-	// 	return Rank;
-	// }
 	public long					GetScore(String playerId) {
 		Play p = Players.get(playerId);
 		if (p == null || !p.IsFinished())
 			return 0;
 		return p.GetScore();
 	}
-	// public long[]				GetScores() {
-	// 	return Scores;
-	// }
-	// public int					GetLevel() {
-	// 	return level;
-	// }
 	public Duration				getTime(String playerId) {
 		Play p = Players.get(playerId);
 		if (p == null || !p.IsFinished())
@@ -83,9 +60,16 @@ public class Game {
 		boolean	valid = val == Solution[row][col];
 		Play p = Players.get(player);
 		p.SetMove(row, col, val, valid);
-		if (p.IsFinished() && p.IsAWin())
+		if (p.IsFinished() && (p.IsAWin() || allPlayerFinished()))
 			CalculWinner();
 		return valid;
+	}
+	boolean					allPlayerFinished() {
+		for (int i = 0; i < NumPlayers; i++) {
+			if (!Players.get(playerIds[i]).IsFinished())
+				return false;
+		}
+		return true;
 	}
 	int						LevelToInt(String lev) {
 		for (int i = 0; i < 3; i++) {
@@ -154,11 +138,9 @@ public class Game {
 		Rank = new String[]{""};
         gameId = UUID.randomUUID().toString();
 		finished = false;
-	}
-	Game() {
-		SudokuGrid g = new SudokuGrid(1);
-		OriginalGrid = g.GetGrid();
-		Solution = g.GetSolution();
-        gameId = UUID.randomUUID().toString();
+		if (NumPlayers == 1 && players[0].equals("0"))
+			guest = true;
+		else
+			guest = false;
 	}
 }
