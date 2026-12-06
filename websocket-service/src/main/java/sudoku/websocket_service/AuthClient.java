@@ -20,7 +20,6 @@ public class AuthClient
 										.GET();
 		if (cookieHeader != null && !cookieHeader.isBlank())
 			builder.header("COOKIE", cookieHeader);
-		System.out.println("00000000000000000000000000000000000000000000000000000000000"+cookieHeader);
 
 		return builder.build();
 	}

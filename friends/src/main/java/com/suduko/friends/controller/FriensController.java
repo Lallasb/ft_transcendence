@@ -30,6 +30,6 @@ public class FriensController {
 	// @GetMapping ("/friend-requests/incoming")
 	// @PostMapping ("/friend-requests/{requestId}/accept")
 	// @PostMapping ("/friend-requests/{requestId}/decline")
-
+    // @GetMapping("/internal/friendships/check") (playerId, friendId) return boolean
     
 }

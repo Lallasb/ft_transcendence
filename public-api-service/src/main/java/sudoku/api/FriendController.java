@@ -100,5 +100,4 @@ public class FriendController
 						.retrieve()
 						.toEntity(String.class);
 	}
-	
 }
