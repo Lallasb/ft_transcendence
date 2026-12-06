@@ -1,3 +1,5 @@
+
+
 package suduko.userService.security;
 
 import org.springframework.context.annotation.Bean;
@@ -21,6 +23,7 @@ import lombok.AllArgsConstructor;
 import suduko.userService.filters.JwtFilter;
 
 import org.springframework.http.HttpMethod;
+import suduko.userService.security.OAuth2SuccessHandler;
 @Configuration
 @EnableWebSecurity
 @AllArgsConstructor 
@@ -28,6 +31,7 @@ public class SecurityConfig {
 
   private final UserDetailsService userDetailsService;
   private final JwtFilter jwtFilter;
+  private final OAuth2SuccessHandler oAuth2SuccessHandler;
   @Bean
   public PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
@@ -52,21 +56,26 @@ public class SecurityConfig {
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     http
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+    //     .sessionManagement(session ->
+    // session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
         .csrf(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(auth -> auth
-        .requestMatchers(HttpMethod.POST, "/internal/auth/**").permitAll()
-        .requestMatchers(HttpMethod.GET, "/internal/auth/me").permitAll()
-        
+        .requestMatchers(HttpMethod.POST, "/internal/auth/signin","/internal/auth/signup").permitAll()
         .requestMatchers(HttpMethod.GET, "/internal/auth/users/**").permitAll()
+        .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
 
         .anyRequest().authenticated()
         // .anyRequest().permitAll()
         )
+        .oauth2Login(oauth2 -> oauth2.successHandler(oAuth2SuccessHandler))
+
         .addFilterBefore(jwtFilter,UsernamePasswordAuthenticationFilter.class);
         
     return http.build();
   }
 }
+
+//add https url redirect
 
 
 

@@ -28,7 +28,7 @@ public class JwtFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request
             , @NonNull HttpServletResponse response,@NonNull FilterChain filterChain) throws ServletException, IOException
     {
-        var header = request.getHeader("COOKIE");
+        var header = request.getHeader("Cookie");
         if (header == null)
            {
                filterChain.doFilter(request,response);
@@ -44,8 +44,11 @@ public class JwtFilter extends OncePerRequestFilter {
                 token = c.getValue();
                 break;
             }
+        }if (token == null)
+        {
+
         }
-        if (!(jwtService.validateToken(token)))
+        if (token == null || !(jwtService.validateToken(token)))
         {
             filterChain.doFilter(request,response);
 

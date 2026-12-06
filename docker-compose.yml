@@ -16,7 +16,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 30
 
   public-api-service:
     build: ./public-api-service
@@ -88,5 +88,3 @@ networks:
 
 volumes:
   postgres-data:
-
-

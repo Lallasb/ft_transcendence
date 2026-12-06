@@ -1,10 +1,7 @@
 package sudoku.api;
 
 import io.swagger.v3.oas.annotations.Operation;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;    
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
@@ -25,29 +22,59 @@ public class UserApiController {
     }
     @Operation(summary = "Google OAuth2")
     @GetMapping("/oauth2/authorization/google")
-    public ResponseEntity<String> googleOAuth() {
+    public ResponseEntity<String> googleAskOAuth() {
         return restTemplate.getForEntity(USER_SERVICE_URL + "/oauth2/authorization/google" , String.class);
     }
+    @GetMapping("/login/oauth2/code/google")
+    public ResponseEntity<String> googleOAuth() {
+        return restTemplate.getForEntity(USER_SERVICE_URL + "/login/oauth2/code/google" , String.class);
+    }
     @Operation(summary = "Github OAuth2")
-    @GetMapping("/oauth2/authorization/github")
+    @GetMapping("/login/oauth2/authorization/github")
     public ResponseEntity<String> githubOAuth() {
         return restTemplate.getForEntity(USER_SERVICE_URL + "/oauth2/authorization/github" , String.class);
     }
-    @Operation(summary = "Get the user of a JWT token")
+    // @Operation(summary = "Get the user of a JWT token")
+    // @GetMapping("/me")
+    // public ResponseEntity<String> getUserByToken(
+    //         @RequestHeader("COOKIE") String auth) {
+
+    //     HttpHeaders headers = new HttpHeaders();
+    //     headers.set("COOKIE", auth);
+    // //    System.out.println("heyyyyy lalla from me public api");
+
+    //     return restTemplate.exchange(
+    //             USER_SERVICE_URL + "/me",
+    //             HttpMethod.GET,
+    //             new HttpEntity<>(headers),
+    //             String.class);
+    // }
     @GetMapping("/me")
+
     public ResponseEntity<String> getUserByToken(
-            @RequestHeader("COOKIE") String auth) {
+        @CookieValue(value = "jwt-token", required = false) String jwtCookie) 
+{
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("COOKIE", auth);
-    //    System.out.println("heyyyyy lalla from me public api");
-
-        return restTemplate.exchange(
-                USER_SERVICE_URL + "/me",
-                HttpMethod.GET,
-                new HttpEntity<>(headers),
-                String.class);
+    if (jwtCookie == null || jwtCookie.isBlank()) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing jwt cookie");
     }
+
+    HttpHeaders headers = new HttpHeaders();
+    headers.add(HttpHeaders.COOKIE, "jwt-token=" + jwtCookie);
+
+    ResponseEntity<String> response = restTemplate.exchange(
+            USER_SERVICE_URL + "/me",
+            HttpMethod.GET,
+            new HttpEntity<>(headers),
+            String.class);
+
+    HttpHeaders responseHeaders = new HttpHeaders();
+    responseHeaders.setContentType(MediaType.APPLICATION_JSON);
+
+    return ResponseEntity.status(response.getStatusCode())
+            .headers(responseHeaders)
+            .body(response.getBody());
+}
 
     @Operation(summary = "Get a user by ID")
     @GetMapping("/users/{id}")
@@ -60,10 +87,10 @@ public class UserApiController {
     public ResponseEntity<String> signup(@RequestBody Map<String, Object> body) {
         ResponseEntity<String> r =
                 restTemplate.postForEntity(USER_SERVICE_URL + "/signup", body, String.class);
-    //    System.out.print("heyyyyy lalla from sign up public api");
         HttpHeaders headers = new HttpHeaders();
          headers.put(HttpHeaders.SET_COOKIE,
         r.getHeaders().get(HttpHeaders.SET_COOKIE));
+        // handl if no site cookie header coming from
                 return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
     }
 
@@ -78,6 +105,7 @@ public class UserApiController {
         
         return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
     }
+    //singout
 
     @Operation(summary = "Update a user by ID")
     @PutMapping("/users/{id}")

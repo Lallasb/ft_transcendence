@@ -4,26 +4,28 @@ spring:
 
   datasource:
     url: jdbc:postgresql://postgres-db:5432/user_db
-    username: userservice
-    password: "12345"
+    username: ${USER_DB_USER}
+    password: ${USER_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
-  spring:
   jpa:
     hibernate:
       ddl-auto: none
-  jwt:
-    secret: ${JWT_SECRET}
 
   security:
     oauth2:
       client:
-        google:
-          registration:
+        registration:
+          google:
             client-id: ${CLIENT_ID}
             client-secret: ${CLIENT_SECRET}
-          redirect_uri: ${REDIRECT_URI}
+            scope: profile, email
+            redirect_uri: ${REDIRECT_URI}
 
+  jwt:
+    secret: ${JWT_SECRET}
+app:
+  frontend-url: ${FRONTEND_URL}
 # // google
-# client id = 784913398129-jn0t9t9u9485gpde052o0si3tn2u71ar.apps.googleusercontent.com
-# client secret = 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
-
+# 
+# client-id: ${CLIENT_ID}
+#             client-secret: ${CLIENT_SECRET}
