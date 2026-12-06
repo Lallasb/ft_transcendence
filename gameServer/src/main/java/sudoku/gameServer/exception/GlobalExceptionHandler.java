@@ -1,0 +1,24 @@
+package sudoku.gameServer.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;   
+import org.springframework.web.bind.annotation.ExceptionHandler;   
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+import sudoku.gameServer.dto.response.ErrorResponse;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(GameNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleGameNotFound(GameNotFoundException ex) {
+        return new ErrorResponse(ex.getMessage());
+    }
+
+    @ExceptionHandler(PlayerNotInGameException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handlePlayerNotInGame(PlayerNotInGameException ex) {
+        return new ErrorResponse(ex.getMessage());
+    }
+}
