@@ -248,24 +248,24 @@ public class Handler extends TextWebSocketHandler
 				break;
 
 			//-----------------------------------------------match.chat----------------------------------------------
-			case "match.chat":
-				String gameId = data.path("gameId").asText("");
-				String chatText = data.path("text").asText("").strip();
-				Set<String> chatlayers = playerByGameId.get(gameId);
+			// case "match.chat":
+			// 	String gameId = data.path("gameId").asText("");
+			// 	String chatText = data.path("text").asText("").strip();
+			// 	Set<String> chatlayers = playerByGameId.get(gameId);
 
-				if (!isRegistredUser(session) || playerId == null || chatlayers == null || !chatlayers.contains(playerId) || chatText.isEmpty() || chatText.length() > 500) 
-				{
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
-					break ;
-				}
-				String matchMessage = mapper.writeValueAsString(Map.of(
-										"type", "match.chat", 
-										"gameId", gameId, 
-										"fromId", playerId, 
-										"text", chatText, 
-										"at", System.currentTimeMillis()));
-				ctx.sendToPlayers(chatlayers, new TextMessage(matchMessage));
-				break;
+			// 	if (!isRegistredUser(session) || playerId == null || chatlayers == null || !chatlayers.contains(playerId) || chatText.isEmpty() || chatText.length() > 500) 
+			// 	{
+			// 		ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+			// 		break ;
+			// 	}
+			// 	String matchMessage = mapper.writeValueAsString(Map.of(
+			// 							"type", "match.chat", 
+			// 							"gameId", gameId, 
+			// 							"fromId", playerId, 
+			// 							"text", chatText, 
+			// 							"at", System.currentTimeMillis()));
+			// 	ctx.sendToPlayers(chatlayers, new TextMessage(matchMessage));
+			// 	break;
 
 			// -----------------------------------------FRIEND_REQUEST_SEND--------------------------------------
 			case "FRIEND_REQUEST_SEND":

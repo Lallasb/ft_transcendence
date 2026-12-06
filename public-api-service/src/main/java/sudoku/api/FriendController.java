@@ -1,22 +1,19 @@
 package sudoku.api;
 
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.core.JsonProcessingException;
 
 
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,42 +24,81 @@ import org.springframework.web.bind.annotation.RequestHeader;
 @RequestMapping ("api")
 public class FriendController 
 {
-	private final RestTemplate restTemplate = new RestTemplate();
-	private final String authdServiceUrl = "http://auth_service:8080";
-	private final String friendServiceUrl = "http://friends_service:8080";
-	private final JsonMapper mapper = JsonMapper.builder().build();
+
+	private final String userServiceUrl = "http://user-service:8080";
+	private final String friendServiceUrl = "http://friends-service:8080";
+	private final RestClient restClient = RestClient.create();
 
 
 	@GetMapping ("/users/search")
-	public ResponseEntity<String> searchUsers(@RequestParam ("q") String q, @RequestParam ("limit") int limit)
+	public ResponseEntity<String> searchUsers(@RequestParam ("q") String q, @RequestParam (value = "limit", defaultValue = "10") int limit)
 	{
-		String searchUrl = authdServiceUrl + "/api/auth/users/search?q={q}&limit={limit}";
-		String searchResultsJson = restTemplate.getForObject(searchUrl, String.class, q, limit);
-		return ResponseEntity.ok(searchResultsJson);
+		return restClient.get()
+						.uri(userServiceUrl + "/internal/auth/users/search?q={q}&limit={limit}", q, limit)
+						.retrieve()
+						.toEntity(String.class);
 	}
 
 	@PostMapping ("/friend-requests")
-	public ResponseEntity<String> sendRequestFriend(@RequestBody Map<String, String> requestBody, @RequestHeader("Authorization") String authorization)
+	public ResponseEntity<String> sendRequestFriend(@RequestBody Map<String, String> requestBody, @RequestHeader(HttpHeaders.COOKIE) String cookie)
 	{
-		String toId = requestBody.get("toId");
-		
+		return restClient.post()
+						.uri(friendServiceUrl + "/friend-requests")
+						.header(HttpHeaders.COOKIE, cookie)
+						.body(requestBody)
+						.retrieve()
+						.toEntity(String.class);
+	}
 
-		HttpHeaders authHeaders = new HttpHeaders();
-		authHeaders.set("Authorization", authorization);
-		
-		HttpEntity<Void> authRequest = new HttpEntity<>(authHeaders);
-		ResponseEntity<String> autResponse = restTemplate.exchange(authdServiceUrl + "/api/auth/me", HttpMethod.GET, authRequest, String.class);
-		try {
-			JsonNode authUser = mapper.readTree(autResponse.getBody());
-			String fromId = authUser.path("id").asText("");
-			if (fromId.isBlank())
-				return ResponseEntity.status(502).body("auth response is messing a user id");
+	@GetMapping ("/users/friends")
+	public ResponseEntity<String> getFriends(@RequestHeader (HttpHeaders.COOKIE) String cookie)
+	{
+		return restClient.get()
+						.uri(friendServiceUrl + "/users/friends")
+						.header(HttpHeaders.COOKIE, cookie)
+						.retrieve()
+						.toEntity(String.class);
+	}
 
-			return ResponseEntity.ok(fromId);
-			
-		} catch (JsonProcessingException e) {
-			return ResponseEntity.status(502).body("invalid JSON form auth service");
-		}
+	@DeleteMapping ("/users/friends/{friendId}")
+	public ResponseEntity<Void> removeFriend(@PathVariable String friendId, @RequestHeader (HttpHeaders.COOKIE) String cookie)
+	{
+		return restClient.delete()
+						.uri(friendServiceUrl + "/users/friends/{friendId}", friendId)
+						.header(HttpHeaders.COOKIE, cookie)
+						.retrieve()
+						.toBodilessEntity();
+	}
+
+	@GetMapping ("/friend-requests/incoming")
+	public ResponseEntity<String> getIncomingFriendRequests(@RequestHeader (HttpHeaders.COOKIE) String cookie)
+	{
+		return restClient.get()
+						.uri(friendServiceUrl + "/friend-requests/incoming")
+						.header(HttpHeaders.COOKIE, cookie)
+						.retrieve()
+						.toEntity(String.class);
+	}
+
+	@PostMapping ("/friend-requests/{requestId}/accept")
+	public ResponseEntity<String> acceptFriendRequest(@PathVariable String requestId , @RequestHeader (HttpHeaders.COOKIE) String cookie)
+	{
+		return restClient.post()
+						.uri(friendServiceUrl + "/friend-requests/{requestId}/accept", requestId)
+						.header(HttpHeaders.COOKIE, cookie)
+						.retrieve()
+						.toEntity(String.class);
+	}
+
+
+	@PostMapping ("/friend-requests/{requestId}/decline")
+	public ResponseEntity<String> declineFriendRequest(@PathVariable String requestId , @RequestHeader (HttpHeaders.COOKIE) String cookie)
+	{
+		return restClient.post()
+						.uri(friendServiceUrl + "/friend-requests/{requestId}/decline", requestId)
+						.header(HttpHeaders.COOKIE, cookie)
+						.retrieve()
+						.toEntity(String.class);
 	}
 	
 }
