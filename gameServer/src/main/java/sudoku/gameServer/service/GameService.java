@@ -46,7 +46,7 @@ public class GameService {
 	public PlayerGameResponse	getPlayerGame(String gameId, String playerId) {
 		Game game = findGame(gameId);
 		Play p = findPlay(game, playerId);
-		return new PlayerGameResponse(p.GetGrid(), p.GetClueCount() ,p.GetMistakes(), p.IsFinished());
+		return new PlayerGameResponse(p.GetGrid(), p.GetClueCount() ,p.GetMistakes(), p.getTime().toSeconds(), p.IsFinished());
 	}
 
 	public ProgressResponse		getGameProgress(String gameId) {
