@@ -2,6 +2,7 @@ package sudoku.gameServer.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.Duration;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -24,6 +25,10 @@ import sudoku.gameServer.repository.PlayerRepository;
 public class StatsService {
     private final PlayerRepository playerRepository;
 
+    private static boolean isBetter(Duration candidate, Duration current) {
+        return candidate != null && (current == null || candidate.compareTo(current) < 0);
+    }
+
     public void saveMatch(Game game) {
         for (int i = 0; i < game.getNumPlayers(); i++) {
             String id = game.GetPlayerId(i);
@@ -32,15 +37,16 @@ public class StatsService {
             long score = game.GetScore(id);
             player.addToCumulativeScore(score);
             if (game.IsWinner(id)) {
-                player.addToWins();;
+                player.addToWins();
                 if (player.getBestScore() < score)
                     player.setBestScore(score);
-                if (level == 1 && game.getTime(id).compareTo(player.getEasyBestTime()) < 0)
-                    player.setEasyBestTime(game.getTime(id));
-                if (level == 2 && game.getTime(id).compareTo(player.getMediumBestTime()) < 0)
-                    player.setMediumBestTime(game.getTime(id));
-                if (level == 3 && game.getTime(id).compareTo(player.getHardBestTime()) < 0)
-                    player.setHardBestTime(game.getTime(id));
+
+                Duration time = game.getTime(id);
+                switch (level) {
+                    case 1 -> { if (isBetter(time, player.getEasyBestTime()))   player.setEasyBestTime(time); }
+                    case 2 -> { if (isBetter(time, player.getMediumBestTime())) player.setMediumBestTime(time); }
+                    case 3 -> { if (isBetter(time, player.getHardBestTime()))   player.setHardBestTime(time); }
+                }
             }
             playerRepository.save(player);
         }
