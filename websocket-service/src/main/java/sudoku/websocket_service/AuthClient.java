@@ -1,32 +1,21 @@
 package sudoku.websocket_service;
 
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.io.IOException;
-import java.net.URI;
-
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
 @Component 
 public class AuthClient 
 {
-	private final HttpClient httpClient = HttpClient.newHttpClient();
-
-	public HttpRequest buildCookieRequest(String userServiceUrl, String cookieHeader)
-	{
-		HttpRequest.Builder builder = HttpRequest.newBuilder()
-										.uri(URI.create(userServiceUrl + "/internal/auth/me"))
-										.GET();
-		if (cookieHeader != null && !cookieHeader.isBlank())
-			builder.header("COOKIE", cookieHeader);
-
-		return builder.build();
-	}
+	private final RestClient restClient = RestClient.create();
 	
-	public HttpResponse<String> fetchWsUser(String userServiceUrl, String cookieHeader) throws IOException, InterruptedException
+	public ResponseEntity<String> fetchWsUser(String userServiceUrl, String cookieHeader)
 	{
-		HttpRequest request = buildCookieRequest(userServiceUrl, cookieHeader);
-		return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+		return restClient.get()
+						.uri(userServiceUrl + "/internal/auth/me")
+						.header(HttpHeaders.COOKIE, cookieHeader)
+						.retrieve()
+						.toEntity(String.class);
 	}
 }

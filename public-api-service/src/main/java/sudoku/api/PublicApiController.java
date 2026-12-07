@@ -102,4 +102,5 @@ public class PublicApiController
                         .retrieve()
                         .toEntity(String.class);
     }
+
 }

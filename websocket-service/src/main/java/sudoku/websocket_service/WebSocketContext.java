@@ -1,13 +1,13 @@
 package sudoku.websocket_service;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
 import java.io.IOException;
 
@@ -18,9 +18,13 @@ public class WebSocketContext
 	private final Map<String, String> userBySession = new ConcurrentHashMap<>();
 	private final Map<String, String> typeBySession = new ConcurrentHashMap<>();
 
+	private static final int SEND_TIME_LIMIT_MS = 10_000;
+	private static final int BUFFER_SIZE_LIMIT = 512*1024;
+
+
 	public void addSession(WebSocketSession session)
 	{
-		sessions.put(session.getId(), session);
+		sessions.put(session.getId(), new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT));
 	}
 
 	public void removeSession(String sessionId)
@@ -47,16 +51,18 @@ public class WebSocketContext
 
 	public void broadcastOnlineCount()
 	{
+		TextMessage message = new TextMessage("{\"type\":\"ONLINE_COUNT\",\"count\":"+onlineUserCount()+"}");
 		for (WebSocketSession session: sessions.values())
 		{
 			if (!userBySession.containsKey(session.getId()) || !session.isOpen())
 				continue;
 			try
 			{
-				sendToSession(session, new TextMessage("{\"type\":\"ONLINE_COUNT\",\"count\":"+onlineUserCount()+"}"));
+				sendToSession(session, message);
 			} catch (IOException | IllegalStateException e)
 			{
 				System.out.println("can not send online cont to: " + session.getId());
+				removeSession(session.getId());
 			}
 		}
 	}
@@ -82,17 +88,15 @@ public class WebSocketContext
 				sendToSession(target, message);
 			} catch (IOException | IllegalStateException e) {
 				System.out.println("could not send message to " + targetUserId);
+				removeSession(target.getId());
 			}
 		}
 	}
 
 	public void sendToSession(WebSocketSession session, TextMessage message) throws IOException
 	{
-		synchronized (session)
-		{
 			if (session.isOpen())
 				session.sendMessage(message);
-		}
 	}
 
 	public void setIdentityType(String sessionId, String type)
