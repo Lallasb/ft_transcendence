@@ -1,7 +1,9 @@
 package sudoku.gameServer.service;
 
+import java.util.ArrayList;
+
 import org.springframework.http.HttpStatus;
-// import org.springframework.http.HttpStatus;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -47,16 +49,69 @@ public class GameService {
         this.statsService = statsService;
     }
 
-    public  MoveResponse playMove(String gameId, int row, int column, int value, String player) {
-        Game game = store.get(gameId);
+	private Game findGame(String gameId) {
+		Game game = store.get(gameId);
 		if (game == null)
 			throw new GameNotFoundException("Game " + gameId + " not found");
-		Play p = game.getPlayers().get(player);
+		return game;
+	}
+	private Play findPlay(Game game, String playerId) {
+		Play p = game.getPlayers().get(playerId);
 		if (p == null)
-			throw new PlayerNotInGameException("Player " + player + " not in game");
+			throw new PlayerNotInGameException("Player " + playerId + " not in game");
+		return p;
+	}
+
+	public CreateGameResponse	createGame(String level, int numPlayers, String[] players) {
+		Game g = new Game(level, numPlayers, players);
+        store.save(g);
+		return new CreateGameResponse(g.getOriginalGrid(), g.getGameId());
+	}
+
+	public PlayerGameResponse	getPlayerGame(String gameId, String playerId) {
+		Game game = findGame(gameId);
+		Play p = findPlay(game, playerId);
+		return new PlayerGameResponse(p.GetGrid(), p.GetMistakes(), p.IsFinished());
+	}
+
+	public ProgressResponse		getGameProgress(String gameId) {
+		Game game = findGame(gameId);
+		List<PlayerProgress> pl = new ArrayList<>();
+		for (int i = 0; i < game.getNumPlayers(); i++) {
+			Play play = game.getPlayers().get(game.GetPlayerId(i));
+			PlayerProgress p = new PlayerProgress(game.GetPlayerId(i), play.GetClueCount(), play.GetMistakes());
+			pl.add(p);
+		}
+		ProgressResponse r = new ProgressResponse(pl);
+		return r;
+	}
+
+	public PlayerLeavesResponse	leaveGame(String gameId, String playerId) {
+		Game game = findGame(gameId);
+		findPlay(game, playerId);
+		int n = game.RemovePlay(playerId);
+		boolean pl = true;
+		boolean gm = false;
+		if (n == 0) {
+			store.remove(game);
+			gm = true;
+		}
+		return new PlayerLeavesResponse(pl, gm);
+	}
+
+	public RankingResponse	getRank(String gameId) {
+		Game game = findGame(gameId);
+		RankingResponse response = new RankingResponse(game.isFinished(), game.getRank(), game.getScores());
+		return response;
+	}
+
+    public MoveResponse		playMove(String gameId, int row, int column, int value, String player) {
+        Game game = findGame(gameId);
+		boolean wasFinished = game.isFinished();
+		Play p = findPlay(game, player);
 		boolean valid = game.SetMove(player, row, column, value);
-        MoveResponse response = new MoveResponse(valid, p.GetMistakes(), p.GetGrid(), p.IsFinished(), p.IsAWin(), game.getRank()[0]);
-        if (game.isFinished() && !game.isGuest())
+        MoveResponse response = new MoveResponse(valid, p.GetMistakes(), p.GetGrid(), game.isFinished(), p.IsAWin(), game.getRank()[0]);
+        if (!wasFinished && game.isFinished() && !game.isGuest())
             statsService.saveMatch(game);
 		return response;
     }
