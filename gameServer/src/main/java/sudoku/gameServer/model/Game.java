@@ -129,13 +129,16 @@ public class Game {
 		NumPlayers = numPlayers;
 		OriginalGrid = g.GetGrid();
 		playerIds = players.clone();
+		Rank = new String[NumPlayers];
+		Scores = new long[NumPlayers];
 		for(int j = 0; j < NumPlayers; j++) {
 			Play p = new Play(OriginalGrid, g.GetClueCount(), playerIds[j]);
 			p.level = LevelToInt(level);
 			Players.put(playerIds[j], p);
+			Rank[j] = "";
+			Scores[j] = 0;
 		}
 		Solution = g.GetSolution();
-		Rank = new String[]{""};
         gameId = UUID.randomUUID().toString();
 		finished = false;
 		if (NumPlayers == 1 && players[0].equals("0"))
