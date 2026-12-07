@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 
 import sudoku.gameServer.dto.response.LeaderboardEntry;
 import sudoku.gameServer.dto.response.LeaderboardResponse;
+import sudoku.gameServer.dto.response.PlayerStatsResponse;
+import sudoku.gameServer.exception.PlayerNotFoundException;
 import sudoku.gameServer.entity.Player;
 import sudoku.gameServer.model.Game;
 import sudoku.gameServer.repository.PlayerRepository;
@@ -44,22 +46,6 @@ public class StatsService {
         }
     }
 
-/*
-@RestController
-public class StatsController {
-    private final StatsService statsService;
-
-    public StatsController(StatsService statsService) {
-        this.statsService = statsService;
-    }
-
-    @GetMapping("/internal/leaderboard")
-    public LeaderboardResponse leaderboard(@RequestParam(defaultValue = "10") int limit) {
-        return statsService.getLeaderboard(limit);
-    }
-}
-*/
-
     private static final int MAX_LIMIT = 100;
 
     @Transactional(readOnly = true)
@@ -83,5 +69,30 @@ public class StatsController {
                                             p.getBestScore(), p.getCumulativeScore()));
         }
         return new LeaderboardResponse(entries);
+    }
+
+    private long rankOf(Player p) {
+        long w = p.getWins(), cs = p.getCumulativeScore(), bs = p.getBestScore();
+        String id = p.getPlayerId();
+
+        long ahead = playerRepository.countByWinsGreaterThan(w)
+            + playerRepository.countByWinsAndCumulativeScoreGreaterThan(w, cs)
+            + playerRepository.countByWinsAndCumulativeScoreAndBestScoreGreaterThan(w, cs, bs)
+            + playerRepository.countByWinsAndCumulativeScoreAndBestScoreAndPlayerIdLessThan(w, cs, bs, id);
+
+        long rank = ahead + 1;
+        return rank;
+    }
+
+    @Transactional(readOnly = true)
+    public PlayerStatsResponse getPlayerStats(String playerId) {
+        Player p = playerRepository.findById(playerId)
+            .orElseThrow(() -> new PlayerNotFoundException("Player " + playerId + " not found"));
+
+        long rank = rankOf(p);
+
+        return new PlayerStatsResponse(p.getPlayerId(), rank, p.getWins(),
+            p.getBestScore(), p.getCumulativeScore(),
+            p.getEasyBestTime().toSeconds(), p.getMediumBestTime().toSeconds(), p.getHardBestTime().toSeconds());
     }
 }
