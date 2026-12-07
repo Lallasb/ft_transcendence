@@ -25,6 +25,10 @@ spring:
     secret: ${JWT_SECRET}
 app:
   frontend-url: ${FRONTEND_URL}
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: TRACE
 # // google
 # 
 # client-id: ${CLIENT_ID}

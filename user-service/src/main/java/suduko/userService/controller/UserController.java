@@ -4,23 +4,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import lombok.AllArgsConstructor;
 import org.springframework.web.server.ResponseStatusException;
-import suduko.userService.dto.JwtResponseDto;
 import suduko.userService.dto.UserResponseDto;
 import suduko.userService.repository.UserRepository;
 import suduko.userService.service.JwtService;
 import suduko.userService.service.RegisterService;
-
 import org.springframework.http.ResponseEntity;
 import suduko.userService.entity.User;
 import org.springframework.http.HttpStatus;
-import suduko.userService.dto.UserResponseDto;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
-import org.springframework.http.ResponseCookie;
 @RestController 
 @RequestMapping("/internal/auth")
 @AllArgsConstructor 
@@ -103,18 +98,10 @@ public class UserController {
     }
     catch(Exception e)
     {
-     
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
     }
 
   }
-  // @PostMapping("/validate")
-  // public boolean validate(@RequestHeader ("Authorization") String authHeader)
-  // {
-  //      var token = authHeader.replace("Bearer ","");
-
-  //     return(jwtService.validateToken(token));
-  // }
 
   @GetMapping("/me")
   public ResponseEntity<UserResponseDto> getUser( HttpServletRequest req)
@@ -129,21 +116,27 @@ public class UserController {
         var user = userRepository.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var userDto = new UserResponseDto(user.getId(),user.getUsername(),user.getCreatedAt(),user.getAvatar_url());
         
-        System.out.println("hey    meeeeeeeee");
         return ResponseEntity.ok(userDto);
     }
-    
     catch(Exception e)
     {
-        System.out.println("hey  11111111111111111111111111eee");
-
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
       
     }
   }
 
 
-
+////////search users by username endpoint
+  @GetMapping("/users/search")
+  public ResponseEntity<List<UserResponseDto>> searchUsers(@RequestParam("q") String query)
+  {
+    List<User> users = userRepository.findByUsernameStartingWith(query);
+      List<UserResponseDto> userDtos = users.stream()
+              .map(user -> new UserResponseDto(user.getId(), user.getUsername(), user.getCreatedAt(), user.getAvatar_url()))
+              .toList();
+      return ResponseEntity.ok(userDtos);
+      //excepton handling
+  }
 
 
     @GetMapping("/{id}")

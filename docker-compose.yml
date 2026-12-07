@@ -75,12 +75,23 @@ services:
     depends_on:
       postgres-db:
         condition: service_healthy
-    ports:
-      - "8088:8080"
     networks:
       - transcendence-net
     env_file:
       - .env
+
+
+  # friends-service:
+  #   build: ./friends
+  #   container_name: friends-service
+  #   depends_on:
+  #     postgres-db:
+  #       condition: service_healthy
+  #   networks:
+  #     - transcendence-net
+  #   env_file:
+  #     - .env
+
 
 networks:
   transcendence-net:

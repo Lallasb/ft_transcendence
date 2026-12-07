@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -55,20 +56,19 @@ public class SecurityConfig {
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     http
-        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-    //     .sessionManagement(session ->
-    // session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+        // .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .sessionManagement(session ->
+    session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
         .csrf(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(auth -> auth
         .requestMatchers(HttpMethod.POST, "/internal/auth/signin","/internal/auth/signup").permitAll()
         .requestMatchers(HttpMethod.GET, "/internal/auth/users/**").permitAll()
+        // .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
-
         .anyRequest().authenticated()
         // .anyRequest().permitAll()
         )
         .oauth2Login(oauth2 -> oauth2.successHandler(oAuth2SuccessHandler))
-
         .addFilterBefore(jwtFilter,UsernamePasswordAuthenticationFilter.class);
         
     return http.build();
