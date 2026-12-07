@@ -1,4 +1,4 @@
 package sudoku.gameServer.dto.response;
 
-public record PlayerGameResponse(int[][] grid, int mistakes, boolean finished) {
+public record PlayerGameResponse(int[][] grid, int clues, int mistakes, long time, boolean finished) {
 }

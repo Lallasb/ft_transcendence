@@ -36,8 +36,10 @@ public class Play {
         return score;
     }
     public Duration         getTime() {
-        if (!finished)
-            return Duration.ZERO;
+        if (!finished) {
+            Duration n = Duration.between(startTime, Instant.now());
+            return n;
+        }
         Duration d = Duration.between(startTime, endTime);
         return d;
     }

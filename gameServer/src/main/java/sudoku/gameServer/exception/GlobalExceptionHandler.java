@@ -21,4 +21,10 @@ public class GlobalExceptionHandler {
     public ErrorResponse handlePlayerNotInGame(PlayerNotInGameException ex) {
         return new ErrorResponse(ex.getMessage());
     }
+
+    @ExceptionHandler(PlayerNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handlePlayerNotInFound(PlayerNotFoundException ex) {
+        return new ErrorResponse(ex.getMessage());
+    }
 }

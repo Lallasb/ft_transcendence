@@ -15,7 +15,7 @@ public class LeaderboardController
 	private final RestClient restClient = RestClient.create();
 
 	@GetMapping 
-	public ResponseEntity<String> getLeaderboard(@RequestParam int size)
+	public ResponseEntity<String> getLeaderboard(@RequestParam(defaultValue = "10") int size)
 	{
 		return restClient.get()
 						.uri(LEADERBOARD_URL + "?size={size}", size)
