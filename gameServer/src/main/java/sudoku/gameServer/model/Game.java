@@ -37,6 +37,13 @@ public class Game {
 			return null;
 		return playerIds[i];
 	}
+	public boolean				IsPlayer(String playerId) {
+		for (int i = 0; i < NumPlayers; i++) {
+			if (playerId.equals(playerIds[i]))
+				return true;
+		}
+		return false;
+	}
 	public long					GetScore(String playerId) {
 		Play p = Players.get(playerId);
 		if (p == null || !p.IsFinished())
@@ -56,7 +63,12 @@ public class Game {
 			return true;
 		return false;
 	}
-
+	public String				getLevel() {
+		return levels[level - 1];
+	}
+	public int					GetLevel() {
+		return level;
+	}
 	int						LastPlayerStanding() {
 		int i = 0;
 		while (i < NumPlayers) {

@@ -40,10 +40,13 @@ public class GameService {
 		return new CreateGameResponse(g.getOriginalGrid(), g.getGameId());
 	}
 
-	public PlayerGameResponse	getPlayerGame(String gameId, String playerId) {
-		Game game = findGame(gameId);
+	public PlayerGameResponse	getPlayerGame(String playerId) {
+		Game game = store.playersGame(playerId);
+		if (game == null)
+			throw new GameNotFoundException("Game for player " + playerId + " not found");
 		Play p = findPlay(game, playerId);
-		return new PlayerGameResponse(p.GetGrid(), p.GetClueCount() ,p.GetMistakes(), p.getTime().toSeconds(), p.IsFinished());
+		return new PlayerGameResponse(game.getGameId(), game.getLevel(), game.getOriginalGrid(), p.GetGrid(),
+		p.GetMistakes(), p.getTime().toSeconds(), game.getPlayerIds());
 	}
 
 	public ProgressResponse		getGameProgress(String gameId) {

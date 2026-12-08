@@ -19,9 +19,9 @@ public class GridController {
 					rqBody.numPlayers(), rqBody.playerIds());
     }
 
-	@GetMapping("/internal/games/{id}/players/{playerId}")
-	public PlayerGameResponse getGame(@PathVariable String id, @PathVariable String playerId) {
-		return gameService.getPlayerGame(id, playerId);
+	@GetMapping("/internal/players/{playerId}/active-game")
+	public PlayerGameResponse getGame(@PathVariable String playerId) {
+		return gameService.getPlayerGame(playerId);
 	}
 
 	@GetMapping("/internal/games/{id}/progress")
