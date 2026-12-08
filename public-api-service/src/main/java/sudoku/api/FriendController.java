@@ -31,73 +31,90 @@ public class FriendController
 
 
 	@GetMapping ("/users/search")
-	public ResponseEntity<String> searchUsers(@RequestParam ("q") String q, @RequestParam (value = "limit", defaultValue = "10") int limit)
-	{
-		return restClient.get()
+	public ResponseEntity<String> searchUsers(@RequestParam ("q") String q,
+												@RequestParam (value = "limit", defaultValue = "10") int limit,
+												@RequestHeader(value = HttpHeaders.COOKIE, required = false) String cookie)
+	{	return restClient.get()
 						.uri(userServiceUrl + "/internal/auth/users/search?q={q}&limit={limit}", q, limit)
 						.retrieve()
 						.toEntity(String.class);
 	}
 
 	@PostMapping ("/friend-requests")
-	public ResponseEntity<String> sendRequestFriend(@RequestBody Map<String, String> requestBody, @RequestHeader(HttpHeaders.COOKIE) String cookie)
+	public ResponseEntity<String> sendRequestFriend(@RequestBody Map<String, Object> requestBody,
+												 @RequestHeader
+												 (value = HttpHeaders.COOKIE, required = false) String cookie)
 	{
 		return restClient.post()
 						.uri(friendServiceUrl + "/friend-requests")
-						.header(HttpHeaders.COOKIE, cookie)
+						.headers(h -> { if (cookie != null) h.set(HttpHeaders.COOKIE, cookie); })
 						.body(requestBody)
 						.retrieve()
 						.toEntity(String.class);
 	}
 
 	@GetMapping ("/users/friends")
-	public ResponseEntity<String> getFriends(@RequestHeader (HttpHeaders.COOKIE) String cookie)
+	public ResponseEntity<String> getFriends(@RequestHeader
+												(value = HttpHeaders.COOKIE, required = false) String cookie)
 	{
 		return restClient.get()
 						.uri(friendServiceUrl + "/users/friends")
-						.header(HttpHeaders.COOKIE, cookie)
+						.headers(h -> { if (cookie != null) h.set(HttpHeaders.COOKIE, cookie); })
 						.retrieve()
 						.toEntity(String.class);
 	}
 
 	@DeleteMapping ("/users/friends/{friendId}")
-	public ResponseEntity<Void> removeFriend(@PathVariable String friendId, @RequestHeader (HttpHeaders.COOKIE) String cookie)
+	public ResponseEntity<Void> removeFriend(@PathVariable String friendId, 
+											@RequestHeader(value = HttpHeaders.COOKIE, required = false) String cookie)
 	{
 		return restClient.delete()
 						.uri(friendServiceUrl + "/users/friends/{friendId}", friendId)
-						.header(HttpHeaders.COOKIE, cookie)
+						.headers(h -> { if (cookie != null) h.set(HttpHeaders.COOKIE, cookie); })
 						.retrieve()
 						.toBodilessEntity();
 	}
 
 	@GetMapping ("/friend-requests/incoming")
-	public ResponseEntity<String> getIncomingFriendRequests(@RequestHeader (HttpHeaders.COOKIE) String cookie)
+	public ResponseEntity<String> getIncomingFriendRequests(@RequestHeader
+															(value = HttpHeaders.COOKIE, required = false) String cookie)
 	{
 		return restClient.get()
 						.uri(friendServiceUrl + "/friend-requests/incoming")
-						.header(HttpHeaders.COOKIE, cookie)
+						.headers(h -> { if (cookie != null) h.set(HttpHeaders.COOKIE, cookie);})
 						.retrieve()
 						.toEntity(String.class);
 	}
 
 	@PostMapping ("/friend-requests/{requestId}/accept")
-	public ResponseEntity<String> acceptFriendRequest(@PathVariable String requestId , @RequestHeader (HttpHeaders.COOKIE) String cookie)
+	public ResponseEntity<String> acceptFriendRequest(@PathVariable String requestId ,
+													 @RequestHeader(value = HttpHeaders.COOKIE, required = false) String cookie)
 	{
 		return restClient.post()
 						.uri(friendServiceUrl + "/friend-requests/{requestId}/accept", requestId)
-						.header(HttpHeaders.COOKIE, cookie)
+						.headers(h -> { if (cookie != null) h.set(HttpHeaders.COOKIE, cookie);})
 						.retrieve()
 						.toEntity(String.class);
 	}
 
 
 	@PostMapping ("/friend-requests/{requestId}/decline")
-	public ResponseEntity<String> declineFriendRequest(@PathVariable String requestId , @RequestHeader (HttpHeaders.COOKIE) String cookie)
+	public ResponseEntity<String> declineFriendRequest(@PathVariable String requestId , 
+														@RequestHeader(value = HttpHeaders.COOKIE, required = false) String cookie)
 	{
 		return restClient.post()
 						.uri(friendServiceUrl + "/friend-requests/{requestId}/decline", requestId)
-						.header(HttpHeaders.COOKIE, cookie)
+						.headers(h -> {if (cookie != null) h.set(HttpHeaders.COOKIE, cookie);})
 						.retrieve()
 						.toEntity(String.class);
 	}
+	// @ExceptionHandler(HttpStatusCodeException.class)
+	// public ResponseEntity<String> handleDownstreamError(HttpStatusCodeException ex)
+	// {
+	// 	var response = ResponseEntity.status(ex.getStatusCode());
+	// 	var headers = ex.getResponseHeaders();
+	// 	if (headers != null && headers.getContentType() != null)
+	// 		response.contentType(headers.getContentType());
+	// 	return response.body(ex.getResponseBodyAsString());
+	// }
 }

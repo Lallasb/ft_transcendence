@@ -37,6 +37,8 @@ public class User {
     private String email;
     @Column(name = "password_hash")
     private String password;
+    @Column(name = "secret_answer")
+    private String secretAnswer;
 
     @Column(name = "created_at", insertable = false)//it was sended null 
     private LocalDateTime createdAt;
