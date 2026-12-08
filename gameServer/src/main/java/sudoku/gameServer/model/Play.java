@@ -2,6 +2,11 @@ package sudoku.gameServer.model;
 
 import java.time.Duration;
 import java.time.Instant;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 
 public class Play {
     String  PlayerId;
@@ -10,13 +15,12 @@ public class Play {
     int     mistakes;
     Instant startTime;
     Instant endTime;
+    int     initialClues;
     int     Clues;
-    int     hints;
     long     score;
     boolean finished;
     boolean win;
 
-    // public getters
     public int[][]          GetGrid() {
         return Grid;
     }
@@ -36,7 +40,7 @@ public class Play {
         return score;
     }
     public Duration         getTime() {
-        if (!finished) {
+        if (endTime == null) {
             Duration n = Duration.between(startTime, Instant.now());
             return n;
         }
@@ -44,6 +48,19 @@ public class Play {
         return d;
     }
 
+    void fail() {
+        if (finished)
+            return;
+        finished = true;
+        win = false;
+        endTime = Instant.now();
+    }
+    void                    DefaultWin() {
+        endTime = Instant.now();
+        finished = true;
+        win = true;
+        CalcScore();
+    }
     void 					IncrementClues(int row, int col, int val) {
         Grid[row][col] = val;
         Clues += 1;
@@ -55,10 +72,14 @@ public class Play {
         }
 	}
     long                     CalcScore() {
-        if (mistakes == 3)
+        if (mistakes >= 3) {
+            score = 0;
             return 0;
-        if (Clues != 81)
-            return (Clues - mistakes);
+        }
+        if (Clues != 81) {
+            score = Clues - initialClues - mistakes;
+            return score > 0 ? score : 0;
+        }
         Duration d = Duration.between(startTime, endTime);
         score = level * 1000;
         if (mistakes == 0)
@@ -67,7 +88,7 @@ public class Play {
             score += 500;
         if (level == 2 && d.getSeconds() <= 360)
             score += 1000;
-        if (level == 1 && d.getSeconds() <= 600)
+        if (level == 3 && d.getSeconds() <= 600)
             score += 2000;
         return score;
     }
@@ -93,8 +114,9 @@ public class Play {
         PlayerId = id;
         mistakes = 0;
         startTime = Instant.now();
+        endTime = null;
         Clues = clues;
-        hints = 0;
+        initialClues = clues;
         score = 0;
     }
 }
