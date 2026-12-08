@@ -557,7 +557,7 @@ public class Handler extends TextWebSocketHandler
 
 			//-----------------------------------------------ERROR----------------------------------------------
 			default: 
-				ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+				ctx.sendToSession(session,new TextMessage("{\"type\":\"UNSUPPORTED\",\"requestType\":\"" + type + "\"}"));
 				break;
 		}
 	}
