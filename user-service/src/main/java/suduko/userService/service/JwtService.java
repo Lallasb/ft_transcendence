@@ -14,6 +14,7 @@ import lombok.Data;
 import suduko.userService.entity.User;
 import suduko.userService.repository.UserRepository;
 
+
 @Service
 @Data 
 public class JwtService {

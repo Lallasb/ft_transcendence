@@ -31,13 +31,13 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;  
-    @Column(name = "username")
+    @Column(name = "username", nullable = false)
     private String username;  
-    @Column(name = "email")
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
-    @Column(name = "password_hash")
+    @Column(name = "password_hash",nullable = false)
     private String password;
-    @Column(name = "secret_answer")
+    @Column(name = "secret_answer")//nullable = false
     private String secretAnswer;
 
     @Column(name = "created_at", insertable = false)//it was sended null 

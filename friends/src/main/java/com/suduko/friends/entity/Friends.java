@@ -16,7 +16,7 @@ import lombok.Data;
 @Data
 public class Friends {
     @Id
-    @Column(name = "id")
+    @GeneratedValue(strategy = GenerationType.IDENTITY) 
     private Long id;  
     @Column(name = "sender_id")
     private Long senderId;  
@@ -24,7 +24,7 @@ public class Friends {
     private Long receiverId;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private FrienStatus status;
+    private FriendStatus status;
     @CreationTimestamp
     @Column(name = "created_at",nullable = false, updatable = false)
     private LocalDateTime createdAt;

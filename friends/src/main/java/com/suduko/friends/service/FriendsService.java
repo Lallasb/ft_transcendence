@@ -1,6 +1,7 @@
 package com.suduko.friends.service;
 
 import com.suduko.friends.entity.Friends;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

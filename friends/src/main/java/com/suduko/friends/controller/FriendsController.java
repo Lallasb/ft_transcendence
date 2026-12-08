@@ -4,21 +4,33 @@ package com.suduko.friends.controller;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.suduko.friends.repository;
-import com.suduko.friends.service.FriendsService;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import lombok.AllArgsConstructor;
+import com.suduko.friends.repository.FriendRepository;
+import com.suduko.friends.entity.Friends;
+import com.suduko.friends.enums.FriendStatus;
+import com.suduko.friends.service.FriendsService;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
 
 @RestController
 @RequestMapping("/")
 @AllArgsConstructor
 
-public class FriensController {
+public class FriendsController {
 
-    private final FriendRepository FriendRepository;
+    private final FriendRepository friendRepository;
     private final FriendsService friendsService;
 
     public record SendFriendRequestBody(Long toUserId){}
@@ -43,8 +55,8 @@ public class FriensController {
   
     private Optional<Friends> findPendingRequestFor(Long recevireID, Long requestId)
     {
-        return frienRepository.findById(requestId)
-        .filter(r -> recivedId.equals(r.getRecieverId()))
+        return friendRepository.findById(requestId)
+        .filter(r -> recevireID.equals(r.getReceiverId()))
         .filter(r -> r.getStatus() == FriendStatus.PENDING);
     }
     

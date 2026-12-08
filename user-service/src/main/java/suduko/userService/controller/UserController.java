@@ -127,9 +127,10 @@ public class UserController {
   }
 
 
-////////search users by username endpoint
+
   @GetMapping("/users/search")
-  public ResponseEntity<List<UserResponseDto>> searchUsers(@RequestParam("q") String query)
+  public ResponseEntity<List<UserResponseDto>> searchUsers(@RequestParam("q") String query,
+            @RequestParam(value = "limit", defaultValue = "10") int limit,  HttpServletRequest req)
   {
     var username = jwtService.getUsernameFromToken(req);
     if (username == null)
