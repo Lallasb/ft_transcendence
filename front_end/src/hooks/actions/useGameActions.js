@@ -10,8 +10,8 @@ export default function useGameActions({
   pauseTimer,
   journal,
 }) {
-  const resetGame = useCallback(() => {
-    resetSocketGame();
+  const resetGame = useCallback((options) => {
+    resetSocketGame(options);
     setSelectedCell(0);
     resetTimer();
   }, [resetSocketGame, setSelectedCell, resetTimer]);

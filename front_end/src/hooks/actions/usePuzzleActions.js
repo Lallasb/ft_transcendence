@@ -21,6 +21,8 @@ export default function usePuzzleActions({
   pauseTimer,
   resetTimer,
   setView,
+  markSessionJoined,
+  clearSessionJoined,
 }) {
   return useCallback(async (difficulty, force = false) => {
     if (
@@ -29,7 +31,10 @@ export default function usePuzzleActions({
       (!force && (ACTIVE_MATCH_PHASES.includes(matchPhase) || difficulty === level))
     ) return;
 
-    if (sessionActive) endSession();
+    if (sessionActive) {
+      clearSessionJoined?.();
+      endSession();
+    }
     setLevelLoading(true);
     setPuzzleError("");
     pauseTimer();
@@ -46,19 +51,6 @@ export default function usePuzzleActions({
             },
             { responseType: "game.started", errorType: "game.error" },
           );
-      if (
-        typeof puzzle?.gameId !== "string" ||
-        !puzzle.gameId ||
-        !Array.isArray(puzzle.grid) ||
-        puzzle.grid.length !== 9 ||
-        !puzzle.grid.every((row) =>
-          Array.isArray(row) &&
-          row.length === 9 &&
-          row.every((value) => Number.isInteger(value) && value >= 0 && value <= 9),
-        )
-      ) {
-        throw new Error("The puzzle service returned an invalid game.");
-      }
 
       const initialGrid = puzzle.grid.map((row) =>
         row.map((value) =>
@@ -73,6 +65,7 @@ export default function usePuzzleActions({
       })) {
         throw new Error("The puzzle service did not return a game ID.");
       }
+      if (userId != null) markSessionJoined?.();
       setSelectedCell(0);
       resetTimer();
       setView("play");
@@ -100,5 +93,7 @@ export default function usePuzzleActions({
     pauseTimer,
     resetTimer,
     setView,
+    markSessionJoined,
+    clearSessionJoined,
   ]);
 }

@@ -8,6 +8,7 @@ export default function useMatchActions({
   grid,
   level,
   changeLevel,
+  resetGame,
   lang,
 }) {
   const confirm = useCallback(
@@ -17,10 +18,15 @@ export default function useMatchActions({
 
   const restart = useCallback(() => {
     if (!sessionActive) return;
+    if (match.match?.phase === "live" && match.match.mode !== "solo") return;
     if (!confirm("restartAsk")) return;
+    if (!match.match || match.match.mode === "solo") {
+      resetGame({ preserveMistakes: true });
+      return;
+    }
     if (matchPhase !== "idle") match.leave({ deferGameLeave: true });
-    changeLevel(level, true);
-  }, [sessionActive, confirm, matchPhase, match.leave, changeLevel, level]);
+    changeLevel(match.match?.level ?? level, true);
+  }, [sessionActive, match.match, confirm, matchPhase, match.leave, changeLevel, resetGame, level]);
 
   const findMatch = useCallback(() => {
     const hasProgress = grid.some((row) =>

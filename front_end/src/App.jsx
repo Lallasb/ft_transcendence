@@ -10,6 +10,7 @@ import MatchBar from "./components/MatchBar.jsx";
 import Tournament from "./components/Tournament.jsx";
 import ProfileModal from "./components/ProfileModal.jsx";
 import AuthModal from "./components/AuthModal.jsx";
+import GameResult from  "./components/GameResultCard.jsx"
 import useTimer from "./hooks/useTimer.js";
 import usePreferences from "./hooks/usePreferences.js";
 import useJournal from "./hooks/useJournal.js";
@@ -48,13 +49,13 @@ export default function App() {
   const [level, setLevel] = useState("Medium");
   const [levelLoading, setLevelLoading] = useState(false);
   const [puzzleError, setPuzzleError] = useState("");
-  
   const [authOpen, setAuthOpen] = useState(
     () => window.location.pathname === "/login",
   );
   const openAuth = useCallback(() => setAuthOpen(true), []);
   const [profile, setProfile] = useState(null);
   const [selectedCell, setSelectedCell] = useState(0);
+  const [won,setwon] = useState(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -78,7 +79,6 @@ export default function App() {
           setAuthResolved(true);
         } else {
           console.error("Could not restore authentication session", error);
-          setPuzzleError("Could not verify your account session. Please reload and try again.");
         }
       });
 
@@ -139,7 +139,7 @@ export default function App() {
   // End the match after three mistakes.
   useEffect(() => {
     if (mistakes < 3 || matchPhase !== "live") return;
-
+    setwon("lose");
     match.leave();
     finishGame({
       id: `game-${Date.now()}`,
@@ -167,6 +167,8 @@ export default function App() {
     pauseTimer: timer.resetAndPause,
     resetTimer: timer.reset,
     setView,
+    markSessionJoined: match.markSessionJoined,
+    clearSessionJoined: match.clearSessionJoined,
   });
 
   const { restart, findMatch } = useMatchActions({
@@ -176,8 +178,10 @@ export default function App() {
     grid,
     level,
     changeLevel,
+    resetGame,
     lang: prefs.lang,
   });
+
   const pickMatchMode = useCallback((mode) => {
     if (user && !gameSocket.ready) return;
     if (!user) {
@@ -190,7 +194,10 @@ export default function App() {
       return;
     }
     if (!["none", "restored", "missing"].includes(match.sessionStatus)) return;
-    if (sessionActive) endSession();
+    if (sessionActive) {
+      match.clearSessionJoined();
+      endSession();
+    }
     return match.play(mode);
   }, [
     gameSocket.ready,
@@ -211,10 +218,8 @@ const chooseLevel = useCallback((difficulty) => {
       setLevel(difficulty);
       return;
     }
-    if (
-      difficulty !== level &&
-      !window.confirm(tr(prefs.lang, "restartAsk"))
-    ) return;
+    if (difficulty !== level && !window.confirm(tr(prefs.lang, "restartAsk"))) 
+       return;
     return changeLevel(difficulty);
   }, [sessionActive, level, setLevel, changeLevel, prefs.lang]);
 
@@ -243,7 +248,8 @@ const chooseLevel = useCallback((difficulty) => {
 
   useEffect(() => {
     if (!gameCompleted) return;
-
+    setwon(gameWon ? "won" : "lose");
+    match.clearSessionJoined();
     journal.add({
       id: `game-${Date.now()}`,
       at: new Date().toISOString(),
@@ -257,10 +263,11 @@ const chooseLevel = useCallback((difficulty) => {
         clearGame();
     setSelectedCell(0);
     timer.resetAndPause();
-  }, [gameCompleted, gameWon, clearGame, journal.add, level, matchPhase, timer.seconds, timer.resetAndPause]);
+  }, [gameCompleted, gameWon, clearGame, journal.add, level, matchPhase, timer.seconds, timer.resetAndPause, match.clearSessionJoined]);
 
   const onSignedOut = useCallback(() => {
     match.leave({ deferGameLeave: true });
+    match.clearSessionJoined();
     if (sessionActive) endSession();
     gameSocket.disconnect();
   }, [match.leave, sessionActive, endSession, gameSocket.disconnect]);
@@ -370,7 +377,11 @@ const chooseLevel = useCallback((difficulty) => {
                     levelDisabled={
                       !sessionResolved || ["choosing", "searching", "live"].includes(matchPhase)
                     }
-                    restartDisabled={!sessionActive || levelLoading}
+                    restartDisabled={
+                      !sessionActive ||
+                      levelLoading ||
+                      (match.match?.phase === "live" && match.match.mode !== "solo")
+                    }
                     levelLoading={levelLoading}
                     puzzleError={puzzleError}
                     gameError={gameError}
@@ -419,13 +430,17 @@ const chooseLevel = useCallback((difficulty) => {
           <AuthModal
             onClose={closeAuth}
             onAuthenticated={(sessionUser) => {
-              if (sessionActive) endSession();
+              if (sessionActive) {
+                match.clearSessionJoined();
+                endSession();
+              }
               setUser(sessionUser);
               prefs.setName(sessionUser.username ?? sessionUser.name ?? null);
               authenticate();
             }}
           />
         )}
+        {won && <GameResult  gameresult={won} onBack={()=>(setwon(null))}/>}
       </div>
     </I18n.Provider>
   );
