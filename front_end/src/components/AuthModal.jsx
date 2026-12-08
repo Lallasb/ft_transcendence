@@ -1,6 +1,13 @@
 import { useEffect } from "react";
 import { useT } from "../i18n.jsx";
 import useAuthen from "../hooks/useauthen.js";
+
+const SECURITY_QUESTIONS = [
+  ["FIRST_PET", "securityQuestionPet"],
+  ["FIRST_SCHOOL", "securityQuestionSchool"],
+  ["BIRTH_CITY", "securityQuestionCity"],
+];
+
 const Oauth = [
   {
     id: 'google',
@@ -108,11 +115,26 @@ export default function AuthModal({ onClose, onAuthenticated }) {
             autoComplete={isSignUp ? "new-password" : "current-password"}
           />
           {isSignUp && (
-            <Field
-              label={t("secret")}
-              value={form.answer}
-              onChange={setField("answer")}
-            />
+            <>
+              <label className="block text-[10px] text-muted">
+                {t("securityQuestion")}
+                <select
+                  value={form.question}
+                  onChange={setField("question")}
+                  className="mt-1 w-full rounded-md border border-line bg-paper px-2.5 py-2 text-[12px] text-ink outline-none focus:border-accent"
+                >
+                  <option value="">{t("selectSecurityQuestion")}</option>
+                  {SECURITY_QUESTIONS.map(([value, label]) => (
+                    <option key={value} value={value}>{t(label)}</option>
+                  ))}
+                </select>
+              </label>
+              <Field
+                label={t("secret")}
+                value={form.answer}
+                onChange={setField("answer")}
+              />
+            </>
           )}
           <div className="flex justify-center ">
               <div className="h-px w-1/2 bg-gradient-to-r from-line via-line/70 to-card"></div>

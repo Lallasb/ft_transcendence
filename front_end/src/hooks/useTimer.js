@@ -18,6 +18,12 @@ export default function useTimer(startAt = 0, initiallyPaused = true) {
     setPaused(false);
   }, []);
 
+  // Restore the elapsed time reported by the server.
+  const restore = useCallback((elapsedSeconds) => {
+    setSeconds(Math.max(0, Math.floor(elapsedSeconds) || 0));
+    setPaused(false);
+  }, []);
+
   const resetAndPause = useCallback(() => {
     setSeconds(0);
     setPaused(true);
@@ -25,5 +31,5 @@ export default function useTimer(startAt = 0, initiallyPaused = true) {
 
   const hitLimit = seconds > TIME_LIMIT_SECONDS;
 
-  return { seconds, paused, setPaused, reset, resetAndPause, hitLimit };
+  return { seconds, paused, setPaused, reset, restore, resetAndPause, hitLimit };
 }

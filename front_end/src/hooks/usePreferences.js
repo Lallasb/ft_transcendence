@@ -4,7 +4,6 @@ import useStoredState from "./useStoredState.js";
 const RTL_LANG = ["ar"];
 
 export default function usePreferences() {
-
   const [lang, setLang] = useStoredState("Guest-lang", "en");
   const [storedThemeMode, setStoredThemeMode] = useStoredState("Guest-theme-mode", null);
   const [name, setName] = useState(null);
@@ -18,6 +17,7 @@ export default function usePreferences() {
     }
     setStoredThemeMode(mode);
   };
+
   const setDark = (value) => setThemeMode(value ? "dark" : "light");
 
   useEffect(() => {
@@ -37,5 +37,4 @@ export default function usePreferences() {
     name,
     setName,
   };
-
 }

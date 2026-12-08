@@ -4,6 +4,7 @@ import { tr } from "../../i18n.jsx";
 export default function useMatchActions({
   match,
   matchPhase,
+  sessionActive,
   grid,
   level,
   changeLevel,
@@ -14,21 +15,20 @@ export default function useMatchActions({
     [lang],
   );
 
-  const startMatch = useCallback(() => match.start(), [match.start]);
-
   const restart = useCallback(() => {
+    if (!sessionActive) return;
     if (!confirm("restartAsk")) return;
-    if (matchPhase !== "idle") match.leave();
+    if (matchPhase !== "idle") match.leave({ deferGameLeave: true });
     changeLevel(level, true);
-  }, [confirm, matchPhase, match.leave, changeLevel, level]);
+  }, [sessionActive, confirm, matchPhase, match.leave, changeLevel, level]);
 
   const findMatch = useCallback(() => {
     const hasProgress = grid.some((row) =>
       row.some((cell) => ["correct", "error", "pending"].includes(cell.status)),
     );
     if (hasProgress && !confirm("restartAsk")) return;
-    startMatch();
-  }, [grid, confirm, startMatch]);
+    match.start();
+  }, [grid, confirm, match.start]);
 
   return { restart, findMatch };
 }
