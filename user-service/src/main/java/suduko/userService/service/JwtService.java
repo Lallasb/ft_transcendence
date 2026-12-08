@@ -10,23 +10,28 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import lombok.AllArgsConstructor;
+import lombok.Data;
 import suduko.userService.entity.User;
+import suduko.userService.repository.UserRepository;
 
 @Service
+@Data 
 public class JwtService {
     @Value("${spring.jwt.secret}")
     private String secret;
-    public String generateToken(String username)
+    private final UserRepository userRepository;
+    public String generateToken(Long id)
     {
         return Jwts.builder()
-            // .subject(String.valueOf(id))
-            .subject(username)
+            .subject(String.valueOf(id))
+            // .subject(username)
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
             .signWith(Keys.hmacShaKeyFor(secret.getBytes()))
                 .compact();
     }
+    //   .expiration(new Date(System.currentTimeMillis() + 3600000)) // 1 hour
+            // .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
     
 //validate
 
@@ -51,6 +56,10 @@ public class JwtService {
 public String getUsernameFromToken(HttpServletRequest req)
 {
     var header = req.getCookies();
+    if (header == null)
+    {
+        return null;
+    }
       String token = null;
         for (Cookie c : req.getCookies())
         {
@@ -60,12 +69,27 @@ public String getUsernameFromToken(HttpServletRequest req)
                 break;
             }
         }
-   var claims = Jwts.parser()
+        if (token == null)
+        {
+            return null;
+        }
+    try
+    {
+        var claims = Jwts.parser()
             .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
             .build()
             .parseSignedClaims(token)
             .getPayload();
-            return claims.getSubject();
+        Long id = Long.parseLong(claims.getSubject());
+        return userRepository.findById(id)
+            .map(User::getUsername)
+            .orElse(null);
+    }
+    catch (JwtException | IllegalArgumentException e)
+    {
+        return null;
+    }
+
 }
 public String getUsernameFromToken(String token)
 {
