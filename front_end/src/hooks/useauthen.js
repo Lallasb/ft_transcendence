@@ -1,14 +1,17 @@
 import { useCallback, useState } from "react";
 import { authApi } from "../api/authApi.js";
+import { useT } from "../i18n.jsx";
 
 const INITIAL_FORM = {
   username: "",
   email: "",
   password: "",
+  question: "",
   answer: "",
 };
 
 export default function useAuthen({ onAuthenticated } = {}) {
+  const t = useT();
   const [mode, setMode] = useState("in");
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState("");
@@ -40,11 +43,22 @@ export default function useAuthen({ onAuthenticated } = {}) {
 
     setError("");
     setIsConflict(false);
+    if (isSignUp && (!form.question || !form.answer.trim())) {
+      setError(t("securityQuestionAnswerRequired"));
+      return;
+    }
+
     setIsSubmitting(true);
     let user;
     try {
       user = isSignUp
-        ? await authApi.signUp(form.username, form.email, form.password, form.answer)
+        ? await authApi.signUp(
+            form.username,
+            form.email,
+            form.password,
+            form.question,
+            form.answer,
+          )
         : await authApi.signIn(form.username, form.password);
     } catch (error) {
       if (error.status === 409) {
@@ -59,7 +73,7 @@ export default function useAuthen({ onAuthenticated } = {}) {
     }
 
     onAuthenticated?.(user);
-  }, [form, isSignUp, isSubmitting, onAuthenticated]);
+  }, [form, isSignUp, isSubmitting, onAuthenticated, t]);
 
   return {
     mode,

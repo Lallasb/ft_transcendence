@@ -17,11 +17,10 @@ export default function useLeaderboard(user) {
     leaderboardApi.getPlayers(37)
       .then((leaderboard) => {
         if (cancelled) return;
-        const items = Array.isArray(leaderboard) ? leaderboard : null;
-        if (!items) {
+        if (!Array.isArray(leaderboard)) {
           throw new Error("Leaderboard response was not a list of players.");
         }
-        setPlayers(items);
+        setPlayers(leaderboard);
       })
       .catch((requestError) => {
         if (!cancelled) setError(requestError);
@@ -30,15 +29,6 @@ export default function useLeaderboard(user) {
         if (!cancelled) setLoading(false);
       });
 
-    if (user) {
-      leaderboardApi.getStanding()
-        .then((currentStanding) => {
-          if (!cancelled) setStanding(currentStanding);
-        })
-        .catch((requestError) => {
-          if (!cancelled) setError(requestError);
-        });
-    }
 
     return () => {
       cancelled = true;

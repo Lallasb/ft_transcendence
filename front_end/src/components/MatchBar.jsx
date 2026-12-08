@@ -41,6 +41,9 @@ export default function MatchBar({
 
   if (m.phase === "live") {
     const players = m.players ?? [];
+    const totalProgress = Number.isInteger(m.totalProgress)
+      ? Math.max(0, m.totalProgress)
+      : 81;
 
     return (
       <section className="mb-3 rounded-md border border-line bg-card p-3">
@@ -49,26 +52,28 @@ export default function MatchBar({
         </p>
         <ul className="space-y-2.5">
           {players.map((player) => {
-            const progress = Math.max(0, Math.min(81, player.progress ?? 0));
-            const remaining = 81 - progress;
+            const progress = Math.max(0, Math.min(totalProgress, player.progress ?? 0));
+            const remaining = totalProgress - progress;
 
             return (
               <li key={player.id}>
                 <div className="mb-1 flex items-center justify-between gap-3 text-[10px]">
                   <span className="truncate font-medium">{player.name}</span>
-                  <span className="shrink-0 text-muted">{progress} / 81</span>
+                  <span className="shrink-0 text-muted">{progress} / {totalProgress}</span>
                 </div>
                 <div
                   role="progressbar"
                   aria-label={`${player.name} puzzle cells remaining`}
                   aria-valuemin={0}
-                  aria-valuemax={81}
+                  aria-valuemax={totalProgress}
                   aria-valuenow={remaining}
                   className="h-1.5 overflow-hidden rounded-full bg-tint2"
                 >
                   <div
                     className="h-full rounded-full bg-accent transition-[width] duration-300"
-                    style={{ width: `${(remaining / 81) * 100}%` }}
+                    style={{
+                      width: `${totalProgress === 0 ? 0 : (remaining / totalProgress) * 100}%`,
+                    }}
                   />
                 </div>
               </li>

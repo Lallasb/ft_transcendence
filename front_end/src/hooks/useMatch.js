@@ -1,29 +1,202 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useGameSocket } from "../websocket/GameSocketContext.jsx";
 
 const MATCH_MODES = ["solo", "duo", "trio"];
+const READY_SESSION_STATUSES = ["none", "restored", "missing"];
+const ACTIVE_MATCH_PHASES = ["choosing", "searching", "live"];
 
-const toInitialGrid = (grid) => {
-  return grid.map((row) =>
+//  store  the user as  in game before refresh  
+const sessionJoinedKey = (userId) => `well.game-session.joined:${String(userId)}`;
+const hasJoinedSession = (userId) => {
+  try {
+    return localStorage.getItem(sessionJoinedKey(userId)) === "true";
+  } catch {
+    return false;
+  }
+};
+const setJoinedSession = (userId, joined) => {
+  try {
+    if (joined) localStorage.setItem(sessionJoinedKey(userId), "true");
+    else localStorage.removeItem(sessionJoinedKey(userId));
+  } catch {
+  }
+};
+
+const toInitialGrid = (grid) =>
+  grid.map((row) =>
     row.map((value) =>
-      value
-        ? { value, status: "given", result: "correct" }
+      Number(value)
+        ? { value: Number(value), status: "given", result: "correct" }
         : { value: "", status: "empty", result: "" },
     ),
   );
-};
 
-export default function useMatch({ onStart, onFinish, level, userId, userName } = {}) {
-  const { send, subscribe, startGame, endSession } = useGameSocket();
+const toCurrentGrid = (initial, board) =>
+  initial.map((row, r) =>
+    row.map((cell, c) => {
+      if (cell.status === "given") return cell;
+      const value = Number(board[r][c]) || 0;
+      return value
+        ? { value, status: "correct", result: "correct" }
+        : { value: "", status: "empty", result: "" };
+    }),
+  );
+
+export default function useMatch({gameSocket,onStart,onFinish,onRestore,
+  onSessionRestoreError,
+  authResolved,
+  level,
+  userId,
+  userName,
+}) {
+  
+  const {
+    send,
+    request,
+    subscribe,
+    startGame,
+    restoreGame,
+    restoreMatch,
+    endSession,
+    clearGame,
+    connected,
+    ready,
+  } = gameSocket;
   const [match, setMatch] = useState(null);
   const [winners, setWinners] = useState([]);
+  const [sessionStatus, setSessionStatus] = useState("waiting");
+  const [resumeAttempt, setResumeAttempt] = useState(0);
   const matchRef = useRef(null);
   const initialProgressRef = useRef(0);
+  const initialGridRef = useRef(null);
+  const hasResumedRef = useRef(false);
+  const restoringRef = useRef(false);
+  const gameSocketRef = useRef(gameSocket);
+  const callbacksRef = useRef({});
+  const markSessionJoined = useCallback(() => {
+    if (userId != null) setJoinedSession(userId, true);
+  }, [userId]);
+  const clearSessionJoined = useCallback(() => {
+    if (userId != null) setJoinedSession(userId, false);
+  }, [userId]);
+  gameSocketRef.current = gameSocket;
+  callbacksRef.current = { onRestore, onSessionRestoreError };
 
   const updateMatch = useCallback((next) => {
     matchRef.current = next;
     setMatch(next);
   }, []);
+
+  useEffect(() => {
+    if (!authResolved) return;
+    if (userId == null) {
+      restoringRef.current = false;
+      hasResumedRef.current = false;
+      updateMatch(null);
+      setSessionStatus("none");
+      return;
+    }
+    if (!hasJoinedSession(userId)) {
+      restoringRef.current = false;
+      hasResumedRef.current = false;
+      updateMatch(null);
+      setSessionStatus("none");
+      return;
+    }
+    if (!connected || !ready) {
+      setSessionStatus("waiting");
+      return;
+    }
+    if (restoringRef.current) return;
+    let active = true;
+    restoringRef.current = true;
+    setSessionStatus("restoring");
+// reuest  to resume the game
+    request(
+      "game.resume",
+      {},
+      { responseType: "game.session", errorType: "game.error" },
+    ).then((session) => {
+      if (!active) return;
+      if (session.kind === "none") {
+        setJoinedSession(userId, false);
+        const hadActiveSession = hasResumedRef.current &&
+          gameSocketRef.current.sessionActive;
+        hasResumedRef.current = true;
+        if (hadActiveSession) {
+          gameSocketRef.current.clearGame();
+          updateMatch(null);
+          setSessionStatus("missing");
+        } else {
+          setSessionStatus("none");
+        }
+        return;
+      }
+
+      const sessionLevel = session.level ?? "Medium";
+      const seconds = Math.max(0, Math.floor(Number(session.elapsedSeconds ?? session.seconds) || 0));
+      if (session.kind === "solo") {
+ 
+        if (!gameSocketRef.current.restoreGame(session)) {
+          throw new Error("Could not restore the solo game.");
+        }
+        updateMatch(null);
+        callbacksRef.current.onRestore?.({ seconds, level: sessionLevel });
+        setSessionStatus("restored");
+        setJoinedSession(userId, true);
+        hasResumedRef.current = true;
+        return;
+      }
+
+      const initialGrid = toInitialGrid(session.initialGrid);
+      const currentGrid = toCurrentGrid(initialGrid, session.grid);
+ 
+      const initialProgress = Number(session.initialProgress) || 0;
+      const players = Array.isArray(session.players)
+        ? session.players.filter((player) => player && player.id != null).map((player) => ({
+            ...player,
+            id: String(player.id),
+            progress: Number(player.progress ?? initialProgress),
+          }))
+        : [];
+
+      initialGridRef.current = initialGrid;
+      initialProgressRef.current = initialProgress;
+      updateMatch({
+        phase: "live",
+        id: session.gameId,
+        mode: MATCH_MODES.includes(session.mode) ? session.mode : "duo",
+        players,
+        level: sessionLevel,
+      });
+      gameSocketRef.current.restoreMatch({
+        gameId: session.gameId,
+        initialGrid,
+        grid: currentGrid,
+        mistakes: session.mistakes,
+      });
+
+      callbacksRef.current.onRestore?.({
+        grid: currentGrid,
+        initialGrid,
+        seconds,
+        level: sessionLevel,
+      });
+      setSessionStatus("restored");
+      setJoinedSession(userId, true);
+      hasResumedRef.current = true;
+    }).catch((error) => {
+      if (!active) return;
+      setSessionStatus("error");
+      callbacksRef.current.onSessionRestoreError?.(error);
+    }).finally(() => {
+      if (active) restoringRef.current = false;
+    });
+
+    return () => {
+      active = false;
+      restoringRef.current = false;
+    };
+  }, [connected, authResolved, ready, userId, request, updateMatch, resumeAttempt]);
 
   useEffect(() => {
     const offReady = subscribe("MATCH_READY", (message) => {
@@ -41,19 +214,6 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
       }
 
       const puzzle = message.grid ?? message.initialGrid;
-      if (
-        !Array.isArray(puzzle) ||
-        puzzle.length !== 9 ||
-        puzzle.some((row) => !Array.isArray(row) || row.length !== 9)
-      ) {
-        updateMatch({
-          ...current,
-          phase: "error",
-          error: "The server returned an invalid puzzle.",
-        });
-        return;
-      }
-
       const initialProgress = Number(message.initialProgress) || 0;
       const players = Array.isArray(message.players)
         ? message.players.map((player) => ({
@@ -63,14 +223,18 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
           }))
         : [];
       initialProgressRef.current = initialProgress;
+      const initialGrid = toInitialGrid(puzzle);
+      initialGridRef.current = initialGrid;
+      const matchLevel = message.level ?? current.level ?? level;
       updateMatch({
         ...current,
         id: gameId,
         phase: "live",
         mode: message.mode ?? current.mode,
+        level: matchLevel,
         players,
       });
-      if (!startGame(gameId, toInitialGrid(puzzle))) {
+      if (!startGame(gameId, initialGrid)) {
         updateMatch({
           ...current,
           phase: "error",
@@ -78,7 +242,8 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
         });
         return;
       }
-      onStart?.();
+      markSessionJoined();
+      onStart?.({ ...message, level: matchLevel });
     });
 
     const offFinished = subscribe("MATCH_FINISHED", (message) => {
@@ -90,11 +255,12 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
         current.players?.find(
           (player) => String(player.id) === String(winnerId),
         )?.name ?? winnerId ?? null;
-      const matchId = message.gameId ;
+      const matchId = message.gameId;
       setWinners((items) =>
         [{ name: winner ?? "Unknown winner", matchId }, ...items].slice(0, 10),
       );
       endSession();
+      clearSessionJoined();
       onFinish?.({ ...message, matchId, user: winner });
       updateMatch({
         ...current,
@@ -119,20 +285,15 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
       });
     });
 
-    const offAlreadyQueued = subscribe("ALREADY_QUEUED", () => {
-      const current = matchRef.current;
-      if (!current) return;
-      updateMatch({
-        ...current,
-        phase: "error",
-        error: "You are already in the matchmaking queue.",
-      });
-    });
 
     const offCancelled = subscribe("MATCH_CANCELLED", (message) => {
       const current = matchRef.current;
-      if (current?.phase !== "live" || message.gameId !== current.id) return;
+      if (
+        current?.phase !== "live" ||
+        message.gameId !== current.id
+      ) return;
       endSession();
+      clearSessionJoined();
       updateMatch({
         ...current,
         phase: "error",
@@ -142,10 +303,8 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
 
     const updatePlayerProgress = (message) => {
       const current = matchRef.current;
-      if (
-        current?.phase !== "live" ||
-        (message.gameId && message.gameId !== current.id)
-      ) return;
+      if (current?.phase !== "live" || message.gameId !== current.id)
+         return;
 
       const playerId = message.playerId ?? message.userId ?? message.id;
       if (playerId == null) return;
@@ -155,6 +314,7 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
       const name = message.name ;
       const players = current.players ?? [];
       const playerExists = players.some((player) => player.id === id);
+
       const currentProgress = Number(
         players.find((player) => player.id === id)?.progress ??
         initialProgressRef.current,
@@ -192,22 +352,23 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
       offFinished();
       offQueueLeft();
       offError();
-      offAlreadyQueued();
       offCancelled();
       offResult();
       offOpponentMove();
     };
-  }, [onStart, onFinish, subscribe, startGame, endSession, updateMatch, userId, userName]);
+  }, [onStart, onFinish, subscribe, startGame, endSession, updateMatch, level, userId, userName, markSessionJoined, clearSessionJoined]);
 
   const start = useCallback(() => {
     const current = matchRef.current;
-    if (["choosing", "searching", "live"].includes(current?.phase)) return;
+    if (!READY_SESSION_STATUSES.includes(sessionStatus)) return;
+    if (ACTIVE_MATCH_PHASES.includes(current?.phase)) return;
     updateMatch({ phase: "choosing", id: null });
-  }, [updateMatch]);
+  }, [sessionStatus, updateMatch]);
 
   const play = useCallback(
     (mode) => {
       const current = matchRef.current;
+      if (!READY_SESSION_STATUSES.includes(sessionStatus)) return;
       if (current?.phase !== "choosing" || !MATCH_MODES.includes(mode)) return;
 
       if (!send("QUEUE_JOIN", { mode, level })) {
@@ -220,18 +381,34 @@ export default function useMatch({ onStart, onFinish, level, userId, userName } 
       }
       updateMatch({ ...current, phase: "searching", mode });
     },
-    [send, updateMatch, level],
+    [send, updateMatch, level, sessionStatus],
   );
 
-  const leave = useCallback(() => {
+  const retrySession = useCallback(() => {
+    if (!authResolved) return;
+    setResumeAttempt((attempt) => attempt + 1);
+  }, [authResolved]);
+
+  const leave = useCallback(({ deferGameLeave = false } = {}) => {
     const current = matchRef.current;
     if (current?.phase === "searching" || current?.phase === "error") {
       send("QUEUE_LEAVE");
     } else if (current?.phase === "live") {
-      endSession();
+      if (!deferGameLeave) endSession();
     }
+    clearSessionJoined();
     updateMatch(null);
-  }, [send, endSession, updateMatch]);
+  }, [send, endSession, updateMatch, clearSessionJoined]);
 
-  return { match, winners, start, play, leave };
+  return {
+    match,
+    winners,
+    sessionStatus,
+    start,
+    play,
+    leave,
+    retrySession,
+    markSessionJoined,
+    clearSessionJoined,
+  };
 }

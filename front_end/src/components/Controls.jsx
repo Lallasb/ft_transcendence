@@ -15,7 +15,6 @@ const Btn = ({ children, on, className = "", ...rest }) => (
 export default function Controls({
   selectedValue,
   filled,
-  onFilledChange,
   mistakes = 0,
   gameActive = false,
   canUndo = false,
@@ -25,13 +24,8 @@ export default function Controls({
   onErase,
 }) {
   const t = useT();
-  const applyFilledDelta = (delta) => {
-    if (!delta || !onFilledChange) return;
-    onFilledChange((current) => Math.max(0, Math.min(81, current + delta)));
-  };
-
   const handleAction = async (action) => {
-    applyFilledDelta(await action());
+    await action();
   };
   
     return (

@@ -8,9 +8,8 @@ export const socialApi = {
     apiRequest(`/api/users/friends`),
 
   removeFriend: (friendId) =>
-    apiRequest(`/api/users/friends/`, {
+    apiRequest(`/api/users/friends/${encodeURIComponent(friendId)}`, {
       method: "DELETE",
-      friendId : friendId,
     }),
 
   updateUsername: (username) =>
@@ -19,25 +18,15 @@ export const socialApi = {
       body: JSON.stringify({ username }),
     }),
 
+  updateAvatar: (file) => {
+    const body = new FormData();
+    body.append("avatar", file);
+    return apiRequest("/api/auth/users/me/avatar", {
+      method: "PUT",
+      body,
+    });
+  },
+
   getFriendRequests: () =>                       
     apiRequest(`/api/friend-requests/incoming`),
-
-  sendFriendRequest: (toUserId) =>
-    apiRequest(`/api/friend-requests`, {
-      method: "POST",
-      body: JSON.stringify({ toUserId }),
-    }),
-
-  acceptFriendRequest: (requestId) =>
-    apiRequest(`/api/friend-requests/${encodeURIComponent(requestId)}/accept`, {
-      method: "POST",
-    }),
-
-  declineFriendRequest: (requestId) =>
-    apiRequest(`/api/friend-requests/${encodeURIComponent(requestId)}/decline`, {
-      method: "POST",
-    }),
-
-  getDeclinedFriendRequests: () =>
-    apiRequest(`/api/friend-requests/declined`),
 };

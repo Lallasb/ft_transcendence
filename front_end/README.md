@@ -6,14 +6,18 @@ requests, chat, and matchmaking screens.
 
 ## Backend integration
 
-The frontend uses REST clients for authentication, puzzles, profiles, social
-features, the leaderboard, and the game journal. The game and chat clients use
-the shared WebSocket connection. These flows require the backend routes and
-message contracts to match the corresponding clients in `src/api` and
-`src/websocket`.
+The frontend uses a shared authenticated WebSocket connection for solo and
+multiplayer gameplay, chat, and live friend-request notifications. The
+WebSocket event names, payloads, and server-authoritative game-session resume
+flow are documented in
+[WEBSOCKET_CONTRACT.md](./WEBSOCKET_CONTRACT.md). The backend must implement
+that contract. Active game boards are not persisted in browser storage;
+refresh recovery depends on the backend returning the active session.
 
-Friend challenges still require a backend event contract for sending,
-accepting, declining, and starting a challenge.
+REST remains in use for authentication, profiles, friend lists, loading
+pending friend requests, the leaderboard, and the game journal. The game
+lifecycle (creation, moves, and session resume), friend-request creation and
+responses, chat, and live notifications are WebSocket-driven.
 
 ## Development and release check
 

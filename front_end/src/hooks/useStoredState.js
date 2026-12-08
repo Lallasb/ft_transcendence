@@ -11,7 +11,10 @@ export default function useStoredState(key, fallback) {
   });
 
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+    }
   }, [key, value]);
 
   return [value, setValue];

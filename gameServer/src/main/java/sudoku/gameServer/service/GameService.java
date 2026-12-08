@@ -11,9 +11,6 @@ import sudoku.gameServer.repository.GameStore;
 import sudoku.gameServer.dto.response.*;
 import sudoku.gameServer.exception.*;
 
-/*
-
-*/
 
 @Service 
 public class GameService {
@@ -43,10 +40,13 @@ public class GameService {
 		return new CreateGameResponse(g.getOriginalGrid(), g.getGameId());
 	}
 
-	public PlayerGameResponse	getPlayerGame(String gameId, String playerId) {
-		Game game = findGame(gameId);
+	public PlayerGameResponse	getPlayerGame(String playerId) {
+		Game game = store.playersGame(playerId);
+		if (game == null)
+			throw new GameNotFoundException("Game for player " + playerId + " not found");
 		Play p = findPlay(game, playerId);
-		return new PlayerGameResponse(p.GetGrid(), p.GetClueCount() ,p.GetMistakes(), p.getTime().toSeconds(), p.IsFinished());
+		return new PlayerGameResponse(game.getGameId(), game.getLevel(), game.getOriginalGrid(), p.GetGrid(),
+		p.GetMistakes(), p.getTime().toSeconds(), game.getPlayerIds());
 	}
 
 	public ProgressResponse		getGameProgress(String gameId) {
@@ -61,33 +61,41 @@ public class GameService {
 		return r;
 	}
 
-	public PlayerLeavesResponse	leaveGame(String gameId, String playerId) {
-		Game game = findGame(gameId);
-		findPlay(game, playerId);
-		int n = game.RemovePlay(playerId);
-		boolean pl = true;
-		boolean gm = false;
-		if (n == 0) {
-			store.remove(game);
-			gm = true;
-		}
-		return new PlayerLeavesResponse(pl, gm);
-	}
-
 	public RankingResponse	getRank(String gameId) {
 		Game game = findGame(gameId);
 		RankingResponse response = new RankingResponse(game.isFinished(), game.getRank(), game.getScores());
 		return response;
 	}
 
-    public MoveResponse		playMove(String gameId, int row, int column, int value, String player) {
-        Game game = findGame(gameId);
-		boolean wasFinished = game.isFinished();
+	public MoveResponse playMove(String gameId, int row, int column, int value, String player) {
+		Game game = findGame(gameId);
 		Play p = findPlay(game, player);
-		boolean valid = game.SetMove(player, row, column, value);
-        MoveResponse response = new MoveResponse(valid, p.GetMistakes(), p.GetGrid(), game.isFinished(), p.IsAWin(), game.getRank()[0]);
-        if (!wasFinished && game.isFinished() && !game.isGuest())
-            statsService.saveMatch(game);
-		return response;
-    }
+		synchronized (game) {
+			boolean valid = game.SetMove(player, row, column, value);
+			MoveResponse response = new MoveResponse(valid, p.GetMistakes(), p.GetGrid(),
+					game.isFinished(), p.IsAWin(), game.GetWinnerId());
+			finishIfOver(game);
+			return response;
+		}
+	}
+
+	public PlayerLeavesResponse leaveGame(String gameId, String playerId) {
+		Game game = findGame(gameId);
+		findPlay(game, playerId);
+		synchronized (game) {
+			game.RemovePlay(playerId);
+			PlayerLeavesResponse r = new PlayerLeavesResponse(game.isFinished(), game.GetWinnerId());
+			finishIfOver(game);
+			return r;
+		}
+	}
+
+	private void finishIfOver(Game game) {
+		if (!game.isFinished() || game.isRecorded())
+			return;
+		game.setRecorded(true);
+		if (!game.isGuest())
+			statsService.saveMatch(game);
+		store.remove(game);
+	}
 }

@@ -11,10 +11,10 @@ export const authApi = {
     });
     return authApi.getSession();
   },
-  signUp: async (username, email, password) => {
+  signUp: async (username, email, password, question, answer) => {
     await apiRequest("/api/auth/signup", {
       method: "POST",
-      body: JSON.stringify({ username, email, password: password }),
+      body: JSON.stringify({ username, email, password, question, answer }),
     });
     return authApi.signIn(username, password);
   },

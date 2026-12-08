@@ -34,4 +34,33 @@ public class GameClient
 						.onStatus(HttpStatusCode::isError, (request, response) -> {})
 						.toEntity(String.class);
 	}
+
+	public ResponseEntity<String> getActiveGame(String gameServiceUrl, String playerId)
+	{
+		return restClient.get()
+						.uri(gameServiceUrl + "/internal/players/" + playerId + "/active-game")
+						.retrieve()
+						.onStatus(HttpStatusCode::isError, (request, response) -> {})
+						.toEntity(String.class);
+	}
+
+	public ResponseEntity<String> leaveGame(String gameServiceUrl, String gameId, String playerId)
+	{
+		return  restClient.post()
+						.uri(gameServiceUrl + "/internal/games/" + gameId + "/leave")
+						.contentType(MediaType.APPLICATION_JSON)
+						.body(Map.of("playerId", playerId))
+						.retrieve()
+						.onStatus(HttpStatusCode::isError, (request, response) -> {})
+						.toEntity(String.class);
+	}
+
+	public ResponseEntity<String> getGameProgress(String gameServiceUrl, String gameId)
+	{
+		return restClient.get()
+						.uri(gameServiceUrl + "/internal/games/" + gameId + "/progress")
+						.retrieve()
+						.onStatus(HttpStatusCode::isError, (request, response)->{})
+						.toEntity(String.class);
+	}
 }

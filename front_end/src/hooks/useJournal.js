@@ -1,49 +1,35 @@
 import { useCallback, useEffect, useState } from "react";
 import { journalApi } from "../api/journalApi.js";
 
+const journalKey = (user) =>
+  user ? `latin-squares-journal:${user.id ?? user.username}` : null;
+
 export default function useJournal(user) {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const key = journalKey(user);
 
   useEffect(() => {
-    if (!user) {
+    if (!key) {
       setItems([]);
-      setLoading(false);
-      setError(null);
       return;
     }
 
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
+    try {
+      setItems(JSON.parse(localStorage.getItem(key) || "[]").slice(0, 5));
+    } catch {
+      setItems([]);
+    }
+  }, [key]);
 
-    journalApi.getJournal()
-      .then((journal) => {
-        if (cancelled) return;
-        setItems(journal.items ?? journal.games ?? journal ?? []);
-      })
-      .catch((requestError) => {
-        if (!cancelled) setError(requestError);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+  const add = useCallback(async (game) => {
+    if (!key) return false;
 
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
+    const updated = [game, ...items].slice(0, 5);
+    localStorage.setItem(key, JSON.stringify(updated));
+    setItems(updated);
+    await journalApi.saveResult(game);
+    return true;
+  }, [items, key]);
 
-  const add = useCallback(
-    async (game) => {
-      if (!user) return false;
-      const saved = await journalApi.saveResult(game);
-      setItems((current) => [saved, ...current]);
-      return true;
-    },
-    [user],
-  );
-
-  return { items, loading, error, add };
+  return { items, add };
 }

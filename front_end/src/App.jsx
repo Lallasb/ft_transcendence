@@ -10,10 +10,9 @@ import MatchBar from "./components/MatchBar.jsx";
 import Tournament from "./components/Tournament.jsx";
 import ProfileModal from "./components/ProfileModal.jsx";
 import AuthModal from "./components/AuthModal.jsx";
-import FriendChallengeDialog from "./components/FriendChallengeDialog.jsx";
+import GameResult from  "./components/GameResultCard.jsx"
 import useTimer from "./hooks/useTimer.js";
 import usePreferences from "./hooks/usePreferences.js";
-import useFriendChallenges from "./hooks/useFriendChallenges.js";
 import useJournal from "./hooks/useJournal.js";
 import useLeaderboard from "./hooks/useLeaderboard.js";
 import useMatch from "./hooks/useMatch.js";
@@ -23,12 +22,14 @@ import useProfileActions from "./hooks/actions/useProfileActions.js";
 import usePuzzleActions from "./hooks/actions/usePuzzleActions.js";
 import { I18n, tr } from "./i18n.jsx";
 import SudokuGuide from "./components/Buttom.jsx";
-import { useGameSocket } from "./websocket/GameSocketContext.jsx";
+import useGameSocket from "./hooks/useGameSocket.js";
 import { authApi } from "./api/authApi.js";
 
 export default function App() {
 
-  const {grid,mistakes,sessionActive,gameCompleted,canUndo,sendMove,
+  const gameSocket = useGameSocket();
+  const {grid,mistakes,sessionActive,gameCompleted,gameWon,canUndo,sendMove,
+    request,
     resetGame: resetSocketGame,
     startGame,
     endSession,
@@ -36,27 +37,25 @@ export default function App() {
     undoMove,
     clearGame,
     gameError,
-  } = useGameSocket();
+    gameExpired,
+  } = gameSocket;
 
   const prefs = usePreferences();
 
   const [user, setUser] = useState(null);
+  const [authResolved, setAuthResolved] = useState(false);
   const [view, setView] = useState("play");
   const [legalSection, setLegalSection] = useState("privacy");
   const [level, setLevel] = useState("Medium");
   const [levelLoading, setLevelLoading] = useState(false);
   const [puzzleError, setPuzzleError] = useState("");
-  const [filled, setFilled] = useState(0);
-  const initialFilledRef = useRef(0);
-  const progressHistoryRef = useRef([]);
-  const puzzleLoadStartedRef = useRef(false);
-  
   const [authOpen, setAuthOpen] = useState(
     () => window.location.pathname === "/login",
   );
   const openAuth = useCallback(() => setAuthOpen(true), []);
   const [profile, setProfile] = useState(null);
   const [selectedCell, setSelectedCell] = useState(0);
+  const [won,setwon] = useState(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -70,12 +69,14 @@ export default function App() {
         if (cancelled) return;
         setUser(sessionUser);
         prefs.setName(sessionUser.username ?? null);
+        setAuthResolved(true);
       })
       .catch((error) => {
         if (cancelled) return;
-        if (error.status === 401) {
+        if (error.status === 401 || error.status === 403) {
           setUser(null);
           prefs.setName(null);
+          setAuthResolved(true);
         } else {
           console.error("Could not restore authentication session", error);
         }
@@ -92,37 +93,53 @@ export default function App() {
   const {
     resetGame,
     finishGame,
-    submitProgressMove,
-    undoProgressMove,
+    submitMove,
   } = useGameActions({
-    grid,
     selectedCell,
     sendMove,
-    undoMove,
     resetSocketGame,
     clearGame,
-    initialFilledRef,
-    progressHistoryRef,
-    setFilled,
     setSelectedCell,
     resetTimer: timer.reset,
     pauseTimer: timer.resetAndPause,
     journal,
   });
 
+  // Restore the timer and level with the server-provided game session.
+  const restoreMatchView = useCallback(({ seconds, level: restoredLevel }) => {
+    if (restoredLevel) setLevel(restoredLevel);
+    if (seconds != null) {
+      setSelectedCell(0);
+      timer.restore(seconds);
+    }
+  }, [timer.restore]);
+
+  const handleMatchStart = useCallback((message) => {
+    if (message.level) setLevel(message.level);
+    resetGame();
+  }, [resetGame]);
+
   const match = useMatch({
-    onStart: resetGame,
+    gameSocket,
+    onStart: handleMatchStart,
     onFinish: finishGame,
+    onRestore: restoreMatchView,
+    onSessionRestoreError: (error) => {
+      setPuzzleError(error.message || "Could not restore the game session.");
+    },
+    authResolved,
     level,
     userId: user?.id,
     userName: user?.username ?? user?.name,
   });
   const matchPhase = match.match?.phase ?? "idle";
+  const sessionResolved =
+    authResolved && ["none", "restored", "missing"].includes(match.sessionStatus);
 
   // End the match after three mistakes.
   useEffect(() => {
     if (mistakes < 3 || matchPhase !== "live") return;
-
+    setwon("lose");
     match.leave();
     finishGame({
       id: `game-${Date.now()}`,
@@ -136,68 +153,109 @@ export default function App() {
   const changeLevel = usePuzzleActions({
     sessionActive,
     matchPhase,
+    sessionStatus: match.sessionStatus,
     levelLoading,
     level,
     setLevel,
     setLevelLoading,
     setPuzzleError,
+    request,
+    userId: user?.id,
     startGame,
     endSession,
-    initialFilledRef,
-    progressHistoryRef,
-    setFilled,
     setSelectedCell,
     pauseTimer: timer.resetAndPause,
     resetTimer: timer.reset,
     setView,
+    markSessionJoined: match.markSessionJoined,
+    clearSessionJoined: match.clearSessionJoined,
   });
-
-  const challenge = useFriendChallenges({ onStart: changeLevel });
 
   const { restart, findMatch } = useMatchActions({
     match,
     matchPhase,
+    sessionActive,
     grid,
     level,
     changeLevel,
+    resetGame,
     lang: prefs.lang,
   });
+
   const pickMatchMode = useCallback((mode) => {
+    if (user && !gameSocket.ready) return;
     if (!user) {
       if (mode === "solo") {
-        match.leave();
-        return;
+        if (!["none", "restored", "missing"].includes(match.sessionStatus)) return;
+        if (matchPhase !== "idle") match.leave({ deferGameLeave: true });
+        return changeLevel(level, true);
       }
       openAuth();
       return;
     }
-    match.play(mode);
-  }, [match.leave, match.play, user, openAuth]);
+    if (!["none", "restored", "missing"].includes(match.sessionStatus)) return;
+    if (sessionActive) {
+      match.clearSessionJoined();
+      endSession();
+    }
+    return match.play(mode);
+  }, [
+    gameSocket.ready,
+    match.sessionStatus,
+    matchPhase,
+    match.leave,
+    match.play,
+    user,
+    openAuth,
+    changeLevel,
+    level,
+    sessionActive,
+    endSession,
+  ]);
   
 const chooseLevel = useCallback((difficulty) => {
-    if (
-      sessionActive &&
-      difficulty !== level &&
-      !window.confirm(tr(prefs.lang, "restartAsk"))
-    ) return;
+    if (!sessionActive) {
+      setLevel(difficulty);
+      return;
+    }
+    if (difficulty !== level && !window.confirm(tr(prefs.lang, "restartAsk"))) 
+       return;
     return changeLevel(difficulty);
-  }, [sessionActive, level, changeLevel, prefs.lang]);
+  }, [sessionActive, level, setLevel, changeLevel, prefs.lang]);
 
   useEffect(() => {
-    if (puzzleLoadStartedRef.current) return;
-    puzzleLoadStartedRef.current = true;
-    changeLevel("Medium", true);
-  }, [changeLevel]);
+    if (["none", "restored", "missing"].includes(match.sessionStatus)) {
+      setPuzzleError("");
+    }
+  }, [match.sessionStatus]);
+
+  const retryPuzzle = useCallback(() => {
+    if (!authResolved) {
+      window.location.reload();
+      return;
+    }
+    if (match.sessionStatus === "error") {
+      match.retrySession();
+      return;
+    }
+    changeLevel(level, true);
+  }, [authResolved, match.sessionStatus, match.retrySession, changeLevel, level]);
+
+  
+  useEffect(() => {
+    if (gameExpired) changeLevel(level, true);
+  }, [gameExpired]);
 
   useEffect(() => {
     if (!gameCompleted) return;
-
+    setwon(gameWon ? "won" : "lose");
+    match.clearSessionJoined();
     journal.add({
       id: `game-${Date.now()}`,
       at: new Date().toISOString(),
       level,
       secs: timer.seconds,
-      result: "solved",
+      result: gameWon ? "solved" : "lost",
     }).catch((error) => {
       console.error("Could not save completed game", error);
     });
@@ -205,11 +263,26 @@ const chooseLevel = useCallback((difficulty) => {
         clearGame();
     setSelectedCell(0);
     timer.resetAndPause();
-  }, [gameCompleted, clearGame, journal.add, level, matchPhase, timer.seconds, timer.resetAndPause]);
+  }, [gameCompleted, gameWon, clearGame, journal.add, level, matchPhase, timer.seconds, timer.resetAndPause, match.clearSessionJoined]);
 
-  const { saveDisplayName, signOut } = useProfileActions({
+  const onSignedOut = useCallback(() => {
+    match.leave({ deferGameLeave: true });
+    match.clearSessionJoined();
+    if (sessionActive) endSession();
+    gameSocket.disconnect();
+  }, [match.leave, sessionActive, endSession, gameSocket.disconnect]);
+
+  const leaveGuestGame = useCallback(() => {
+    if (!sessionActive || user) return;
+    endSession();
+    setSelectedCell(0);
+    timer.resetAndPause();
+  }, [sessionActive, user, endSession, timer.resetAndPause]);
+
+  const { saveDisplayName, saveAvatar, signOut } = useProfileActions({
     setUser,
     setName: prefs.setName,
+    onSignedOut,
   });
   
   const closeAuth = () => {
@@ -225,12 +298,15 @@ const chooseLevel = useCallback((difficulty) => {
   };
 
   const flatCells = grid.flat();
+  const filled = flatCells.filter((cell) => cell.value).length;
   const selectedDigit = flatCells[selectedCell]?.value ?? 0;
 
   const me = {
     ...leaderboard.standing,
+    playerId: user?.id ?? leaderboard.standing?.playerId ?? leaderboard.standing?.id,
     nick: leaderboard.standing?.nick ?? user?.username ?? tr(prefs.lang, "player"),
     score: leaderboard.standing?.score ?? 0,
+    avatarUrl: user?.avatarUrl,
   };
 
   const openProfile = (p, rank, self = false) => setProfile({ p, rank, self });
@@ -253,11 +329,8 @@ const chooseLevel = useCallback((difficulty) => {
             openAuth,
             saveName: saveDisplayName,
             signOut,
+            saveAvatar,
           }}
-          onInvite={challenge.invite}
-          setLevel={setLevel}
-          notice={challenge.notice}
-          dismissNotice={challenge.dismissNotice}
           view={view}
           setView={setView}
           onProfile={() =>
@@ -283,7 +356,7 @@ const chooseLevel = useCallback((difficulty) => {
             />
           ) : (
             <>
-              <PageTitle />
+              <PageTitle user={user} />
               <div className="grid gap-8 lg:grid-cols-[1.9fr_0.85fr_1fr]">
                 <div>
                   <Board
@@ -293,27 +366,31 @@ const chooseLevel = useCallback((difficulty) => {
                     level={level}
                     setLevel={chooseLevel}
                     seconds={timer.seconds}
-                    paused={timer.paused}
-                    setPaused={timer.setPaused}
                     onRestart={restart}
                     mphase={matchPhase}
-                    gameActive={sessionActive}
                     onFind={findMatch}
                     onLeave={match.leave}
+                    guestGameActive={!user && sessionActive}
+                    onLeaveGame={leaveGuestGame}
                     above={matchPanel}
+                    matchDisabled={levelLoading || (!sessionResolved && matchPhase === "idle")}
                     levelDisabled={
-                      ["choosing", "searching", "live"].includes(matchPhase)
+                      !sessionResolved || ["choosing", "searching", "live"].includes(matchPhase)
+                    }
+                    restartDisabled={
+                      !sessionActive ||
+                      levelLoading ||
+                      (match.match?.phase === "live" && match.match.mode !== "solo")
                     }
                     levelLoading={levelLoading}
                     puzzleError={puzzleError}
                     gameError={gameError}
-                    onRetryPuzzle={() => changeLevel(level, true)}
+                    onRetryPuzzle={retryPuzzle}
                   />
                 </div>
                 <Controls
                   selectedValue={selectedDigit}
                   filled={filled}
-                  onFilledChange={setFilled}
                   mistakes={mistakes}
                   gameActive={sessionActive}
                   canUndo={canUndo}
@@ -322,9 +399,9 @@ const chooseLevel = useCallback((difficulty) => {
                     grid[Math.floor(selectedCell / 9)]?.[selectedCell % 9]?.status === "correct" ||
                     grid[Math.floor(selectedCell / 9)]?.[selectedCell % 9]?.status === "pending"
                   }
-                  onDigit={submitProgressMove}
-                  onUndo={undoProgressMove}
-                  onErase={() => submitProgressMove("")}
+                  onDigit={submitMove}
+                  onUndo={undoMove}
+                  onErase={() => submitMove("")}
                 />
                 <Aside
                   journal={journal.items}
@@ -353,17 +430,17 @@ const chooseLevel = useCallback((difficulty) => {
           <AuthModal
             onClose={closeAuth}
             onAuthenticated={(sessionUser) => {
+              if (sessionActive) {
+                match.clearSessionJoined();
+                endSession();
+              }
               setUser(sessionUser);
               prefs.setName(sessionUser.username ?? sessionUser.name ?? null);
               authenticate();
             }}
           />
         )}
-        <FriendChallengeDialog
-          challenge={challenge.challenge}
-          onChooseLevel={challenge.chooseLevel}
-          onClose={challenge.cancel}
-        />
+        {won && <GameResult  gameresult={won} onBack={()=>(setwon(null))}/>}
       </div>
     </I18n.Provider>
   );

@@ -33,7 +33,7 @@ public class StatsService {
         for (int i = 0; i < game.getNumPlayers(); i++) {
             String id = game.GetPlayerId(i);
             Player player = playerRepository.findById(id).orElseGet(() -> new Player(id));
-            int level = game.getLevel();
+            int level = game.GetLevel();
             long score = game.GetScore(id);
             player.addToCumulativeScore(score);
             if (game.IsWinner(id)) {

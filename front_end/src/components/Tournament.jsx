@@ -30,8 +30,7 @@ export default function Tournament({
         {me ? (
           <>
             <span>
-              {t("standing")}: <b className="font-medium text-accent">{myRank}</b> ·{" "}
-              {me.score.toLocaleString()} {t("pts")}
+              {t("standing")}: <b className="font-medium text-accent">{myRank}</b>
             </span>
             <button
               onClick={() => onOpen(me, myRank, true)}
@@ -61,7 +60,7 @@ export default function Tournament({
         {players.slice(0, 3).map((p, i) => (
           <button key={i} onClick={() => onOpen(p, i + 1)} className={`cursor-pointer rounded-xl border p-4 text-start ${i === 0 ? "border-accent bg-tint" : "border-line bg-card"}`}>
             <span className="font-serif text-[28px] leading-none text-accent">{i + 1} </span>
-            <span className="mt-3 flex items-center gap-2 text-[12px] font-medium"><Avatar name={p.nick} size={26} /> {p.nick} </span>
+            <span className="mt-3 flex items-center gap-2 text-[12px] font-medium"><Avatar src={p.avatarUrl} name={p.nick} size={26} /> {p.nick} </span>
             <span className="mt-2 block text-[10px] text-muted">  {p.score.toLocaleString()} {t("pts")} · {p.wins} {t("wins")} · {p.losses} {t("losses")} </span>
           </button>
         ))}
@@ -81,7 +80,7 @@ export default function Tournament({
             <button onClick={() => onOpen(p, k + 4)} className={`${GRID} w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-start text-[11px] hover:bg-tint`}>
               <span className="tabular-nums text-muted">{k + 4}</span>
               <span className="flex items-center gap-2">
-                <Avatar name={p.nick} size={22} />
+                <Avatar src={p.avatarUrl} name={p.nick} size={22} />
                 {p.nick}
               </span>
               <span className="hidden text-end tabular-nums sm:block">{p.played}</span>
