@@ -1,6 +1,7 @@
 package sudoku.gameServer.model;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -25,8 +26,10 @@ public class Game {
 	String[]				playerIds;
 	String[]				Rank;
 	long[]					Scores;
+	boolean					isMatch;
 	boolean					finished;
-	final boolean			guest;
+	boolean					guest;
+	boolean					recorded;
 
 
 	public String				GetPlayerId(int i) {
@@ -54,22 +57,62 @@ public class Game {
 		return false;
 	}
 
-	public boolean			SetMove(String player, int row, int col, int val) {
-		if (val == 0)
-			return true;
-		boolean	valid = val == Solution[row][col];
-		Play p = Players.get(player);
-		p.SetMove(row, col, val, valid);
-		if (p.IsFinished() && (p.IsAWin() || allPlayerFinished()))
+	int						LastPlayerStanding() {
+		int i = 0;
+		while (i < NumPlayers) {
+			if (!Players.get(playerIds[i]).IsFinished())
+				break;
+			i++;
+		}
+		return i;
+	}
+
+	int unfinishedCount() {
+		int ct = 0;
+		for (int i = 0; i < NumPlayers; i++)
+			if (!Players.get(playerIds[i]).IsFinished())
+				ct++;
+		return ct;
+	}
+
+	void resolveAfterLoss() {
+		int left = unfinishedCount();
+		if (left == 1 && isMatch)
+			Players.get(playerIds[LastPlayerStanding()]).DefaultWin();
+		if (left <= 1)
 			CalculWinner();
+	}
+
+	public boolean SetMove(String player, int row, int col, int val) {
+		Play p = Players.get(player);
+		if (finished || p.IsFinished() || val == 0)
+			return false;
+		boolean valid = val == Solution[row][col];
+		p.SetMove(row, col, val, valid);
+		if (p.IsAWin())
+			CalculWinner();
+		else if (p.IsFinished())
+			resolveAfterLoss();
 		return valid;
 	}
-	boolean					allPlayerFinished() {
-		for (int i = 0; i < NumPlayers; i++) {
-			if (!Players.get(playerIds[i]).IsFinished())
-				return false;
+
+	public boolean RemovePlay(String player) {
+		Play p = Players.get(player);
+		if (!p.IsFinished())
+			p.fail();
+		resolveAfterLoss();
+		return finished;
+	}
+
+	int						allPlayerFinished() {
+		int i = 0;
+		int ct = 0;
+		while (i < NumPlayers) {
+			if (Players.get(playerIds[i]).IsFinished())
+				ct++;
+			i++;
 		}
-		return true;
+		return ct;
 	}
 	int						LevelToInt(String lev) {
 		for (int i = 0; i < 3; i++) {
@@ -85,47 +128,39 @@ public class Game {
 		}
 		return -1;
 	}
-	void					CalculWinner() {
+
+	void CalculWinner() {
 		finished = true;
-		long[]	scores = new long[NumPlayers];
-		int[]	ranking = new int[NumPlayers];
+		long[] scores = new long[NumPlayers];
+		Integer[] ranking = new Integer[NumPlayers];
 		for (int i = 0; i < NumPlayers; i++) {
 			ranking[i] = i;
 			scores[i] = Players.get(playerIds[i]).CalcScore();
 		}
-		if (NumPlayers == 2 && scores[0] < scores[1]) {
-			ranking[0] = 1;
-			ranking[1] = 0;
-		}
-		if (NumPlayers == 3 && scores[1] < scores[2]) {
-			ranking[1] = 2;
-			ranking[2] = 1;
-			if (scores[0] < scores[1])
-				ranking[0] = 1;ranking[1] = 0;
-		}
-		scores = new long[NumPlayers];
+		Arrays.sort(ranking, (a, b) -> {
+			Play pa = Players.get(playerIds[a]);
+			Play pb = Players.get(playerIds[b]);
+			if (pa.IsAWin() != pb.IsAWin())
+				return pa.IsAWin() ? -1 : 1;
+			if (scores[a] != scores[b])
+				return Long.compare(scores[b], scores[a]);
+			return Integer.compare(pa.GetMistakes(), pb.GetMistakes());
+		});
 		for (int i = 0; i < NumPlayers; i++) {
 			Rank[i] = playerIds[ranking[i]];
 			Scores[i] = scores[ranking[i]];
 		}
-	} 					
-	void 					RemovePlayer(int i) {
-		String[] newArr = new String[NumPlayers - 1];
-		System.arraycopy(playerIds, 0, newArr, 0, i);
-		System.arraycopy(playerIds, i + 1, newArr, i, NumPlayers - i - 1);
-		playerIds = newArr;
 	}
-	public int 					RemovePlay(String player) {
-		int n = PlayerIndex(player);
-		if (n >= 0) {
-			Players.remove(player);
-			RemovePlayer(n);
-			NumPlayers -= 1;
-		}
-		return NumPlayers;
+
+	public String GetWinnerId() {
+		if (!finished || NumPlayers == 0)
+			return "";
+		Play p = Players.get(Rank[0]);
+		return (p != null && p.IsAWin()) ? Rank[0] : "";
 	}
 	public Game(String level, int numPlayers, String[] players) {
 		this.level = LevelToInt(level);
+		recorded = false;
 		SudokuGrid g = new SudokuGrid(this.level);
 		NumPlayers = numPlayers;
 		OriginalGrid = g.GetGrid();
@@ -142,6 +177,8 @@ public class Game {
 		Solution = g.GetSolution();
         gameId = UUID.randomUUID().toString();
 		finished = false;
+		if (NumPlayers > 1)
+			isMatch = true;
 		if (NumPlayers == 1 && players[0].equals("0"))
 			guest = true;
 		else
