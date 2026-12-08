@@ -39,6 +39,18 @@ public class Handler extends TextWebSocketHandler
 	private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 	private final Map<String, ScheduledFuture<?>> pendingLeaves = new ConcurrentHashMap<>();
 
+	private record GameSession(	String type, 
+								String requestId, 
+								String kind, 
+								String gameId, 
+								JsonNode initialGrid, 
+								JsonNode grid, 
+								int mistakes, 
+								long elapsedSeconds, 
+								String level, 
+								String mode, 
+								List<Map<String,Object>> players) {}
+
 // ------------------------------------------afterConnectionEstablished-----------------------------------------------
 
 	@Override
@@ -84,8 +96,6 @@ public class Handler extends TextWebSocketHandler
 																				"userId", userId, 
 																				"identityType", identityType))));
 		ctx.broadcastOnlineCount();
-		if ("USER".equals(identityType))
-			resumeMatch(session, userId);
 		// if ("USER".equals(identityType))
 		// {
 		// 	var friendIds = friendClient.getFriendIds(userId);
@@ -183,16 +193,23 @@ public class Handler extends TextWebSocketHandler
 		}
 		return null;
 	}
-	private void resumeMatch(WebSocketSession session, String playerId)
+	private void resumeMatch(WebSocketSession session, String playerId, String requestId) throws Exception
 	{
+		String none = mapper.writeValueAsString(Map.of("type", "game.session", "requestId", requestId, "kind", "none"));
 		try {
 			var res = gameClient.getActiveGame("http://game-server:8080", playerId);
 			if (res.getStatusCode().value() != 200)
+			{
+				ctx.sendToSession(session, new TextMessage(none));
 				return ;
+			}
 			JsonNode game = mapper.readTree(res.getBody());
 			String gameId = game.path("gameId").asText("");
 			if (gameId.isBlank())
+			{
+				ctx.sendToSession(session, new TextMessage(none));
 				return ;
+			}
 			Set<String> ids = new HashSet<>();
 			for (JsonNode id : game.path("playerIds"))
 				ids.add(id.asText());
@@ -216,19 +233,33 @@ public class Handler extends TextWebSocketHandler
 				}
 			}
 
-			String resumeMessage = mapper.writeValueAsString(Map.of(
-																	"type", "MATCH_RESUME", 
-																	"gameId", gameId, 
-																	"grid", game.path("originalGrid"), 
-																	"current", game.path("grid"), 
-																	"mistakes", game.path("mistakes").asInt(), 
-																	"time", game.path("time").asLong(), 
-																	"mode", mode,
-																	"players", players));
-			ctx.sendToSession(session, new TextMessage(resumeMessage));
+			GameSession gameSession = new GameSession(	"game.session",
+														requestId, 
+														count == 1 ? "solo" : "match", 
+														gameId, 
+														game.path("originalGrid"), 
+														game.path("grid"), 
+														game.path("mistakes").asInt(), 
+														game.path("time").asLong(), 
+														game.path("level").asText("Medium"), 
+														mode, 
+														players);
+			ctx.sendToSession(session, new TextMessage(mapper.writeValueAsString(gameSession)));
 		} catch (Exception e) {
 			System.out.println("resume failed: " + e.getMessage());
+			ctx.sendToSession(session, new TextMessage(none));
 		}
+	}
+
+	private void sendGameError(WebSocketSession session, String requestId, String gameId, String code, String text) throws Exception
+	{
+		String errorMessage = mapper.writeValueAsString(Map.of(
+														"type", "game.error", 
+														"requestId", requestId, 
+														"gameId", gameId, 
+														"code", code, 
+														"message", text));
+		ctx.sendToSession(session, new TextMessage(errorMessage));
 	}
 
 // ----------------------------------------------handleTextMessage------------------------------------------------------
@@ -248,6 +279,7 @@ public class Handler extends TextWebSocketHandler
 		String type = data.path("type").asText();
 		
 		String playerId = ctx.getUserIdBySessionId(session.getId());
+		String requestId = data.path("requestId").asText("");
 
 		switch (type) 
 		{
@@ -335,7 +367,7 @@ public class Handler extends TextWebSocketHandler
 				Set<String> matchPlayres = playerByGameId.get(moveGameId);
 				if (playerId == null || matchPlayres == null || !matchPlayres.contains(playerId))
 				{
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+					sendGameError(session, requestId, moveGameId, "GAME_NOT_FOUND", "Game not found.");
 					break;
 				}
 				JsonNode row = data.path("row");
@@ -343,14 +375,14 @@ public class Handler extends TextWebSocketHandler
 				JsonNode val = data.path("value");
 				if (!row.isInt() || !column.isInt() || !val.isInt()) 
 				{
-					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					sendGameError(session, requestId, moveGameId, "INVALID_MOVE", "Invalid move");
 					break;
 				}
 				String moveJson = mapper.writeValueAsString(new MoveRequest(playerId, row.asInt(), column.asInt(), val.asInt()));
 				var moveResponse = gameClient.submitGame("http://game-server:8080", moveGameId, moveJson);
 				if (moveResponse.getStatusCode().value() != 200) 
 				{
-					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
+					sendGameError(session, requestId, moveGameId, moveResponse.getStatusCode().value() == 404 ? "GAME_NOT_FOUND" : "MOVE_FAILED" , "Could not submit the move.");
 					break;
 				}
 				JsonNode result = mapper.readTree(moveResponse.getBody());
@@ -361,7 +393,10 @@ public class Handler extends TextWebSocketHandler
 											"col", column.asInt(),
 											"value", val.asInt(),
 											"correct", result.path("valid").asBoolean(false),
-											"mistakes", result.path("mistakes").asInt(0)
+											"mistakes", result.path("mistakes").asInt(0),
+											"finished",result.path("finished").asBoolean(),
+											"win",result.path("win").asBoolean(),
+											"requestId",requestId
 											// "grid", result.path("grid")
 										));	
 				ctx.sendToSession(session,new TextMessage(moveResultMassege));
@@ -394,6 +429,36 @@ public class Handler extends TextWebSocketHandler
 				leaveMatch(leaveGameId, playerId);
 				break;
 
+			// ---------------------------------------------------game.start--------------------------------------------
+			case "game.start":
+				String startLevel = data.path("level").asText("");
+				if (!isRegistredUser(session) || playerId == null || !Set.of("Easy", "Medium", "Hard").contains(startLevel))
+				{
+					sendGameError(session, requestId, "", "INVALID_REQUEST", "Could not start the game.");
+					break;
+				}
+				var startResponse = gameClient.createMatch("http://game-server:8080", List.of(playerId), startLevel);
+				if (startResponse.getStatusCode().value() != 200)
+				{
+					sendGameError(session, requestId, "", "START_FAILED", "Could not start the game.");
+					break;
+				}
+				JsonNode statrted = mapper.readTree(startResponse.getBody());
+				String StartGameId = statrted.path("gameId").asText("");
+				playerByGameId.put(StartGameId, Set.of(playerId));
+				String startMessage = mapper.writeValueAsString(Map.of(
+																"type", "game.started", 
+																"requestId", requestId,
+																"gameId", StartGameId, 
+																"grid", statrted.path("grid")));
+				ctx.sendToSession(session, new TextMessage(startMessage));
+				break;
+
+
+			// ------------------------------------------------game.resume"-----------------------------------------------
+			case "game.resume":
+				resumeMatch(session, playerId, requestId);
+				break;
 
 			//-----------------------------------------------match.chat----------------------------------------------
 			// case "match.chat":
