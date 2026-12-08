@@ -22,77 +22,52 @@ public class ApiKeyRateLimitFilter extends OncePerRequestFilter {
     private static final int MAX_REQUESTS = 60;
     private static final long WINDOW_MS = 60_000L;
 
-    private final ConcurrentHashMap<String, RateLimitEntry> requestCounts =
-            new ConcurrentHashMap<>();
+    private record Window(long start, int count) {}
+    private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
-    private static class RateLimitEntry {
-        private int count;
-        private long windowStart;
+    private boolean allow(String client, long now)
+    {
+        Window w = windows.compute(client, (ip, card) -> 
+                                            {
+                                                if (card == null || now - card.start() >= WINDOW_MS)
+                                                    return new Window(now, 1);
+                                                return new Window(card.start(), card.count() + 1);
 
-        RateLimitEntry(long now) {
-            this.count = 1;
-            this.windowStart = now;
-        }
-
-        synchronized boolean allowRequest(long now) {
-            if (now - windowStart >= WINDOW_MS) {
-                windowStart = now;
-                count = 1;
-                return true;
-            }
-
-            if (count >= MAX_REQUESTS) {
-                return false;
-            }
-
-            count++;
-            return true;
-        }
+                                            });
+        return w.count() <= MAX_REQUESTS;
     }
 
     @Override
-    protected void doFilterInternal(
-            HttpServletRequest req,
-            HttpServletResponse res,
-            FilterChain chain
-    ) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException 
+    {
 
         String path = req.getRequestURI();
 
-        if (path.startsWith("/swagger-ui")
-                || path.startsWith("/v3/api-docs")) {
+        if (path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs")) {
             chain.doFilter(req, res);
             return;
         }
 
         String apiKey = req.getHeader("X-API-KEY");
 
-        if (secretApiKey == null || secretApiKey.isBlank()
-                || apiKey == null || !secretApiKey.equals(apiKey)) {
+        if (secretApiKey == null || secretApiKey.isBlank()|| apiKey == null || !secretApiKey.equals(apiKey)) 
+        {
             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             res.setContentType("application/json");
-            res.getWriter().write(
-                    "{\"error\":\"Invalid or missing API key\"}"
-            );
+            res.getWriter().write("{\"error\":\"Invalid or missing API key\"}");
             return;
         }
 
-        String clientIp = req.getRemoteAddr();
-        long now = System.currentTimeMillis();
-
-        RateLimitEntry entry = requestCounts.computeIfAbsent(
-                clientIp, ip -> new RateLimitEntry(now)
-        );
-
-        if (!entry.allowRequest(now)) {
+        String clientIp = req.getHeader("X-Real-IP");
+        if (clientIp == null || clientIp.isBlank())
+            clientIp = req.getRemoteAddr();
+        if (!allow(clientIp, System.currentTimeMillis()))
+        {
             res.setStatus(429);
             res.setContentType("application/json");
-            res.getWriter().write(
-                    "{\"error\":\"Rate limit exceeded. Max 10 requests per minute.\"}"
-            );
-            return;
+            res.getWriter().write("{\"error\":\"Rate limit exceeded. Max " + MAX_REQUESTS + " requests per minute.\"}");
+            return ;
         }
-
         chain.doFilter(req, res);
     }
 }
