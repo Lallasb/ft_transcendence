@@ -11,9 +11,6 @@ import sudoku.gameServer.repository.GameStore;
 import sudoku.gameServer.dto.response.*;
 import sudoku.gameServer.exception.*;
 
-/*
-
-*/
 
 @Service 
 public class GameService {
@@ -86,8 +83,10 @@ public class GameService {
 		Play p = findPlay(game, player);
 		boolean valid = game.SetMove(player, row, column, value);
         MoveResponse response = new MoveResponse(valid, p.GetMistakes(), p.GetGrid(), game.isFinished(), p.IsAWin(), game.getRank()[0]);
-        if (!wasFinished && game.isFinished() && !game.isGuest())
+        if (!wasFinished && game.isFinished() && !game.isGuest()) {
             statsService.saveMatch(game);
+			store.remove(game);
+		}
 		return response;
     }
 }
