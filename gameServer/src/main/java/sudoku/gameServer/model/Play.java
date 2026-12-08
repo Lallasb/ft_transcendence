@@ -50,15 +50,18 @@ public class Play {
         if (Clues == 81) {
             endTime = Instant.now();
             finished = true;
+            win = true;
             CalcScore();
         }
 	}
     long                     CalcScore() {
+        if (mistakes == 3)
+            return 0;
         if (Clues != 81)
-            return (Clues - mistakes - hints);
+            return (Clues - mistakes);
         Duration d = Duration.between(startTime, endTime);
         score = level * 1000;
-        if (mistakes == 0 && hints == 0)
+        if (mistakes == 0)
             score += 500;
         if (level == 1 && d.getSeconds() <= 180)
             score += 500;

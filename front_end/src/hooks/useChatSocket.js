@@ -1,24 +1,17 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { useGameSocket } from "./GameSocketContext.jsx";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useWebSocket } from "../websocket/WebSocketContext.jsx";
 
 const MAX_CHAT_LENGTH = 100;
-const ChatSocketContext = createContext(null);
 
-export function ChatSocketProvider({ children }) {
-  const { send, subscribe, connected } = useGameSocket();
+export default function useChatSocket() {
+  const { send, subscribe, connected } = useWebSocket();
   const [messages, setMessages] = useState({});
   const [unread, setUnread] = useState({});
 
   useEffect(() => {
     const unsubscribe = subscribe("chat.message", (message) => {
-      setMessages((current) => ({...current,
+      setMessages((current) => ({
+        ...current,
         [message.fromId]: [
           ...(current[message.fromId] ?? []),
           { fromId: message.fromId, text: message.text, at: message.at },
@@ -85,17 +78,5 @@ export function ChatSocketProvider({ children }) {
     ],
   );
 
-  return (
-    <ChatSocketContext.Provider value={value}>
-      {children}
-    </ChatSocketContext.Provider>
-  );
-}
-
-export function useChatSocket() {
-  const context = useContext(ChatSocketContext);
-  if (!context) {
-    throw new Error("useChatSocket must be used inside a ChatSocketProvider");
-  }
-  return context;
+  return value;
 }

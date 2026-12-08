@@ -1,11 +1,12 @@
 import { useContext, useEffect, useState } from "react";
-import { MessageCircle, Send, ChevronLeft, Swords } from "lucide-react";
+import { MessageCircle, Send, ChevronLeft } from "lucide-react";
 import Pop from "./Pop.jsx";
 import { I18n, tr, useT } from "../i18n.jsx";
 import { socialApi } from "../api/socialApi.js";
-import { useChatSocket } from "../websocket/ChatSocketContext.jsx";
+import useChatSocket from "../hooks/useChatSocket.js";
+import useFriendPresence from "../hooks/useFriendPresence.js";
 
-export default function Messages({ onInvite, setLevel, user, notice, dismissNotice }) {
+export default function Messages({ user }) {
   const t = useT();
   const { lang } = useContext(I18n);
   const {
@@ -24,6 +25,8 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
   const [text, setText] = useState("");
   const [sendError, setSendError] = useState("");
 
+  useFriendPresence(setFriends);
+
   useEffect(() => {
     if (!open) return;
 
@@ -41,7 +44,9 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
         if (!cancelled) {
           setFriends(items.map((item) => ({
             ...item,
-            name: item.name.trim(),
+            id: String(item.id),
+            name: item.name ?? item.username ??
+              (`${item.firstName ?? ""} ${item.lastName ?? ""}`.trim() || t("player")),
             on: Boolean(item.online ?? item.on),
           })));
         }
@@ -80,8 +85,6 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
   };
 
   const friend = friends.find((item) => item.id === active);
-
-  const handleThread = () => onInvite(friend, setLevel);
 
   return (
     <Pop
@@ -132,28 +135,7 @@ export default function Messages({ onInvite, setLevel, user, notice, dismissNoti
               <ChevronLeft size={14} className="rtl:rotate-180" />
             </button>
             <span className="flex-1 font-medium"> {friend.name} </span>
-            <button
-              disabled={!friend.on}
-              onClick={handleThread}
-              className="flex cursor-pointer items-center gap-1 rounded border border-line px-2 py-1 text-[9px] text-accent disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Swords size={10} />
-              {t("invite")}
-            </button>
           </div>
-          {notice && (
-            <p role="alert" className="mb-2 rounded bg-rose-500/10 px-2 py-1.5 text-[10px] text-rose-500">
-              {t(notice)}
-              <button
-                type="button"
-                aria-label={t("close")}
-                onClick={dismissNotice}
-                className="ms-2 cursor-pointer underline"
-              >
-                {t("close")}
-              </button>
-            </p>
-          )}
           <div className="flex h-44 flex-col gap-1.5 overflow-y-auto">
             {(messages[friend.id] ?? []).map((message, index) => (
               <p

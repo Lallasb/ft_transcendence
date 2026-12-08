@@ -3,12 +3,23 @@ import { ArrowLeft, UserRound, UserRoundMinus, X } from "lucide-react";
 import Avatar from "./Avatar.jsx";
 import { I18n, tr, useT } from "../i18n.jsx";
 import { socialApi } from "../api/socialApi.js";
+import { playerApi } from "../api/playerApi.js";
+import useFriendPresence from "../hooks/useFriendPresence.js";
 
-const mmss = (seconds) => {
-  if (seconds == null || seconds === "") return "—";
-  const value = Number(seconds);
-  if (!Number.isFinite(value)) return "—";
-  return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+const formatStat = (value) => {
+  if (value == null || value === "") return "—";
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toLocaleString() : "—";
+};
+
+const formatTime = (milliseconds) => {
+  if (milliseconds == null || milliseconds === "") return "—";
+  const value = Number(milliseconds);
+  if (!Number.isFinite(value) || value < 0) return "—";
+  const minutes = Math.floor(value / 60000);
+  const seconds = Math.floor(value / 1000) % 60;
+  const millis = String(Math.floor(value % 1000)).padStart(3, "0");
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${millis}`;
 };
 
 export default function ProfileModal({ p, rank, self, onClose }) {
@@ -19,8 +30,42 @@ export default function ProfileModal({ p, rank, self, onClose }) {
   const [friendsError, setFriendsError] = useState("");
   const [removingFriendId, setRemovingFriendId] = useState(null);
   const [selectedFriend, setSelectedFriend] = useState(null);
+  const [playerStats, setPlayerStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState("");
   const profile = selectedFriend ?? p ?? {};
+  const playerId = profile.playerId ?? profile.id;
   const displayName = profile.nick ?? profile.username ?? profile.name ?? t("player");
+
+  useFriendPresence(setFriends, setSelectedFriend);
+
+  useEffect(() => {
+    if (playerId == null) {
+      setPlayerStats(null);
+      setStatsLoading(false);
+      setStatsError("");
+      return;
+    }
+
+    let cancelled = false;
+    setPlayerStats(null);
+    setStatsLoading(true);
+    setStatsError("");
+    playerApi.getStats(playerId)
+      .then((stats) => {
+        if (!cancelled) setPlayerStats(stats);
+      })
+      .catch((error) => {
+        if (!cancelled) setStatsError(error.message || t("playerStatsLoadFailed"));
+      })
+      .finally(() => {
+        if (!cancelled) setStatsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [playerId, t]);
 
   useEffect(() => {
     const h = (e) => e.key === "Escape" && onClose();
@@ -80,25 +125,18 @@ export default function ProfileModal({ p, rank, self, onClose }) {
     }
   };
 
-  const formatStat = (value) => {
-    if (value == null || value === "") return "—";
-    const number = Number(value);
-    return Number.isFinite(number) ? number.toLocaleString() : "—";
-  };
-  const played = profile.played == null ? NaN : Number(profile.played);
   const joined = profile.joined ? new Date(profile.joined) : null;
   const joinedLabel = joined && !Number.isNaN(joined.getTime())
     ? joined.toLocaleDateString(lang, { month: "long", year: "numeric" })
     : null;
   const stats = [
-    ["played", formatStat(profile.played)],
-    ["wins", formatStat(profile.wins)],
-    ["losses", formatStat(profile.losses)],
-    ["winRate", Number.isFinite(played) && played > 0 && profile.wins != null && Number.isFinite(Number(profile.wins)) ? `${Math.round((Number(profile.wins) / played) * 100)}%` : "—"],
-    ["minutes", profile.secs != null && Number.isFinite(Number(profile.secs)) ? Math.round(Number(profile.secs) / 60).toLocaleString() : "—"],
-    ["bestTime", mmss(profile.best)],
+    ["wins", formatStat(playerStats?.wins)],
+    ["bestScore", formatStat(playerStats?.bestScore)],
+    ["easyBestTimeMs", formatTime(playerStats?.easyBestTimeMs)],
+    ["mediumBestTimeMs", formatTime(playerStats?.mediumBestTimeMs)],
+    ["hardBestTimeMs", formatTime(playerStats?.hardBestTimeMs)],
   ];
-  const score = profile.score == null ? NaN : Number(profile.score);
+  const profileRank = playerStats?.rank ?? profile.rank ?? rank;
 
   return (
     <div role="dialog" aria-modal="true" aria-label={displayName} className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -115,7 +153,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
           </button>
         )}
         <div className="flex items-center gap-3">
-          <Avatar name={displayName} size={52} />
+          <Avatar src={profile.avatarUrl} name={displayName} size={52} />
           <div>
             <h2 className="font-serif text-[20px] leading-tight">{displayName}</h2>
             {joinedLabel && (
@@ -131,9 +169,11 @@ export default function ProfileModal({ p, rank, self, onClose }) {
           </div>
         </div>
         <p className="mt-4 flex items-baseline justify-between border-y border-line py-2.5 text-[10px] text-muted">
-          <span>{!selectedFriend && rank ? `${t("rank")} #${rank}` : ""}</span>
-          <span><b className="mr-1 font-serif text-[18px] font-normal text-accent">{Number.isFinite(score) ? score.toLocaleString() : "—"}</b>{t("pts")}</span>
+          <span>{profileRank ? `${t("rank")} #${formatStat(profileRank)}` : ""}</span>
+          <span><b className="mr-1 font-serif text-[18px] font-normal text-accent">{formatStat(playerStats?.cumulativeScore)}</b>{t("cumulativeScore")}</span>
         </p>
+        {statsLoading && <p className="mt-3 text-[10px] text-muted">{t("loadingPlayerStats")}</p>}
+        {statsError && <p role="alert" className="mt-3 text-[10px] text-rose-400">{statsError}</p>}
         <dl className="mt-3 grid grid-cols-3 gap-y-4">
           {stats.map(([k, v]) => (
             <div key={k}>
@@ -158,7 +198,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
               <ul className="max-h-40 space-y-1 overflow-y-auto">
                 {friends.map((friend) => (
                   <li key={friend.id} className="flex items-center gap-2 rounded-md px-1 py-1.5 hover:bg-tint">
-                    <Avatar name={friend.name} size={25} />
+                    <Avatar src={friend.avatarUrl} name={friend.name} size={25} />
                     <span className="min-w-0 flex-1 truncate text-[10px]">{friend.name}</span>
                     <button
                       type="button"

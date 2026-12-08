@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LogIn, Settings } from "lucide-react";
 import Avatar from "./Avatar.jsx";
 import Pop from "./Pop.jsx";
@@ -6,6 +6,7 @@ import Messages from "./Messages.jsx";
 import Searchbar from "./Searchbar.jsx";
 import FriendRequestIcon from "./RequestFreinds.jsx";
 import { LANGS, useT } from "../i18n.jsx";
+import useAvatar from "../hooks/useAvatar.js";
 
 const chip = (on) => `cursor-pointer rounded border px-2.5 py-1.5 ${on ? "border-accent bg-tint text-accent" : "border-line"}`;
 
@@ -14,6 +15,13 @@ function SettingsMenu({ p }) {
   const [open, setOpen] = useState(false);
   const [savingName, setSavingName] = useState(false);
   const [error, setError] = useState("");
+  const avatarInputRef = useRef(null);
+  const {
+    uploading: uploadingAvatar,
+    error: avatarError,
+    upload: uploadAvatar,
+    clearError: clearAvatarError,
+  } = useAvatar(p.saveAvatar);
 
   const saveName = async () => {
     setError("");
@@ -36,6 +44,12 @@ function SettingsMenu({ p }) {
     }
   };
 
+  const selectAvatar = async (event) => {
+    clearAvatarError();
+    await uploadAvatar(event.target.files?.[0]);
+    event.target.value = "";
+  };
+
   return (
     <Pop
       open={open} setOpen={setOpen} label={t("settingsBtn")}
@@ -54,10 +68,37 @@ function SettingsMenu({ p }) {
       >
         {savingName ? t("saving") : t("saveName")}
       </button>
-      {error && (
-        <p role="alert" className="mb-2 text-[10px] text-rose-400">
-          {error}
-        </p>
+      {p.user && (
+        <div className="mb-3 border-t border-line pt-3">
+          <p className="mb-2 text-muted">{t("avatar")}</p>
+          <div className="flex items-center gap-2">
+            <Avatar
+              src={p.user.avatarUrl}
+              name={p.name}
+              size={40}
+            />
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              onChange={selectAvatar}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              className="cursor-pointer rounded border border-line px-2.5 py-2 text-start disabled:cursor-wait disabled:opacity-50"
+            >
+              {uploadingAvatar ? t("uploadingAvatar") : t("changeAvatar")}
+            </button>
+          </div>
+          {avatarError && (
+            <p role="alert" className="mt-2 text-[10px] text-rose-400">
+              {avatarError}
+            </p>
+          )}
+        </div>
       )}
       <p className="mb-1 text-muted">{t("language")}</p>
       <div className="mb-3 flex gap-1.5">
@@ -68,11 +109,12 @@ function SettingsMenu({ p }) {
       {p.user && (
         <button onClick={signOut} className="mt-2 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start">{t("signout")} · {p.user.username}</button>
       )}
+      
     </Pop>
   );
 }
 
-function ProfileButton({ name, onClick }) {
+function ProfileButton({ name, avatarUrl, onClick }) {
   const t = useT();
   return (
     <button
@@ -81,12 +123,12 @@ function ProfileButton({ name, onClick }) {
       onClick={onClick}
       className="rounded-full border border-line bg-card p-1 shadow-sm transition hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
-      <Avatar name={name} size={28} />
+      <Avatar src={avatarUrl} name={name} size={28} />
     </button>
   );
 }
 
-export default function Header({ prefs, onInvite, setLevel, notice, dismissNotice, view, setView, onProfile }) {
+export default function Header({ prefs, view, setView, onProfile }) {
   const t = useT();
 
   return (
@@ -103,7 +145,7 @@ export default function Header({ prefs, onInvite, setLevel, notice, dismissNotic
       {prefs.user ? (
         <div className="relative z-10 mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 ps-14 pe-4 py-2 sm:ps-14 sm:pe-6">
           <div className="flex shrink-0 items-center gap-3">
-            <ProfileButton name={prefs.name} onClick={onProfile} />
+            <ProfileButton name={prefs.name} avatarUrl={prefs.user.avatarUrl} onClick={onProfile} />
             <nav className="flex items-center gap-1 text-[13px]">
               {[["play", "play"], ["tournament", "tournament"]].map(([v, k]) => (
                 <button
@@ -128,13 +170,7 @@ export default function Header({ prefs, onInvite, setLevel, notice, dismissNotic
 
           <div className="order-2 ms-auto flex shrink-0 items-center gap-2 text-muted sm:order-none">
             <FriendRequestIcon user={prefs.user} />
-            <Messages
-              onInvite={onInvite}
-              setLevel={setLevel}
-              user={prefs.user}
-              notice={notice}
-              dismissNotice={dismissNotice}
-            />
+            <Messages user={prefs.user} />
             <SettingsMenu p={prefs} />
           </div>
         </div>

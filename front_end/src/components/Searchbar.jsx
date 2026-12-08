@@ -2,14 +2,17 @@ import { useEffect, useState } from "react";
 import { Search, UserPlus } from "lucide-react";
 import { socialApi } from "../api/socialApi.js";
 import { useT } from "../i18n.jsx";
+import { useWebSocket } from "../websocket/WebSocketContext.jsx";
 
 export default function Searchbar() {
   const t = useT();
+  const { request, ready } = useWebSocket();
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [requested, setRequested] = useState(new Set());
+  const [pending, setPending] = useState(new Set());
 
   useEffect(() => {
     const search = query.trim();
@@ -50,12 +53,33 @@ export default function Searchbar() {
   }, [query, t]);
 
   const sendFriendRequest = async (userId) => {
+    if (userId == null || !ready) {
+      setError(t("couldNotSendFriendRequest"));
+      return;
+    }
+
+    const id = String(userId);
+    if (pending.has(id) || requested.has(id)) return;
     setError("");
+    setPending((current) => new Set(current).add(id));
     try {
-      await socialApi.sendFriendRequest(userId);
-      setRequested((current) => new Set(current).add(userId));
+      await request(
+        "friend.request.send",
+        { toUserId: id },
+        {
+          responseType: "friend.request.sent",
+          errorType: "friend.request.error",
+        },
+      );
+      setRequested((current) => new Set(current).add(id));
     } catch (error) {
       setError(error.message || t("couldNotSendFriendRequest"));
+    } finally {
+      setPending((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
     }
   };
 
@@ -90,13 +114,15 @@ export default function Searchbar() {
           {!loading && !error && users.map((user) => {
             const name = user.name ?? user.username ??
               `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim();
-            const sent = requested.has(user.id);
+            const userId = String(user.id);
+            const sent = requested.has(userId);
+            const sending = pending.has(userId);
             return (
               <li key={user.id} className="flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-[11px] hover:bg-tint">
                 <span className="min-w-0 truncate">{name}</span>
                 <button
                   type="button"
-                  disabled={sent}
+                  disabled={sent || sending}
                   onClick={() => sendFriendRequest(user.id)}
                   title={t("sendFriendRequest")}
                   className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-accent hover:bg-tint2 disabled:cursor-default disabled:text-muted"

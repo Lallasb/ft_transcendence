@@ -87,18 +87,19 @@ public class Game {
 	}
 	void					CalculWinner() {
 		finished = true;
-		if (NumPlayers == 1)
-			return ;
 		long[]	scores = new long[NumPlayers];
 		int[]	ranking = new int[NumPlayers];
 		for (int i = 0; i < NumPlayers; i++) {
 			ranking[i] = i;
 			scores[i] = Players.get(playerIds[i]).CalcScore();
 		}
-		if (NumPlayers > 1 && scores[0] < scores[1])
-			ranking[0] = 1;ranking[1] = 0;
-		if (NumPlayers == 2 && scores[1] < scores[2]) {
-			ranking[1] = 2;ranking[2] = 1;
+		if (NumPlayers == 2 && scores[0] < scores[1]) {
+			ranking[0] = 1;
+			ranking[1] = 0;
+		}
+		if (NumPlayers == 3 && scores[1] < scores[2]) {
+			ranking[1] = 2;
+			ranking[2] = 1;
 			if (scores[0] < scores[1])
 				ranking[0] = 1;ranking[1] = 0;
 		}

@@ -75,7 +75,7 @@ export default function Aside({ journal = [], winners = [], authenticated = fals
       { authenticated ? (
       <div>
           <div className="mt-6 border-b border-line py-4">
-            <Journal items={journal.slice(0, 1)} />
+            <Journal items={journal.slice(0, 5)} />
           </div>
       </div>) 
       :(
