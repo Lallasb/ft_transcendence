@@ -1,11 +1,12 @@
 const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 export async function apiRequest(path, { redirectOnUnauthorized = true, ...options } = {}) {
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetch(`${API_URL}${path}`, {
     credentials: "include",
     ...options,
     headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.body && !isFormData ? { "Content-Type": "application/json" } : {}),
       ...options.headers,
     },
   });
@@ -14,7 +15,7 @@ export async function apiRequest(path, { redirectOnUnauthorized = true, ...optio
     let message = `Request failed with status ${response.status}`;
     try {
       const body = await response.json();
-      message = body.message ;
+      message = body.message ?? body.detail ?? message;
     } catch {
     }
     const error = new Error(message);

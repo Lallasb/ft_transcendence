@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw, Swords, Loader2 } from "lucide-react";
+import { RotateCcw, Swords, Loader2 } from "lucide-react";
 import { useT } from "../i18n.jsx";
 
 const LEVELS = [["Easy", "easy"], ["Medium", "medium"], ["Hard", "hard"]];
@@ -44,15 +44,16 @@ export default function Board({
   level,
   setLevel,
   seconds,
-  paused,
-  setPaused,
   onRestart,
   above,
   mphase = "idle",
-  gameActive = false,
   onFind,
   onLeave,
+  guestGameActive = false,
+  onLeaveGame,
+  matchDisabled = false,
   levelDisabled = false,
+  restartDisabled = false,
   levelLoading = false,
   puzzleError = "",
   gameError = "",
@@ -62,6 +63,8 @@ export default function Board({
   const selectedRow = Math.floor(sel / 9);
   const selectedColumn = sel % 9;
   const selectedValue =  sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.value ?? 0 : 0;
+  const guestGameLeave = guestGameActive && mphase === "idle";
+  const showLeave = mphase === "live" || guestGameLeave;
   return (
     <section className="relative">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -78,30 +81,23 @@ export default function Board({
           ))}
         </div>
         <button
-          onClick={["choosing", "searching", "live", "error"].includes(mphase) ? onLeave : onFind}
-          className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[10px] font-medium ${mphase === "live" ? "border-rose-400 text-rose-500" : "border-accent bg-tint text-accent"}`}
+          onClick={guestGameLeave ? onLeaveGame : ["choosing", "searching", "live", "error"].includes(mphase) ? onLeave : onFind}
+          disabled={matchDisabled}
+          className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[10px] font-medium ${matchDisabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"} ${showLeave ? "border-rose-400 text-rose-500" : "border-accent bg-tint text-accent"}`}
         >
           {mphase === "searching" ? <Loader2 size={12} className="animate-spin" /> : <Swords size={12} />}
           {mphase === "searching"
             ? t("searching")
             : mphase === "choosing" || mphase === "error"
               ? t("cancel")
-              : mphase === "live"
+              : showLeave
                 ? t("leave")
                 : t("randomMatch")}
         </button>
         <div className="flex items-center gap-3">
           <span className="text-[12px] font-medium tabular-nums"> {fmt(seconds)} </span>
-          <button aria-label={t("restart")} title={t("restart")} onClick={onRestart} className="grid h-6 w-6 cursor-pointer place-items-center rounded border border-line bg-card">
+          <button aria-label={t("restart")} title={t("restart")} onClick={onRestart} disabled={restartDisabled} className={`grid h-6 w-6 place-items-center rounded border border-line bg-card ${restartDisabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}>
             <RotateCcw size={10} />
-          </button>
-          <button
-            aria-label={t(paused ? "resume" : "pause")}
-            onClick={() => gameActive && setPaused(!paused)}
-            disabled={!gameActive}
-            className={`grid h-6 w-6 place-items-center rounded border border-line bg-card ${gameActive ? "cursor-pointer" : "cursor-not-allowed opacity-40"}`}
-          >
-            {paused ? <Play size={10} /> : <Pause size={10} />}
           </button>
         </div>
       </div>

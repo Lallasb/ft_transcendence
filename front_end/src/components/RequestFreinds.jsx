@@ -2,12 +2,24 @@ import { useEffect, useState } from "react";
 import { Check, UserRoundPlus, X } from "lucide-react";
 import { socialApi } from "../api/socialApi.js";
 import { useT } from "../i18n.jsx";
+import { useWebSocket } from "../websocket/WebSocketContext.jsx";
+
+const mergeRequest = (requests, incoming) => {
+  const id = incoming?.id ?? incoming?.requestId;
+  if (id == null) return requests;
+  const withoutDuplicate = requests.filter(
+    (request) => String(request.id) !== String(id),
+  );
+  return [{ ...incoming, id }, ...withoutDuplicate];
+};
 
 export default function FriendRequestIcon({ user }) {
   const t = useT();
+  const { request, subscribe, ready } = useWebSocket();
   const [open, setOpen] = useState(false);
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState(null);
+  const [pendingIds, setPendingIds] = useState(new Set());
 
   useEffect(() => {
     if (!user) {
@@ -17,9 +29,16 @@ export default function FriendRequestIcon({ user }) {
     }
 
     let cancelled = false;
+    setRequests([]);
+    setError(null);
     socialApi.getFriendRequests()
       .then((items) => {
-        if (!cancelled) setRequests(items ?? []);
+        if (!Array.isArray(items)) {
+          throw new Error(t("friendRequestsLoadFailed"));
+        }
+        if (!cancelled) {
+          setRequests((current) => items.reduce(mergeRequest, current));
+        }
       })
       .catch((requestError) => {
         if (!cancelled) setError(requestError.message || t("friendRequestsLoadFailed"));
@@ -30,14 +49,49 @@ export default function FriendRequestIcon({ user }) {
     };
   }, [user, t]);
 
+  useEffect(() => subscribe("friend.request.received", (message) => {
+    const request = message.request;
+    if (!request || (request.id == null && request.requestId == null)) {
+      console.error("Received an invalid friend request notification", message);
+      setError(t("friendRequestsLoadFailed"));
+      return;
+    }
+    setError(null);
+    setRequests((current) => mergeRequest(current, request));
+  }), [subscribe, t]);
+
   const updateRequest = async (requestId, action) => {
+    const id = String(requestId);
+    if (!ready) {
+      setError(t("friendRequestActionFailed"));
+      return;
+    }
+    if (pendingIds.has(id)) return;
+
+    setPendingIds((current) => new Set(current).add(id));
     try {
-      await action(requestId);
+      const response = await request(
+        `friend.request.${action}`,
+        { friendRequestId: id },
+        {
+          responseType: "friend.request.action.completed",
+          errorType: "friend.request.error",
+        },
+      );
+      if (response.friendRequestId !== id || response.action !== action) {
+        throw new Error(t("friendRequestActionFailed"));
+      }
       setRequests((current) =>
-        current.filter((request) => request.id !== requestId),
+        current.filter((request) => String(request.id) !== id),
       );
     } catch (requestError) {
       setError(requestError.message || t("friendRequestActionFailed"));
+    } finally {
+      setPendingIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
     }
   };
 
@@ -76,16 +130,18 @@ export default function FriendRequestIcon({ user }) {
                 <button
                   type="button"
                   title={t("acceptRequest")}
-                  onClick={() => updateRequest(request.id, socialApi.acceptFriendRequest)}
-                  className="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-accent hover:bg-tint2"
+                  disabled={pendingIds.has(String(request.id))}
+                  onClick={() => updateRequest(request.id, "accept")}
+                  className="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-accent hover:bg-tint2 disabled:cursor-wait disabled:opacity-60"
                 >
                   <Check size={13} />
                 </button>
                 <button
                   type="button"
                   title={t("declineRequest")}
-                  onClick={() => updateRequest(request.id, socialApi.declineFriendRequest)}
-                  className="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-muted hover:bg-tint2 hover:text-ink"
+                  disabled={pendingIds.has(String(request.id))}
+                  onClick={() => updateRequest(request.id, "decline")}
+                  className="grid h-6 w-6 cursor-pointer place-items-center rounded-md text-muted hover:bg-tint2 hover:text-ink disabled:cursor-wait disabled:opacity-60"
                 >
                   <X size={13} />
                 </button>
