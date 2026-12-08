@@ -18,16 +18,16 @@ public class RegisterService {
     private  final UserRepository userRepository;
     private  final PasswordEncoder passwordEncoder;
 
-    public String userRegister(String username,String email,String password)
+    public User userRegister(String username,String email,String password)
     {
         User user = new User();
 
         user.setUsername(username);
         user.setEmail(email);//check email
         user.setPassword(passwordEncoder.encode(password));
-        user.setAvatar_url("/assets/default-avatar.png"); 
-        userRepository.save(user);
-        return("user registered successfully");
+       // user.setAvatar_url(avatar_url);
+        // user.setSecretAnswer(secretAnswer);
+        return userRepository.save(user);
     }
 
     // public String userLogin(String username,String password)

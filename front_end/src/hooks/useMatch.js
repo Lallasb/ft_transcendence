@@ -4,6 +4,23 @@ const MATCH_MODES = ["solo", "duo", "trio"];
 const READY_SESSION_STATUSES = ["none", "restored", "missing"];
 const ACTIVE_MATCH_PHASES = ["choosing", "searching", "live"];
 
+//  store  the user as  in game before refresh  
+const sessionJoinedKey = (userId) => `well.game-session.joined:${String(userId)}`;
+const hasJoinedSession = (userId) => {
+  try {
+    return localStorage.getItem(sessionJoinedKey(userId)) === "true";
+  } catch {
+    return false;
+  }
+};
+const setJoinedSession = (userId, joined) => {
+  try {
+    if (joined) localStorage.setItem(sessionJoinedKey(userId), "true");
+    else localStorage.removeItem(sessionJoinedKey(userId));
+  } catch {
+  }
+};
+
 const toInitialGrid = (grid) =>
   grid.map((row) =>
     row.map((value) =>
@@ -13,7 +30,6 @@ const toInitialGrid = (grid) =>
     ),
   );
 
-// Server board (0 = empty) + the original puzzle -> cells the Board can draw.
 const toCurrentGrid = (initial, board) =>
   initial.map((row, r) =>
     row.map((cell, c) => {
@@ -25,25 +41,14 @@ const toCurrentGrid = (initial, board) =>
     }),
   );
 
-const isBoard = (board) =>
-  Array.isArray(board) && board.length === 9 &&
-  board.every((row) =>
-    Array.isArray(row) &&
-    row.length === 9 &&
-    row.every((value) => Number.isInteger(value) && value >= 0 && value <= 9),
-  );
-
-export default function useMatch({
-  gameSocket,
-  onStart,
-  onFinish,
-  onRestore,
+export default function useMatch({gameSocket,onStart,onFinish,onRestore,
   onSessionRestoreError,
   authResolved,
   level,
   userId,
   userName,
-} = {}) {
+}) {
+  
   const {
     send,
     request,
@@ -67,6 +72,12 @@ export default function useMatch({
   const restoringRef = useRef(false);
   const gameSocketRef = useRef(gameSocket);
   const callbacksRef = useRef({});
+  const markSessionJoined = useCallback(() => {
+    if (userId != null) setJoinedSession(userId, true);
+  }, [userId]);
+  const clearSessionJoined = useCallback(() => {
+    if (userId != null) setJoinedSession(userId, false);
+  }, [userId]);
   gameSocketRef.current = gameSocket;
   callbacksRef.current = { onRestore, onSessionRestoreError };
 
@@ -84,6 +95,13 @@ export default function useMatch({
       setSessionStatus("none");
       return;
     }
+    if (!hasJoinedSession(userId)) {
+      restoringRef.current = false;
+      hasResumedRef.current = false;
+      updateMatch(null);
+      setSessionStatus("none");
+      return;
+    }
     if (!connected || !ready) {
       setSessionStatus("waiting");
       return;
@@ -92,7 +110,7 @@ export default function useMatch({
     let active = true;
     restoringRef.current = true;
     setSessionStatus("restoring");
-
+// reuest  to resume the game
     request(
       "game.resume",
       {},
@@ -100,6 +118,7 @@ export default function useMatch({
     ).then((session) => {
       if (!active) return;
       if (session.kind === "none") {
+        setJoinedSession(userId, false);
         const hadActiveSession = hasResumedRef.current &&
           gameSocketRef.current.sessionActive;
         hasResumedRef.current = true;
@@ -113,40 +132,24 @@ export default function useMatch({
         return;
       }
 
-      if (
-        typeof session.gameId !== "string" ||
-        !session.gameId ||
-        !isBoard(session.initialGrid) ||
-        !isBoard(session.grid)
-      ) {
-        throw new Error("The server returned an invalid game session.");
-      }
-
       const sessionLevel = session.level ?? "Medium";
       const seconds = Math.max(0, Math.floor(Number(session.elapsedSeconds ?? session.seconds) || 0));
       if (session.kind === "solo") {
-        if (!Number.isInteger(session.mistakes) || session.mistakes < 0) {
-          throw new Error("The server returned an invalid solo game session.");
-        }
+ 
         if (!gameSocketRef.current.restoreGame(session)) {
           throw new Error("Could not restore the solo game.");
         }
         updateMatch(null);
         callbacksRef.current.onRestore?.({ seconds, level: sessionLevel });
         setSessionStatus("restored");
+        setJoinedSession(userId, true);
         hasResumedRef.current = true;
         return;
       }
 
-      if (session.kind !== "match") {
-        throw new Error("The server returned an unsupported game session.");
-      }
-
       const initialGrid = toInitialGrid(session.initialGrid);
       const currentGrid = toCurrentGrid(initialGrid, session.grid);
-      if (!Number.isInteger(session.mistakes) || session.mistakes < 0) {
-        throw new Error("The server returned an invalid match session.");
-      }
+ 
       const initialProgress = Number(session.initialProgress) || 0;
       const players = Array.isArray(session.players)
         ? session.players.filter((player) => player && player.id != null).map((player) => ({
@@ -155,6 +158,7 @@ export default function useMatch({
             progress: Number(player.progress ?? initialProgress),
           }))
         : [];
+
       initialGridRef.current = initialGrid;
       initialProgressRef.current = initialProgress;
       updateMatch({
@@ -170,6 +174,7 @@ export default function useMatch({
         grid: currentGrid,
         mistakes: session.mistakes,
       });
+
       callbacksRef.current.onRestore?.({
         grid: currentGrid,
         initialGrid,
@@ -177,6 +182,7 @@ export default function useMatch({
         level: sessionLevel,
       });
       setSessionStatus("restored");
+      setJoinedSession(userId, true);
       hasResumedRef.current = true;
     }).catch((error) => {
       if (!active) return;
@@ -208,15 +214,6 @@ export default function useMatch({
       }
 
       const puzzle = message.grid ?? message.initialGrid;
-      if (!isBoard(puzzle)) {
-        updateMatch({
-          ...current,
-          phase: "error",
-          error: "The server returned an invalid puzzle.",
-        });
-        return;
-      }
-
       const initialProgress = Number(message.initialProgress) || 0;
       const players = Array.isArray(message.players)
         ? message.players.map((player) => ({
@@ -245,6 +242,7 @@ export default function useMatch({
         });
         return;
       }
+      markSessionJoined();
       onStart?.({ ...message, level: matchLevel });
     });
 
@@ -257,11 +255,12 @@ export default function useMatch({
         current.players?.find(
           (player) => String(player.id) === String(winnerId),
         )?.name ?? winnerId ?? null;
-      const matchId = message.gameId ;
+      const matchId = message.gameId;
       setWinners((items) =>
         [{ name: winner ?? "Unknown winner", matchId }, ...items].slice(0, 10),
       );
       endSession();
+      clearSessionJoined();
       onFinish?.({ ...message, matchId, user: winner });
       updateMatch({
         ...current,
@@ -286,15 +285,6 @@ export default function useMatch({
       });
     });
 
-    const offAlreadyQueued = subscribe("ALREADY_QUEUED", () => {
-      const current = matchRef.current;
-      if (!current) return;
-      updateMatch({
-        ...current,
-        phase: "error",
-        error: "You are already in the matchmaking queue.",
-      });
-    });
 
     const offCancelled = subscribe("MATCH_CANCELLED", (message) => {
       const current = matchRef.current;
@@ -303,6 +293,7 @@ export default function useMatch({
         message.gameId !== current.id
       ) return;
       endSession();
+      clearSessionJoined();
       updateMatch({
         ...current,
         phase: "error",
@@ -312,10 +303,8 @@ export default function useMatch({
 
     const updatePlayerProgress = (message) => {
       const current = matchRef.current;
-      if (
-        current?.phase !== "live" ||
-        (message.gameId && message.gameId !== current.id)
-      ) return;
+      if (current?.phase !== "live" || message.gameId !== current.id)
+         return;
 
       const playerId = message.playerId ?? message.userId ?? message.id;
       if (playerId == null) return;
@@ -325,6 +314,7 @@ export default function useMatch({
       const name = message.name ;
       const players = current.players ?? [];
       const playerExists = players.some((player) => player.id === id);
+
       const currentProgress = Number(
         players.find((player) => player.id === id)?.progress ??
         initialProgressRef.current,
@@ -362,12 +352,11 @@ export default function useMatch({
       offFinished();
       offQueueLeft();
       offError();
-      offAlreadyQueued();
       offCancelled();
       offResult();
       offOpponentMove();
     };
-  }, [onStart, onFinish, subscribe, startGame, endSession, updateMatch, level, userId, userName]);
+  }, [onStart, onFinish, subscribe, startGame, endSession, updateMatch, level, userId, userName, markSessionJoined, clearSessionJoined]);
 
   const start = useCallback(() => {
     const current = matchRef.current;
@@ -407,8 +396,9 @@ export default function useMatch({
     } else if (current?.phase === "live") {
       if (!deferGameLeave) endSession();
     }
+    clearSessionJoined();
     updateMatch(null);
-  }, [send, endSession, updateMatch]);
+  }, [send, endSession, updateMatch, clearSessionJoined]);
 
   return {
     match,
@@ -418,5 +408,7 @@ export default function useMatch({
     play,
     leave,
     retrySession,
+    markSessionJoined,
+    clearSessionJoined,
   };
 }

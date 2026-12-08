@@ -4,7 +4,7 @@ export const LANGS = [["en", "English"], ["fr", "Français"], ["ar", "العرب
 
 const D = {
   en: {
-    tournament: "Tournament",
+    tournament: "Leaderboard",
     title: "The daily Sudoku",
     subtitle: "Settle in. Find your rhythm. One square at a time.",
     restart: "Restart",
@@ -60,7 +60,7 @@ const D = {
     play: "Play",
     profileBtn: "Profile",
     settingsBtn: "Settings",
-    tourTitle: "Tournament",
+    tourTitle: "Leaderboard",
     tourSub: "The top players this week. Select a player to see their profile.",
     trending: "Trending now",
     topN: "Top 90 players",
@@ -219,7 +219,7 @@ const D = {
     legalDisclaimer: "This page is an informational draft, not legal advice. Review it against the actual service and applicable laws before publishing.",
   },
   fr: {
-    tournament: "Tournoi",
+    tournament: "Classement",
     title: "Le Sudoku du jour",
     subtitle: "Installez-vous. Trouvez votre rythme. Une case à la fois.",
     restart: "Recommencer",
@@ -275,7 +275,7 @@ const D = {
     play: "Jouer",
     profileBtn: "Profil",
     settingsBtn: "Paramètres",
-    tourTitle: "Tournoi",
+    tourTitle: "Classement",
     tourSub: "Les meilleurs joueurs de la semaine. Sélectionnez un joueur pour voir son profil.",
     trending: "Tendances du moment",
     topN: "Top 90 des joueurs",
@@ -434,7 +434,7 @@ const D = {
     legalDisclaimer: "Ce document est un brouillon informatif et non un avis juridique. Vérifiez-le au regard du service réel et des lois applicables avant publication.",
   },
   ar: {
-    tournament: "البطولة",
+    tournament: "لوحة المتصدرين",
     title: "سودوكو اليوم",
     subtitle: "استرخِ. اعثر على إيقاعك. خانة واحدة في كل مرة.",
     restart: "إعادة البدء",
@@ -490,7 +490,7 @@ const D = {
     play: "العب",
     profileBtn: "الملف الشخصي",
     settingsBtn: "الإعدادات",
-    tourTitle: "البطولة",
+    tourTitle: "لوحة المتصدرين",
     tourSub: "أفضل اللاعبين هذا الأسبوع. اختر لاعبًا لعرض ملفه الشخصي.",
     trending: "الأكثر رواجًا الآن",
     topN: "أفضل ٩٠ لاعبًا",

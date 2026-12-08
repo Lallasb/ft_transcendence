@@ -14,7 +14,6 @@ export default function useStoredState(key, fallback) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // storage full or blocked: keep working with the in-memory value
     }
   }, [key, value]);
 

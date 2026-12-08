@@ -14,5 +14,5 @@ public class UserResponseDto {
     Long id;
     String username;
     LocalDateTime createdAt;
-    String avatar_url;
+    String avatarUrl;
 }

@@ -9,4 +9,6 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: update
+  jwt:
+    secret: ${JWT_SECRET}

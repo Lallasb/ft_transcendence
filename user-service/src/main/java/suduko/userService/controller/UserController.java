@@ -16,6 +16,7 @@ import suduko.userService.entity.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
+
 @RestController 
 @RequestMapping("/internal/auth")
 @AllArgsConstructor 
@@ -33,38 +34,41 @@ public class UserController {
       try{
        if (user.getUsername() == null || user.getUsername().isBlank()
         || user.getEmail() == null || user.getEmail().isBlank()
-        || user.getPassword() == null || user.getPassword().isBlank()) {
-    throw new IllegalArgumentException("Username, email, and password are required");
+        || user.getPassword() == null || user.getPassword().isBlank()
+          // || user.getSecretAnswer() == null || user.getSecretAnswer().isBlank()
+        ) {
+    throw new IllegalArgumentException("All fields are required");
 }
           
-        authService.userRegister(user.getUsername()
+       var createdUser = authService.userRegister(user.getUsername()
         ,user.getEmail()
         ,user.getPassword()
         );
-        var token = jwtService.generateToken(user.getUsername());
+       var token = jwtService.generateToken(createdUser.getId());
+
         ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
             .httpOnly(true)
-            .secure(false)
+            .secure(false)// returne it to true
             .path("/")
             .sameSite("Strict")
             .maxAge(3600)
             .build();
           var username = jwtService.getUsernameFromToken(token);
 
-      var createdUser = userRepository.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
       var userDto = new UserResponseDto(createdUser.getId()
                                       ,createdUser.getUsername()
                                       ,createdUser.getCreatedAt()
                                     ,createdUser.getAvatar_url());
-        // System.out.println("COOKIE: " + cookie.toString());
-      return(ResponseEntity.status(HttpStatus.CREATED).header(HttpHeaders.SET_COOKIE, cookie.toString()).body(userDto));
+      return(ResponseEntity
+      .status(HttpStatus.CREATED)
+      .header(HttpHeaders.SET_COOKIE, cookie.toString())
+      .body(userDto));
       }
-   catch(Exception e)
-   {
-        System.out.println(e.getMessage());
-        return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-   }
+    catch(Exception e)
+    {
+          System.out.println(e.getMessage());
+          return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+    }
     }
 
  @PostMapping("/signin")
@@ -78,7 +82,9 @@ public class UserController {
 }
       authenticationManager.authenticate
       (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPassword()));
-     var token = jwtService.generateToken(user.getUsername());
+     var createdUser = userRepository.findByUsername(user.getUsername())
+       .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+     var token = jwtService.generateToken(createdUser.getId());
       ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
               .httpOnly(true)
               .secure(false)
@@ -87,9 +93,6 @@ public class UserController {
               .maxAge(3600)
               .build();
        var username = jwtService.getUsernameFromToken(token);
-
-      var createdUser = userRepository.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
       var userDto = new UserResponseDto(createdUser.getId()
                                       ,createdUser.getUsername()
                                       ,createdUser.getCreatedAt()
@@ -100,7 +103,6 @@ public class UserController {
     {
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
     }
-
   }
 
   @GetMapping("/me")
@@ -121,19 +123,30 @@ public class UserController {
     catch(Exception e)
     {
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-      
     }
   }
 
 
-////////search users by username endpoint
+
   @GetMapping("/users/search")
-  public ResponseEntity<List<UserResponseDto>> searchUsers(@RequestParam("q") String query)
+  public ResponseEntity<List<UserResponseDto>> searchUsers(@RequestParam("q") String query,
+            @RequestParam(value = "limit", defaultValue = "10") int limit,  HttpServletRequest req)
   {
-    List<User> users = userRepository.findByUsernameStartingWith(query);
-      List<UserResponseDto> userDtos = users.stream()
-              .map(user -> new UserResponseDto(user.getId(), user.getUsername(), user.getCreatedAt(), user.getAvatar_url()))
-              .toList();
+    var username = jwtService.getUsernameFromToken(req);
+    if (username == null)
+    {
+      return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+    }
+    if (query == null || query.isBlank())
+    {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Query parameter 'q' is required");
+    }
+     List<UserResponseDto> userDtos = userRepository
+        .findByUsernameStartingWithIgnoreCase(query).stream()
+        .filter(u -> !u.getUsername().equals(username))
+        .limit(limit)
+        .map(u -> new UserResponseDto(u.getId(), u.getUsername(), u.getCreatedAt(), u.getAvatar_url()))
+        .toList();
       return ResponseEntity.ok(userDtos);
       //excepton handling
   }
@@ -147,7 +160,10 @@ public class UserController {
         return ResponseEntity.notFound().build();
       }
       //use structmaper instade of this
-      var userDto = new UserResponseDto(user.getId(),user.getUsername(),user.getCreatedAt(),user.getAvatar_url());
+      var userDto = new UserResponseDto(user.getId()
+                                      ,user.getUsername()
+                                      ,user.getCreatedAt()
+                                      ,user.getAvatar_url());
       return ResponseEntity.ok(userDto);
     }
   

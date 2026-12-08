@@ -12,12 +12,11 @@ const formatStat = (value) => {
   return Number.isFinite(number) ? number.toLocaleString() : "—";
 };
 
-const formatTime = (milliseconds) => {
-  if (milliseconds == null || milliseconds === "") return "—";
-  const value = Number(milliseconds);
+const formatTime = (seconds) => {
+  if (seconds == null || seconds === "") return "—";
+  const value = Number(seconds) * 1000;
   if (!Number.isFinite(value) || value < 0) return "—";
   const minutes = Math.floor(value / 60000);
-  const seconds = Math.floor(value / 1000) % 60;
   const millis = String(Math.floor(value % 1000)).padStart(3, "0");
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${millis}`;
 };
@@ -172,8 +171,8 @@ export default function ProfileModal({ p, rank, self, onClose }) {
           <span>{profileRank ? `${t("rank")} #${formatStat(profileRank)}` : ""}</span>
           <span><b className="mr-1 font-serif text-[18px] font-normal text-accent">{formatStat(playerStats?.cumulativeScore)}</b>{t("cumulativeScore")}</span>
         </p>
-        {statsLoading && <p className="mt-3 text-[10px] text-muted">{t("loadingPlayerStats")}</p>}
-        {statsError && <p role="alert" className="mt-3 text-[10px] text-rose-400">{statsError}</p>}
+        {statsLoading && <p className="mt-3 text-[10px] text-muted"> {t("loadingPlayerStats")} </p>}
+        {statsError && <p role="alert" className="mt-3 text-[10px] text-rose-400">{statsError} </p>}
         <dl className="mt-3 grid grid-cols-3 gap-y-4">
           {stats.map(([k, v]) => (
             <div key={k}>

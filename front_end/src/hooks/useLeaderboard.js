@@ -29,15 +29,6 @@ export default function useLeaderboard(user) {
         if (!cancelled) setLoading(false);
       });
 
-    if (user) {
-      leaderboardApi.getStanding()
-        .then((currentStanding) => {
-          if (!cancelled) setStanding(currentStanding);
-        })
-        .catch((requestError) => {
-          if (!cancelled) setError(requestError);
-        });
-    }
 
     return () => {
       cancelled = true;

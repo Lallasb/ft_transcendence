@@ -3,14 +3,6 @@ import { gameApi } from "../api/gameApi.js";
 import { useWebSocket } from "../websocket/WebSocketContext.jsx";
 
 const SIZE = 9;
-const isBoard = (board) =>
-  Array.isArray(board) &&
-  board.length === SIZE &&
-  board.every((row) =>
-    Array.isArray(row) &&
-    row.length === SIZE &&
-    row.every((value) => Number.isInteger(value) && value >= 0 && value <= 9),
-  );
 
 const isMoveResponse = (response) =>
   response &&
@@ -18,8 +10,7 @@ const isMoveResponse = (response) =>
   Number.isInteger(response.mistakes) &&
   response.mistakes >= 0 &&
   typeof response.finished === "boolean" &&
-  typeof response.win === "boolean" &&
-  isBoard(response.grid);
+  typeof response.win === "boolean";
 
 const releaseGuestGame = (gameId) => {
   gameApi.leaveGuestGame(gameId).catch((error) => {
@@ -125,11 +116,7 @@ export default function useGameSocket() {
   const restoreGame = useCallback(({ gameId, initialGrid, grid: currentGrid, mistakes: count }) => {
     if (
       typeof gameId !== "string" ||
-      !gameId ||
-      !isBoard(initialGrid) ||
-      !isBoard(currentGrid) ||
-      !Number.isInteger(count) ||
-      count < 0
+      !gameId
     ) return false;
     const initialCells = toInitialGrid(initialGrid);
     gameIdRef.current = gameId;
@@ -385,13 +372,12 @@ export default function useGameSocket() {
     return true;
   }, [request, send, updateCell]);
 
-  const resetGame = useCallback((initialGrid) => {
-    if (initialGrid) initialGridRef.current = initialGrid;
+  const resetGame = useCallback(({ preserveMistakes = false } = {}) => {
     historyRef.current = [];
     setCanUndo(false);
     setGameCompleted(false);
     setGameWon(false);
-    setMistakes(0);
+    if (!preserveMistakes) setMistakes(0);
     setGrid(initialGridRef.current);
   }, []);
 

@@ -30,8 +30,7 @@ export default function Tournament({
         {me ? (
           <>
             <span>
-              {t("standing")}: <b className="font-medium text-accent">{myRank}</b> ·{" "}
-              {me.score.toLocaleString()} {t("pts")}
+              {t("standing")}: <b className="font-medium text-accent">{myRank}</b>
             </span>
             <button
               onClick={() => onOpen(me, myRank, true)}

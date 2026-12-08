@@ -55,7 +55,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                 return userRepository.save(u);
             });
 
-        String jwt = jwtService.generateToken(user.getUsername());
+        String jwt = jwtService.generateToken(user.getId());
         cookieService.addJwtCookie(res, jwt);
 
         res.sendRedirect(frontendUrl + "/me");
