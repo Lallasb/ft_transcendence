@@ -2,6 +2,7 @@ import { useT } from "../i18n.jsx";
 import { UserRound, Users, UsersRound } from "lucide-react";
 
 export default function MatchBar({
+  ff,
   m,
   onPick,
 }) {
@@ -41,9 +42,7 @@ export default function MatchBar({
 
   if (m.phase === "live") {
     const players = m.players ?? [];
-    const totalProgress = Number.isInteger(m.totalProgress)
-      ? Math.max(0, m.totalProgress)
-      : 81;
+   
 
     return (
       <section className="mb-3 rounded-md border border-line bg-card p-3">
@@ -52,27 +51,25 @@ export default function MatchBar({
         </p>
         <ul className="space-y-2.5">
           {players.map((player) => {
-            const progress = Math.max(0, Math.min(totalProgress, player.progress ?? 0));
-            const remaining = totalProgress - progress;
-
+            const progress = () =>(ff + player.progress);
             return (
               <li key={player.id}>
                 <div className="mb-1 flex items-center justify-between gap-3 text-[10px]">
                   <span className="truncate font-medium">{player.name}</span>
-                  <span className="shrink-0 text-muted">{progress} / {totalProgress}</span>
+                  <span className="shrink-0 text-muted">{progress} / {81}</span>
                 </div>
                 <div
                   role="progressbar"
-                  aria-label={`${player.name} puzzle cells remaining`}
+                  aria-label={`${player.name} puzzle progress`}
                   aria-valuemin={0}
                   aria-valuemax={totalProgress}
-                  aria-valuenow={remaining}
-                  className="h-1.5 overflow-hidden rounded-full bg-tint2"
+                  aria-valuenow={progress}
+                  className="h-[3px] overflow-hidden rounded-full bg-tint2"
                 >
                   <div
                     className="h-full rounded-full bg-accent transition-[width] duration-300"
                     style={{
-                      width: `${totalProgress === 0 ? 0 : (remaining / totalProgress) * 100}%`,
+                      width: `${totalProgress === 0 ? 0 : (progress / totalProgress) * 100}%`,
                     }}
                   />
                 </div>

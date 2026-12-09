@@ -28,6 +28,7 @@ export default function usePuzzleActions({
     if (
       levelLoading ||
       !READY_SESSION_STATUSES.includes(sessionStatus) ||
+      (userId == null && sessionActive && difficulty !== level) ||
       (!force && (ACTIVE_MATCH_PHASES.includes(matchPhase) || difficulty === level))
     ) return;
 

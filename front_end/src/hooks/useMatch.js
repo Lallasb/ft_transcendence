@@ -4,8 +4,8 @@ const MATCH_MODES = ["solo", "duo", "trio"];
 const READY_SESSION_STATUSES = ["none", "restored", "missing"];
 const ACTIVE_MATCH_PHASES = ["choosing", "searching", "live"];
 
-//  store  the user as  in game before refresh  
-const sessionJoinedKey = (userId) => `well.game-session.joined:${String(userId)}`;
+//  store  the user f  game before refresh  
+const sessionJoinedKey = (userId) => `game-session.joined:${String(userId)}`;
 const hasJoinedSession = (userId) => {
   try {
     return localStorage.getItem(sessionJoinedKey(userId)) === "true";
@@ -204,17 +204,9 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
       if (current?.phase !== "searching") return;
 
       const gameId = message.gameId ?? message.matchId;
-      if (!gameId) {
-        updateMatch({
-          ...current,
-          phase: "error",
-          error: "The server returned a match without a game ID.",
-        });
-        return;
-      }
 
       const puzzle = message.grid ?? message.initialGrid;
-      const initialProgress = Number(message.initialProgress) || 0;
+      const initialProgress = Number(message.initialProgress);
       const players = Array.isArray(message.players)
         ? message.players.map((player) => ({
             ...player,

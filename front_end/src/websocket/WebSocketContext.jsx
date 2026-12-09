@@ -136,19 +136,23 @@ export function WebSocketProvider({ children }) {
       errorUnsubscribe?.();
       requestsRef.current.delete(requestId);
     };
+
     const finish = (callback, value) => {
       cleanup();
       callback(value);
     };
+
     const onResponse = (message) => {
       if (message.requestId === requestId) finish(resolve, message);
     };
+
     const onError = (message) => {
       if (message.requestId !== requestId) return;
       const error = new Error(message.message || "The WebSocket request failed.");
       error.code = message.code;
       finish(reject, error);
     };
+    
     const timer = window.setTimeout(() => {
       finish(reject, new Error(`Timed out waiting for ${responseType}.`));
     }, timeout);

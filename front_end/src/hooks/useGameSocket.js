@@ -95,7 +95,6 @@ export default function useGameSocket() {
     return true;
   }, []);
 
-  // Hydrates a live match using the session returned by the server.
   const restoreMatch = useCallback(({ gameId, initialGrid, grid: currentGrid, mistakes: count }) => {
     gameIdRef.current = gameId;
     gameTypeRef.current = "match";
@@ -142,8 +141,12 @@ export default function useGameSocket() {
       const row = Number(message.row);
       const col = Number(message.col);
       const value = Number(message.value);
-      if (!Number.isInteger(row) || row < 0 || row >= SIZE ||
-          !Number.isInteger(col) || col < 0 || col >= SIZE) return;
+      if (
+        !Number.isInteger(row) || row < 0 || row >= SIZE ||
+        !Number.isInteger(col) || col < 0 || col >= SIZE ||
+        !Number.isInteger(value) || value < 0 || value > SIZE
+      ) return;
+
       updateCell(row, col, value === 0
         ? { value: "", status: "empty", result: "" }
         : {
@@ -165,7 +168,7 @@ export default function useGameSocket() {
           correct: Boolean(message.correct),
         });
       }
-      if (message.finished && gameTypeRef.current === "solo") {
+      if (message.finished) {
         setGameCompleted(true);
         setGameWon(Boolean(message.win));
       }

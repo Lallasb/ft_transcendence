@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { journalApi } from "../api/journalApi.js";
 
-const journalKey = (user) =>
-  user ? `latin-squares-journal:${user.id ?? user.username}` : null;
+const journalKey = (user) =>  user ? `latin-squares-journal:${user.id ?? user.username}` : null;
 
 export default function useJournal(user) {
   const [items, setItems] = useState([]);
@@ -13,7 +11,6 @@ export default function useJournal(user) {
       setItems([]);
       return;
     }
-
     try {
       setItems(JSON.parse(localStorage.getItem(key) || "[]").slice(0, 5));
     } catch {
