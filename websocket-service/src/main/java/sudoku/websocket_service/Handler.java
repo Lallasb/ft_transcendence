@@ -251,7 +251,8 @@ public class Handler extends TextWebSocketHandler
 		
 		String playerId = ctx.getUserIdBySessionId(session.getId());
 		String requestId = data.path("requestId").asText("");
-
+		try {
+			
 		switch (type) 
 		{
 			//-----------------------------------------------ONLINE_COUNT_REQUEST----------------------------------------------
@@ -534,6 +535,20 @@ public class Handler extends TextWebSocketHandler
 				ctx.sendToSession(session,new TextMessage(mapper.writeValueAsString(Map.of("type", "UNSUPPORTED", 
 																						   "requestType", type))));
 				break;
+			
+		}
+		} catch (Exception e) {
+			System.out.println("WS message failed: type=" + type + " error=" + e.getMessage());
+			String errorType = "ERROR";
+			if (type.startsWith("game."))
+				errorType = "game.error";
+			else if (type.startsWith("friend.request."))
+				errorType = "friend.request.error";
+			String errorTypeMessage = mapper.writeValueAsString(Map.of(
+										"type", errorType, 
+										"requestId", requestId, 
+										"message", "Something went wrong, please try again."));
+			ctx.sendToSession(session, new TextMessage(errorTypeMessage));
 		}
 	}
 // ------------------------------------------------------------------------------------------------------
