@@ -133,7 +133,7 @@ public class Handler extends TextWebSocketHandler
 		}
 		ctx.broadcastOnlineCount();
 	}
-// ---------------------------------------------isRegistredUser--------------------------------------
+// ---------------------------------------------------------------------------------------------------------------------
 
 	private void leaveMatch(String leaveGameId, String playerId)
 	{
@@ -162,6 +162,8 @@ public class Handler extends TextWebSocketHandler
 		}
 		return null;
 	}
+
+
 	private void resumeMatch(WebSocketSession session, String playerId, String requestId) throws Exception
 	{
 		String none = mapper.writeValueAsString(Map.of("type", "game.session", "requestId", requestId, "kind", "none"));
@@ -463,29 +465,28 @@ public class Handler extends TextWebSocketHandler
 			// 	ctx.sendToPlayers(chatlayers, new TextMessage(matchMessage));
 			// 	break;
 
-			// -----------------------------------------FRIEND_REQUEST_SEND--------------------------------------
-			// case "FRIEND_REQUEST_SEND":
-			// 	String requestToId = data.path("toId").asText("").strip();
-			// 	if (!isRegistredUser(session) || playerId == null || requestToId.isEmpty() || playerId.equals(requestToId)) 
-			// 	{
-			// 		ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
-			// 		break;
-			// 	}
-			// 	String sendRequestId = friendClient.sendRequest(playerId, requestToId);
-			// 	if (sendRequestId == null || sendRequestId.isBlank()) 
-			// 	{
-			// 		ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
-			// 		break;
-			// 	}
-			// 	if (ctx.isUserStillConnected(requestToId))	
-			// 	{
-			// 		String messageJson = mapper.writeValueAsString(Map.of(
-			// 						"type", "FRIEND_REQUEST_RECEIVED", 
-			// 						"requestId", sendRequestId,
-			// 						"fromId", playerId));
-			// 		ctx.sendToPlayers(Set.of(requestToId), new TextMessage(messageJson));
-			// 	}
-			// 	break;
+			// -----------------------------------------friend.request.send--------------------------------------
+			case "friend.request.send":
+				String requestToId = data.path("toUserId").asText("");
+				String sendRequest = friendClient.sendRequest(playerId, requestToId);
+				if (sendRequest == null || sendRequest.isBlank()) 
+				{
+					String error = "Could not send friend request.";
+					String friendErrorMessage = mapper.writeValueAsString(Map.of("type", "friend.request.error", 
+																				 "requestId", requestId,
+																				 "message", error));
+					ctx.sendToSession(session, new TextMessage(friendErrorMessage));
+					break;
+				}
+				ctx.sendToSession(session, new TextMessage(mapper.writeValueAsString(Map.of("type", "friend.request.sent", 
+																							"requestId", requestId))));
+				if (ctx.isUserStillConnected(requestToId))	
+				{
+					String messageJson = mapper.writeValueAsString(Map.of("type", "friend.request.received", 
+																		  "request", mapper.readTree(sendRequest)));
+					ctx.sendToPlayers(Set.of(requestToId), new TextMessage(messageJson));
+				}
+				break;
 
 			// -----------------------------------FRIEND_REQUEST_ACCEPT-----------------------------------------
 			// case "FRIEND_REQUEST_ACCEPT":

@@ -12,15 +12,20 @@ public class FriendClient
 	private final RestClient restClient = RestClient.create();
 	private final String friendServiceUrl = "http://friends-service:8080";
 	public record FriendRequestActionBody(String playerId) {}
-	public record SendFriendRequestBody(String fromId, String toId) {}
+	public record SendFriendRequestBody(Long fromId, Long toId) {}
 
 	public String sendRequest(String fromId, String toId)
 	{
-		return restClient.post()
-						.uri(friendServiceUrl + "/internal/friend-requests")
-						.body(new SendFriendRequestBody(fromId, toId))
-						.retrieve()
-						.body(String.class);
+		try {
+			return restClient.post()
+							.uri(friendServiceUrl + "/internal/friend-requests")
+							.body(new SendFriendRequestBody(Long.valueOf(fromId), Long.valueOf(toId)))
+							.retrieve()
+							.body(String.class);
+			
+		} catch (Exception e) {
+			return null;
+		}
 	}
 
 
