@@ -488,39 +488,49 @@ public class Handler extends TextWebSocketHandler
 				}
 				break;
 
-			// -----------------------------------FRIEND_REQUEST_ACCEPT-----------------------------------------
-			// case "FRIEND_REQUEST_ACCEPT":
-			// 	String requestId = data.path("requestId").asText("").strip();
+			// -----------------------------------friend.request.accept-----------------------------------------
+			case "friend.request.accept":
+				String acceptId = data.path("friendRequestId").asText("").strip();
+				var accepted = friendClient.acceptRequest(acceptId, playerId);
 
-			// 	if (!isRegistredUser(session) || playerId == null || requestId.isEmpty()) 
-			// 	{
-			// 		ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
-			// 		break;
-			// 	}
-			// 	var accepted = friendClient.acceptRequest(requestId, playerId);
-			// 	var newFriends = Set.of(accepted, playerId);
-			// 	String acceptedMessage = mapper.writeValueAsString(Map.of(
-			// 								"type", "FRIEND_REQUEST_ACCEPTED", 
-			// 								"requestId", requestId));
-			// 	ctx.sendToPlayers(newFriends, new TextMessage(acceptedMessage));
-			// 	break;
+				if (playerId == null || acceptId.isEmpty() || accepted == null) 
+				{
+					String acceptErrorMessage = mapper.writeValueAsString(Map.of("type", "friend.request.error", 
+																				 "requestId", requestId,
+																				 "message", "Could not accept friend request."));
+					ctx.sendToSession(session, new TextMessage(acceptErrorMessage));
+					break;
+				}
+				var newFriends = Set.of(accepted, playerId);
+				String acceptedMessage = mapper.writeValueAsString(Map.of(
+											"type", "friend.request.action.completed", 
+											"requestId", requestId,
+											"friendRequestId", acceptId,
+											"action", "accept"));
+				ctx.sendToPlayers(newFriends, new TextMessage(acceptedMessage));
+				break;
 
-			// -----------------------------------FRIEND_REQUEST_DECLINE-----------------------------------------
-			// case "FRIEND_REQUEST_DECLINE":
-			// 	String declineRequestId = data.path("requestId").asText("").strip();
+			// -----------------------------------friend.request.decline-----------------------------------------
+			case "friend.request.decline":
+				String declineId = data.path("friendRequestId").asText("").strip();
+				String decline = friendClient.declineRequest(declineId, playerId);
 
-			// 	if (!isRegistredUser(session) || playerId == null || declineRequestId.isEmpty()) 
-			// 	{
-			// 		ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
-			// 		break;
-			// 	}
-			// 	String decline = friendClient.declineRequest(declineRequestId, playerId);
-			// 	var oldFriends = Set.of(decline, playerId);
-			// 	String declinedMessage = mapper.writeValueAsString(Map.of(
-			// 								"type", "FRIEND_REQUEST_DECLINED", 
-			// 								"requestId", declineRequestId));
-			// 	ctx.sendToPlayers(oldFriends, new TextMessage(declinedMessage));
-			// 	break;
+				if (playerId == null || declineId.isEmpty() || decline == null) 
+				{
+					String declineErrorMessage = mapper.writeValueAsString(Map.of("type", "friend.request.error", 
+																				 "requestId", requestId,
+																				 "message", "Could not decline friend request."));
+					ctx.sendToSession(session, new TextMessage(declineErrorMessage));
+					break;
+				}
+				var oldFriends = Set.of(decline, playerId);
+				String declinedMessage = mapper.writeValueAsString(Map.of(
+											"type", "friend.request.action.completed", 
+											"requestId", requestId,
+											"friendRequestId", declineId,
+											"action", "decline"));
+				ctx.sendToPlayers(oldFriends, new TextMessage(declinedMessage));
+				break;
 			// -------------------------------------------chat.message------------------------------------
 			// case "chat.message":
 			// 	String toId = data.path("toId").asText("").strip();

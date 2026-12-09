@@ -11,7 +11,7 @@ public class FriendClient
 {
 	private final RestClient restClient = RestClient.create();
 	private final String friendServiceUrl = "http://friends-service:8080";
-	public record FriendRequestActionBody(String playerId) {}
+	public record FriendRequestActionBody(Long userId) {}
 	public record SendFriendRequestBody(Long fromId, Long toId) {}
 
 	public String sendRequest(String fromId, String toId)
@@ -40,21 +40,31 @@ public class FriendClient
 
 	public String acceptRequest(String requestId, String playerId)
 	{
-		return restClient.post()
-						.uri(friendServiceUrl +  "/internal/friend-requests/{requestId}/accept", requestId)
-						.body(new FriendRequestActionBody(playerId))
-						.retrieve()
-						.body(String.class);
+		try {
+			return restClient.post()
+							.uri(friendServiceUrl +  "/internal/friend-requests/{requestId}/accept", requestId)
+							.body(new FriendRequestActionBody(Long.valueOf(playerId)))
+							.retrieve()
+							.body(String.class);
+			
+		} catch (Exception e) {
+			return null;
+		}
 	}
 
 
 	public String declineRequest(String requestId, String playerId)
 	{
-		return restClient.post()
-						.uri(friendServiceUrl +  "/internal/friend-requests/{requestId}/decline", requestId)
-						.body(new FriendRequestActionBody(playerId))
-						.retrieve()
-						.body(String.class);
+		try {
+			return restClient.post()
+							.uri(friendServiceUrl +  "/internal/friend-requests/{requestId}/decline", requestId)
+							.body(new FriendRequestActionBody(Long.valueOf(playerId)))
+							.retrieve()
+							.body(String.class);
+			
+		} catch (Exception e) {
+			return null;
+		}
 	}
 
 
