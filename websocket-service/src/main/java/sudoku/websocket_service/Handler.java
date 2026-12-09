@@ -278,14 +278,6 @@ public class Handler extends TextWebSocketHandler
 			case "QUEUE_JOIN":
 				String level = data.path("level").asText("");
 				String mode = data.path("mode").asText("");
-			
-								System.out.println("========== QUEUE DEBUG ==========");
-				System.out.println("Session ID: " + session.getId());
-				System.out.println("Player ID: " + playerId);
-				// System.out.println("Identity: " + ctx.getIdentityType(session.getId()));
-				System.out.println("Level: " + level);
-				System.out.println("Mode: " + mode);
-				System.out.println("=================================");
 
 				if (playerId == null || !Set.of("Easy", "Medium", "Hard").contains(level) || !Set.of("solo", "duo", "trio").contains(mode))
 				{
@@ -297,10 +289,6 @@ public class Handler extends TextWebSocketHandler
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"QUEUE_JOINED\"}"));
 					var players = matchMaking.takePlayersForMatch(level, mode);
-					System.out.println("========== MATCH PLAYERS ==========");
-					System.out.println("Players IDs: " + players);
-					System.out.println("Players count: " + players.size());
-					System.out.println("===================================");
 					if (!players.isEmpty())
 					{
 						var gameMatchResponse = gameClient.createMatch("http://game-server:8080", players, level);
@@ -309,14 +297,6 @@ public class Handler extends TextWebSocketHandler
 							JsonNode gameMatch = mapper.readTree(gameMatchResponse.getBody());
 							String gameId = gameMatch.path("gameId").asText();
 							playerByGameId.put(gameId, Set.copyOf(players));
-
-							System.out.println("========== MATCH CREATED ==========");
-							System.out.println("Game ID: " + gameId);
-							System.out.println("Players IDs: " + players);
-							System.out.println("Players count: " + players.size());
-							System.out.println("Level: " + level);
-							System.out.println("Mode: " + mode);
-							System.out.println("===================================");
 							
 							String matchReadyMessage = mapper.writeValueAsString(Map.of(
 													"type", "MATCH_READY",
@@ -536,7 +516,7 @@ public class Handler extends TextWebSocketHandler
 				String toId = data.path("toId").asText("").strip();
 				String text = data.path("text").asText("").strip();
 
-				if (playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendClient.areFriends(playerId, toId)) 
+				if (playerId == null || toId.isEmpty() || text.isEmpty() || text.length() > 100 || playerId.equals(toId) || !friendClient.areFriends(playerId, toId)) 
 				{
 					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
@@ -551,7 +531,8 @@ public class Handler extends TextWebSocketHandler
 
 			//-----------------------------------------------ERROR----------------------------------------------
 			default: 
-				ctx.sendToSession(session,new TextMessage("{\"type\":\"UNSUPPORTED\",\"requestType\":\"" + type + "\"}"));
+				ctx.sendToSession(session,new TextMessage(mapper.writeValueAsString(Map.of("type", "UNSUPPORTED", 
+																						   "requestType", type))));
 				break;
 		}
 	}
