@@ -36,12 +36,11 @@ public class FriendsController {
     public record SendFriendRequestBody(Long toUserId){}
     public record ActionFriendRequestBody(Long userId){}
     
-    public record FriendRequestDto(Long id, Long senderId, String name, LocalDateTime ceatedAt){}
+    public record FriendRequestDto(Long id, Long senderId, String name, LocalDateTime createdAt){}
     public record FriendDto(Long id, String name, LocalDateTime since){}
-    public record FriendResponseDto(Long id,Long senderId, String name, LocalDateTime since){}
 
     public record FriendInternalReqBody(Long fromId,Long toId){}
-   record ActionFriendDto (Long id, Long senderId){}
+   public record ActionFriendDto (Long id, Long senderId){}
 
 
     
@@ -200,9 +199,9 @@ public class FriendsController {
 //     }
 
 
-    //list friends
+  
     @GetMapping ("/internal/friends/{userId}")
-    ResponseEntity<?> getFriendsInternal(@PathVariable Long userId)
+    public ResponseEntity<?> getFriendsInternal(@PathVariable Long userId)
     {
         var friends = friendRepository.findBySenderIdAndStatusOrReceiverIdAndStatus(
                                         userId, FriendStatus.ACCEPTED, userId, FriendStatus.ACCEPTED).stream()
@@ -218,18 +217,18 @@ public class FriendsController {
         return ResponseEntity.ok(friends);
     }
 
-    // check friendship
+ 
     @GetMapping("/internal/friendships/check")
-    ResponseEntity<?> getFriendShipCheck(@RequestParam Long userId,
+    public ResponseEntity<?> getFriendShipCheck(@RequestParam Long userId,
                                              @RequestParam  Long friendId)
     {
         var areFriends = friendRepository.existsBySenderIdAndReceiverIdAndStatus(userId, friendId, FriendStatus.ACCEPTED) ||
                          friendRepository.existsBySenderIdAndReceiverIdAndStatus(friendId, userId, FriendStatus.ACCEPTED) ;
         return ResponseEntity.ok(areFriends);
     }
-    // create a request
+ 
     @PostMapping("/internal/friend-requests")
-    ResponseEntity<?> creatRequest(@RequestBody (required = false) FriendInternalReqBody body)
+    public ResponseEntity<?> creatRequest(@RequestBody (required = false) FriendInternalReqBody body)
     {
 
         if (body == null || body.fromId() == null || body.toId() == null)
@@ -248,15 +247,16 @@ public class FriendsController {
         friend.setReceiverId(toId);
         friend.setStatus(FriendStatus.PENDING);
         friendRepository.save(friend);
-        var friendDto = new FriendResponseDto(friend.getId(),fromId,displayName(fromId),friend.getCreatedAt());
+        var friendDto = new FriendRequestDto(friend.getId(),fromId,displayName(fromId),friend.getCreatedAt());
         return ResponseEntity.ok(friendDto);
     }
    
-    ///
+    
     @PostMapping("/internal/friend-requests/{requestId}/accept")
-    ResponseEntity<?> acceptFriend(@RequestBody  ActionFriendRequestBody body,@PathVariable Long requestId)
+    public ResponseEntity<?> acceptFriend(@RequestBody  ActionFriendRequestBody body,@PathVariable Long requestId)
     {
-
+        if (body == null || body.userId() == null)
+            return error(HttpStatus.BAD_REQUEST, "userId is required");
         Long userId = body.userId();
          var request = findPendingRequestFor(userId, requestId);
         if (request.isEmpty()) {
@@ -269,8 +269,10 @@ public class FriendsController {
         return ResponseEntity.ok(respDto);
     }
     @PostMapping("/internal/friend-requests/{requestId}/decline")
-    ResponseEntity<?> rejectRequest(@RequestBody ActionFriendRequestBody body,@PathVariable Long requestId)
+    public ResponseEntity<?> rejectRequest(@RequestBody ActionFriendRequestBody body,@PathVariable Long requestId)
     {
+        if (body == null || body.userId() == null)
+            return error(HttpStatus.BAD_REQUEST, "userId is required");
         Long reciverId = body.userId();
         var request = findPendingRequestFor(reciverId, requestId);
         if (request.isEmpty()) {
@@ -282,10 +284,5 @@ public class FriendsController {
         friendRepository.delete(request.get());
         return ResponseEntity.ok(respDto);
     }
-    //GET /internal/friendships/check?userId=1&friendId=2
-    //POST /internal/friend-requests
-    //POST /internal/friend-requests/{requestId}/accept
-    //POST /internal/friend-requests/{requestId}/decline
 
-    // @PostMapping("/internal/friend-requests/")
 }
