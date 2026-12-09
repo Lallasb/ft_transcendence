@@ -32,7 +32,6 @@ public class ApiKeyRateLimitFilter extends OncePerRequestFilter {
                                                 if (card == null || now - card.start() >= WINDOW_MS)
                                                     return new Window(now, 1);
                                                 return new Window(card.start(), card.count() + 1);
-
                                             });
         return w.count() <= MAX_REQUESTS;
     }
@@ -43,7 +42,7 @@ public class ApiKeyRateLimitFilter extends OncePerRequestFilter {
 
         String path = req.getRequestURI();
 
-        if (path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs")) {
+        if (path.startsWith("/api/swagger-ui") || path.startsWith("/api/docs")) {
             chain.doFilter(req, res);
             return;
         }
