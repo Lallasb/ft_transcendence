@@ -53,6 +53,7 @@ public class Play {
             return;
         finished = true;
         win = false;
+        score = 0;
         endTime = Instant.now();
     }
     void                    DefaultWin() {
@@ -78,7 +79,9 @@ public class Play {
         }
         if (Clues != 81) {
             score = Clues - initialClues - mistakes;
-            return score > 0 ? score : 0;
+            if (score < 0)
+                score = 0;
+            return score;
         }
         Duration d = Duration.between(startTime, endTime);
         score = level * 1000;
