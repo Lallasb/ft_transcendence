@@ -27,8 +27,7 @@ public class FriendsService {
     public String getUsername(Long userId) {
         try {
             UserInfo user = restClient.get()
-                    .uri(userServiceUrl + "/internal/auth/{id}", userId)
-                    // .header(HttpHeaders.COOKIE, cookie)
+                    .uri(userServiceUrl + "/internal/auth/users/{id}", userId)
                     .retrieve()
                     .body(UserInfo.class);
             return user.username();

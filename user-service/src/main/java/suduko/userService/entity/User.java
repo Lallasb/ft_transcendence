@@ -6,7 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
+import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 import lombok.Getter;
@@ -40,13 +40,10 @@ public class User {
     @Column(name = "secret_answer")//nullable = false
     private String secretAnswer;
 
-    @Column(name = "created_at", insertable = false)//it was sended null 
+    @CreationTimestamp                                                   
+    @Column(name = "created_at", nullable = false, updatable = false) 
     private LocalDateTime createdAt;
 
-    // @PrePersist
-    // void onCreate() {
-    // createdAt = LocalDateTime.now();
-    // }
 
     @Column(name = "avatar_url")
     private String avatar_url;

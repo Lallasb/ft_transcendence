@@ -2,7 +2,7 @@ package sudoku.api;
 
 import io.swagger.v3.oas.annotations.Operation;
 // import jakarta.servlet.http.HttpServletRequest;
-
+import java.util.Map;
 import org.springframework.http.*;
 // import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.bind.annotation.*;
@@ -84,11 +84,14 @@ public class UserApiController {
             .body(response.getBody());
 }
 
-    // @Operation(summary = "Get a user by ID")
-    // @GetMapping("/users/{id}")
-    // public ResponseEntity<String> getUser(@PathVariable long id) {
-    //     return restTemplate.getForEntity(USER_SERVICE_URL + "/users/" + id, String.class);
-    // }
+    @Operation(summary = "Get a user by ID")
+    @GetMapping("/users/{id}")
+    public ResponseEntity<String> getUser(@PathVariable long id) {
+        ResponseEntity<String> resp = restTemplate.getForEntity(USER_SERVICE_URL + "/users/" + id, String.class);
+        return ResponseEntity.status(resp.getStatusCode())
+                             .contentType(MediaType.APPLICATION_JSON)
+                             .body(resp.getBody());
+    }
 
     @Operation(summary = "Sign up")
     @PostMapping("/signup")
@@ -98,7 +101,6 @@ public class UserApiController {
         HttpHeaders headers = new HttpHeaders();
          headers.put(HttpHeaders.SET_COOKIE,
         r.getHeaders().get(HttpHeaders.SET_COOKIE));
-        // handl if no site cookie header coming from
                 return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
     }
 
