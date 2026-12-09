@@ -13,6 +13,7 @@ import suduko.userService.service.JwtService;
 import suduko.userService.service.RegisterService;
 import org.springframework.http.ResponseEntity;
 import suduko.userService.entity.User;
+import suduko.userService.dto.UserRequestDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
@@ -30,17 +31,7 @@ public class UserController {
 
 
     @PostMapping("/signup")
-    public ResponseEntity<UserResponseDto> userRegister(@RequestBody User user,HttpServletRequest req) {
-
-      try{
-       if (user.getUsername() == null || user.getUsername().isBlank()
-        || user.getEmail() == null || user.getEmail().isBlank()
-        || user.getPassword() == null || user.getPassword().isBlank()
-          // || user.getSecretAnswer() == null || user.getSecretAnswer().isBlank()
-        ) {
-    throw new IllegalArgumentException("All fields are required");
-}
-          
+    public ResponseEntity<UserResponseDto> userRegister(@RequestBody UserRequestDto user,HttpServletRequest req) {
        var createdUser = authService.userRegister(user.getUsername()
         ,user.getEmail()
         ,user.getPassword()
@@ -166,6 +157,11 @@ public class UserController {
                                       ,user.getAvatar_url());
       return ResponseEntity.ok(userDto);
     }
+
+
+
+    // @PutMapping("/me")
+
 }
 
 //clean mvn target
