@@ -16,6 +16,7 @@ import suduko.userService.entity.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
+import java.util.Map;
 
 @RestController 
 @RequestMapping("/internal/auth")
@@ -149,33 +150,26 @@ public class UserController {
         .map(u -> new UserResponseDto(u.getId(), u.getUsername(), u.getCreatedAt(), u.getAvatar_url()))
         .toList();
       return ResponseEntity.ok(userDtos);
-      //excepton handling
   }
 
 
-    @GetMapping("/{id}")
-    public ResponseEntity<UserResponseDto> getUser(@PathVariable Long id)
+    @GetMapping("/users/{id}")
+    public ResponseEntity<?> getUser(@PathVariable Long id)
     {
       var user = userRepository.findById(id).orElse(null);
       if (user == null) {
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "user not found"));
       }
-      //use structmaper instade of this
       var userDto = new UserResponseDto(user.getId()
                                       ,user.getUsername()
                                       ,user.getCreatedAt()
                                       ,user.getAvatar_url());
       return ResponseEntity.ok(userDto);
     }
-  
-
-    
-//throw exception for 401
 }
 
 //clean mvn target
 
-// get ("/users/search") for friends
 
 
 
