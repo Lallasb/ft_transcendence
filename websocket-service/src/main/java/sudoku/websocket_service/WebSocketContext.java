@@ -120,7 +120,11 @@ public class WebSocketContext
 
 	public void sendToSession(WebSocketSession session, TextMessage message) throws IOException
 	{
-			if (session.isOpen())
-				session.sendMessage(message);
+		SessionInfo info = sessions.get(session.getId());
+		WebSocketSession safeSession = session;
+		if (info != null)
+			safeSession = info.session;
+		if (safeSession.isOpen())
+			safeSession.sendMessage(message);
 	}
 }
