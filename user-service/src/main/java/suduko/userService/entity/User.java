@@ -35,7 +35,7 @@ public class User {
     private String username;  
     @Column(name = "email", nullable = false, unique = true)
     private String email;
-    @Column(name = "password_hash",nullable = false)
+    @Column(name = "password_hash")//nullable = false
     private String password;
     @Column(name = "secret_answer")//nullable = false
     private String secretAnswer;

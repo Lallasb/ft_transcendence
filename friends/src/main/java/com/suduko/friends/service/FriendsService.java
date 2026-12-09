@@ -24,11 +24,11 @@ public class FriendsService {
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record UserInfo(String username) {}
 
-    public String getUsername(Long userId, String cookie) {
+    public String getUsername(Long userId) {
         try {
             UserInfo user = restClient.get()
                     .uri(userServiceUrl + "/internal/auth/{id}", userId)
-                    .header(HttpHeaders.COOKIE, cookie)
+                    // .header(HttpHeaders.COOKIE, cookie)
                     .retrieve()
                     .body(UserInfo.class);
             return user.username();

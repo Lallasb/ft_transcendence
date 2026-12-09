@@ -34,8 +34,16 @@ public class FriendsController {
     private final FriendsService friendsService;
 
     public record SendFriendRequestBody(Long toUserId){}
+    public record ActionFriendRequestBody(Long userId){}
+    
     public record FriendRequestDto(Long id, Long senderId, String name, LocalDateTime ceatedAt){}
     public record FriendDto(Long id, String name, LocalDateTime since){}
+    public record FriendResponseDto(Long id,Long senderId, String name, LocalDateTime since){}
+
+    public record FriendInternalReqBody(Long fromId,Long toId){}
+   record ActionFriendDto (Long id, Long senderId){}
+
+
     
     
     private static ResponseEntity<Map<String, String>> error(HttpStatus status, String message)
@@ -43,9 +51,9 @@ public class FriendsController {
         return ResponseEntity.status(status).body(Map.of("message", message));
     }
     
-    private String displayName(Long userId, String cookie)
+    private String displayName(Long userId)
     {
-        String name = friendsService.getUsername(userId, cookie);
+        String name = friendsService.getUsername(userId);
         if (name == null) {
             name = "User #" + userId;
             return name;
@@ -76,7 +84,7 @@ public class FriendsController {
                         friendId = f.getReceiverId();
                     else
                         friendId = f.getSenderId();
-                    return new FriendDto(friendId, displayName(friendId, cookie), f.getCreatedAt());
+                    return new FriendDto(friendId, displayName(friendId), f.getCreatedAt());
                 })
                 .toList();
         return ResponseEntity.ok(friends);
@@ -92,12 +100,12 @@ public class FriendsController {
         }
         var requests = friendRepository.findByReceiverIdAndStatus(id, FriendStatus.PENDING).stream()
                 .map(reqId -> new FriendRequestDto(reqId.getId(), reqId.getSenderId(),
-                        displayName(reqId.getSenderId(), cookie), reqId.getCreatedAt()))
+                        displayName(reqId.getSenderId()), reqId.getCreatedAt()))
                 .toList();
         return ResponseEntity.ok(requests);
     }
 
-     @PostMapping("/friend-requests")
+    @PostMapping("/friend-requests")
     public ResponseEntity<?> sendRequest(@RequestHeader(value = HttpHeaders.COOKIE, required = false) String cookie,
                                          @RequestBody(required = false) SendFriendRequestBody body)
     {
@@ -177,17 +185,107 @@ public class FriendsController {
         friendRepository.delete(friend.get());
         return ResponseEntity.ok().build();
     }
+// /////////////////////////////chechk
+//     @GetMapping("/internal/friendships/check")
+//     public ResponseEntity<?> checkFriendship (@RequestHeader(value = HttpHeaders.COOKIE, required = false) String cookie,
+//                                               Long friendId)
+//     {
+//         Long id = friendsService.getUserIdFromCookie(cookie);
+//         if (id == null) {
+//             return error(HttpStatus.UNAUTHORIZED, "Unauthorized");
+//         }
+//         var areFriends = friendRepository.existsBySenderIdAndReceiverIdAndStatus(id, friendId, FriendStatus.ACCEPTED) ||
+//                          friendRepository.existsBySenderIdAndReceiverIdAndStatus(friendId, id, FriendStatus.ACCEPTED) ;
+//         return ResponseEntity.ok(areFriends);
+//     }
 
-    @GetMapping("/internal/friendships/check")
-    public ResponseEntity<?> checkFriendship (@RequestHeader(value = HttpHeaders.COOKIE, required = false) String cookie,
-                                              Long friendId)
+
+    //list friends
+    @GetMapping ("/internal/friends/{userId}")
+    ResponseEntity<?> getFriendsInternal(@PathVariable Long userId)
     {
-        Long id = friendsService.getUserIdFromCookie(cookie);
-        if (id == null) {
-            return error(HttpStatus.UNAUTHORIZED, "Unauthorized");
-        }
-        var areFriends = friendRepository.existsBySenderIdAndReceiverIdAndStatus(id, friendId, FriendStatus.ACCEPTED) ||
-                         friendRepository.existsBySenderIdAndReceiverIdAndStatus(friendId, id, FriendStatus.ACCEPTED) ;
+        var friends = friendRepository.findBySenderIdAndStatusOrReceiverIdAndStatus(
+                                        userId, FriendStatus.ACCEPTED, userId, FriendStatus.ACCEPTED).stream()
+        .map(f -> {
+            Long friendId ;
+            if (userId.equals(f.getSenderId())) 
+                friendId = f.getReceiverId();
+            else
+                friendId = f.getSenderId();
+            return friendId;
+        })
+        .toList();
+        return ResponseEntity.ok(friends);
+    }
+
+    // check friendship
+    @GetMapping("/internal/friendships/check")
+    ResponseEntity<?> getFriendShipCheck(@RequestParam Long userId,
+                                             @RequestParam  Long friendId)
+    {
+        var areFriends = friendRepository.existsBySenderIdAndReceiverIdAndStatus(userId, friendId, FriendStatus.ACCEPTED) ||
+                         friendRepository.existsBySenderIdAndReceiverIdAndStatus(friendId, userId, FriendStatus.ACCEPTED) ;
         return ResponseEntity.ok(areFriends);
     }
+    // create a request
+    @PostMapping("/internal/friend-requests")
+    ResponseEntity<?> creatRequest(@RequestBody (required = false) FriendInternalReqBody body)
+    {
+
+        if (body == null || body.fromId() == null || body.toId() == null)
+            return error(HttpStatus.BAD_REQUEST, "fromId and toId are required");
+        Long fromId = body.fromId();
+        Long toId = body.toId();
+        if (fromId.equals(toId) ) {
+            return error(HttpStatus.BAD_REQUEST, "You cannot send a friend request to yourself");
+        }
+         if (friendRepository.existsBySenderIdAndReceiverId(fromId, toId)
+                || friendRepository.existsBySenderIdAndReceiverId(toId, fromId)) {
+            return error(HttpStatus.CONFLICT, "A friend request or friendship already exists");
+        }
+        Friends friend = new Friends();
+        friend.setSenderId(fromId);
+        friend.setReceiverId(toId);
+        friend.setStatus(FriendStatus.PENDING);
+        friendRepository.save(friend);
+        var friendDto = new FriendResponseDto(friend.getId(),fromId,displayName(fromId),friend.getCreatedAt());
+        return ResponseEntity.ok(friendDto);
+    }
+   
+    ///
+    @PostMapping("/internal/friend-requests/{requestId}/accept")
+    ResponseEntity<?> acceptFriend(@RequestBody  ActionFriendRequestBody body,@PathVariable Long requestId)
+    {
+
+        Long userId = body.userId();
+         var request = findPendingRequestFor(userId, requestId);
+        if (request.isEmpty()) {
+            return error(HttpStatus.NOT_FOUND, "Friend request not found");
+        }
+        Friends friendship = request.get();
+        friendship.setStatus(FriendStatus.ACCEPTED);
+        friendRepository.save(friendship);
+        var respDto = new ActionFriendDto(friendship.getId(), friendship.getSenderId());
+        return ResponseEntity.ok(respDto);
+    }
+    @PostMapping("/internal/friend-requests/{requestId}/decline")
+    ResponseEntity<?> rejectRequest(@RequestBody ActionFriendRequestBody body,@PathVariable Long requestId)
+    {
+        Long reciverId = body.userId();
+        var request = findPendingRequestFor(reciverId, requestId);
+        if (request.isEmpty()) {
+            return error(HttpStatus.NOT_FOUND, "Friend request not found");
+        }
+        var friendship = request.get();
+        var respDto = new ActionFriendDto(friendship.getId(), friendship.getSenderId());
+
+        friendRepository.delete(request.get());
+        return ResponseEntity.ok(respDto);
+    }
+    //GET /internal/friendships/check?userId=1&friendId=2
+    //POST /internal/friend-requests
+    //POST /internal/friend-requests/{requestId}/accept
+    //POST /internal/friend-requests/{requestId}/decline
+
+    // @PostMapping("/internal/friend-requests/")
 }

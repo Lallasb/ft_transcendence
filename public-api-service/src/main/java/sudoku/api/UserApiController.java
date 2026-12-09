@@ -84,11 +84,11 @@ public class UserApiController {
             .body(response.getBody());
 }
 
-    @Operation(summary = "Get a user by ID")
-    @GetMapping("/users/{id}")
-    public ResponseEntity<String> getUser(@PathVariable long id) {
-        return restTemplate.getForEntity(USER_SERVICE_URL + "/users/" + id, String.class);
-    }
+    // @Operation(summary = "Get a user by ID")
+    // @GetMapping("/users/{id}")
+    // public ResponseEntity<String> getUser(@PathVariable long id) {
+    //     return restTemplate.getForEntity(USER_SERVICE_URL + "/users/" + id, String.class);
+    // }
 
     @Operation(summary = "Sign up")
     @PostMapping("/signup")
@@ -147,10 +147,10 @@ public class UserApiController {
     //     return ResponseEntity.status(r.getStatusCode()).body(r.getBody());
     // }
 
-    @ExceptionHandler(HttpStatusCodeException.class)
-    public ResponseEntity<String> handleError(HttpStatusCodeException ex) {
-        return ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString());
-    }
+    // @ExceptionHandler(HttpStatusCodeException.class)
+    // public ResponseEntity<String> handleError(HttpStatusCodeException ex) {
+    //     return ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString());
+    // }
 }
 
 

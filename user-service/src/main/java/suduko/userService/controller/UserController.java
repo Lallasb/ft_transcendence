@@ -80,6 +80,7 @@ public class UserController {
         || user.getPassword() == null || user.getPassword().isBlank()) {
     throw new IllegalArgumentException("Username, and password are required");
 }
+//if email alredy exist throw 
       authenticationManager.authenticate
       (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPassword()));
      var createdUser = userRepository.findByUsername(user.getUsername())
