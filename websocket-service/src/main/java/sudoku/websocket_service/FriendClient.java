@@ -1,8 +1,8 @@
 package sudoku.websocket_service;
 
+import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -23,6 +23,7 @@ public class FriendClient
 						.body(String.class);
 	}
 
+
 	public boolean areFriends(String playerId, String friendId)
 	{
 		return restClient.get()
@@ -30,6 +31,7 @@ public class FriendClient
 						.retrieve()
 						.body(Boolean.class);
 	}	
+
 
 	public String acceptRequest(String requestId, String playerId)
 	{
@@ -40,6 +42,7 @@ public class FriendClient
 						.body(String.class);
 	}
 
+
 	public String declineRequest(String requestId, String playerId)
 	{
 		return restClient.post()
@@ -49,12 +52,24 @@ public class FriendClient
 						.body(String.class);
 	}
 
+
 	public List<String> getFriendIds(String playerId)
 	{
-		return restClient.get()
-						.uri(friendServiceUrl + "/internal/friendships/{playerId}/friends", playerId)
-						.retrieve()
-						.body(new ParameterizedTypeReference<List<String>>() {});
+		try {
+			Long[] ids = restClient.get()
+							.uri(friendServiceUrl + "/internal/friends/{userId}", playerId)
+							.retrieve()
+							.body(Long[].class);
+			if (ids == null)
+				return List.of();
+			List<String> friendIds = new ArrayList<>();
+			for (Long id : ids)
+				friendIds.add(String.valueOf(id));
+			return friendIds;
+			
+		} catch (Exception e) {
+			return List.of();
+		}
 	}
 
 }

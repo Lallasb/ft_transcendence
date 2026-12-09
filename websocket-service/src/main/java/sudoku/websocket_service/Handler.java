@@ -30,7 +30,7 @@ public class Handler extends TextWebSocketHandler
 	private final AuthClient authClient;
 	private final GameClient gameClient;
 	private final MatchMaking matchMaking;
-	// private final FriendClient friendClient;
+	private final FriendClient friendClient;
 	private final Map<String, Set<String>> playerByGameId = new ConcurrentHashMap<>();
 
 	private record MoveRequest(String playerId, int row, int column, int val) {};
@@ -57,12 +57,6 @@ public class Handler extends TextWebSocketHandler
 	{
 		String userId = null;
 		String cookie = session.getHandshakeHeaders().getFirst("COOKIE");
-		System.out.println("========== WEBSOCKET AUTH DEBUG ==========");
-		System.out.println("Session ID: " + session.getId());
-		System.out.println("Cookie received: " + (cookie != null));
-		// System.out.println("Identity: " + identityType);
-		// System.out.println("User ID: " + userId);
-		// System.out.println("==========================================");
 		if (cookie != null && !cookie.isBlank()) 
 		{
 			try {
@@ -72,22 +66,20 @@ public class Handler extends TextWebSocketHandler
 					JsonNode body = mapper.readTree(res.getBody());
 					String id = body.path("id").asText("");
 					if (!id.isBlank()) 
-					{
 						userId = id;
-					}
-
 				}
 			} catch (Exception e) {
 				System.out.println("auth chek failed: " + e.getMessage());
 			}	
 		}
+
 		if (userId == null)
 		{
 			session.close(CloseStatus.POLICY_VIOLATION);
 			return ;
 		}
 
-		// boolean wasOnline = ctx.isUserStillConnected(userId);
+		boolean wasOnline = ctx.isUserStillConnected(userId);
 		ctx.addSession(session, userId);
 		ScheduledFuture<?> pending = pendingLeaves.remove(userId);
 		if (pending != null)
@@ -97,29 +89,13 @@ public class Handler extends TextWebSocketHandler
 																				"type", "CONNECTED", 
 																				"userId", userId))));
 		ctx.broadcastOnlineCount();
-		// if ("USER".equals(identityType))
-		// {
-		// 	var friendIds = friendClient.getFriendIds(userId);
-		// 	var presence = friendIds.stream()
-		// 							.map(id -> Map.of("userId", id, "online", ctx.isUserStillConnected(id)))
-		// 							.toList();
-		// 	ctx.sendToSession(session, new TextMessage(mapper.writeValueAsString(Map.of(
-		// 												"type", "FRIENDS_PRESENCE", 
-		// 												"friends", presence))));
-		// 	if (!wasOnline) 
-		// 	{
-		// 		String statusJson = mapper.writeValueAsString(Map.of(
-		// 											"type", "FRIEND_STATUS", 
-		// 											"userId", userId, 
-		// 											"online", true));
-		// 		ctx.sendToPlayers(friendIds, new TextMessage(statusJson));
-		// 	}
-		// }
-		System.out.println("========== PLAYER CONNECTED ==========");
-		System.out.println("Session ID: " + session.getId());
-		System.out.println("Player ID: " + userId);
-		// System.out.println("Identity: " + identityType);
-		System.out.println("======================================");
+		if (!wasOnline) 
+		{
+			String onlineJson = mapper.writeValueAsString(Map.of("type", "friend.status", 
+																	"userId", userId, 
+																	"online", true));
+			ctx.sendToPlayers(friendClient.getFriendIds(userId), new TextMessage(onlineJson));
+		}
 	}
 
 // ------------------------------------------afterConnectionClosed-----------------------------------------------
@@ -127,7 +103,6 @@ public class Handler extends TextWebSocketHandler
 	public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception
 	{
 		String playerId = ctx.getUserIdBySessionId(session.getId());
-		// boolean registeredUser = isRegistredUser(session);
 		ctx.removeSession(session.getId());
 		if (playerId != null && !ctx.isUserStillConnected(playerId))
 		{
@@ -149,15 +124,12 @@ public class Handler extends TextWebSocketHandler
 														TimeUnit.SECONDS);
 				pendingLeaves.put(playerId, task);
 			}
-			// if (registeredUser) 
-			// {
-			// 	// var friendIds = friendClient.getFriendIds(playerId);
-			// 	String satusJson = mapper.writeValueAsString(Map.of(
-			// 								"type", "FRIEND_STATUS", 
-			// 								"userId", playerId, 
-			// 								"online", false));
-			// 	ctx.sendToPlayers(friendIds, new TextMessage(satusJson));
-			// }
+
+			String offlineJson = mapper.writeValueAsString(Map.of("type", "friend.status", 
+																  "userId", playerId, 
+																  "online", false));
+			ctx.sendToPlayers(friendClient.getFriendIds(playerId), new TextMessage(offlineJson));
+
 		}
 		ctx.broadcastOnlineCount();
 	}
@@ -284,6 +256,20 @@ public class Handler extends TextWebSocketHandler
 			case "ONLINE_COUNT_REQUEST":
 				long count = ctx.onlineUserCount();
 				ctx.sendToSession(session,new TextMessage("{\"type\":\"ONLINE_COUNT\",\"count\":" + count +"}"));
+				break;
+
+			//--------------------------------FRIENDS_PRESENCE_REQUEST----------------------------
+			case "FRIENDS_PRESENCE_REQUEST":
+				var presence = friendClient.getFriendIds(playerId)
+											.stream()
+											.map(friendId -> Map.of("userId", friendId, 
+																	"online", 
+																	ctx.isUserStillConnected(friendId)))
+												.toList();
+
+				String onlineMessage = mapper.writeValueAsString(Map.of("type", "FRIENDS_PRESENCE", 
+																		"friends", presence));
+				ctx.sendToSession(session, new TextMessage(onlineMessage));
 				break;
 
 			//-----------------------------------------------QUEUE_JOIN----------------------------------------------
