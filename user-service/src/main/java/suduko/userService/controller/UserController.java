@@ -37,10 +37,9 @@ public class UserController {
         ,user.getPassword()
         );
        var token = jwtService.generateToken(createdUser.getId());
-
         ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
             .httpOnly(true)
-            .secure(false)// returne it to true
+            .secure(true)// returne it to true
             .path("/")
             .sameSite("Strict")
             .maxAge(3600)
@@ -58,18 +57,21 @@ public class UserController {
     }
 
  @PostMapping("/signin")
-  public ResponseEntity<UserResponseDto> login(@RequestBody UserLoginDto user) {
-
-  
-//if email alredy exist throw 
+  public ResponseEntity<UserResponseDto> login(@RequestBody UserLoginDto user) {  
+    try{
       authenticationManager.authenticate
       (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPassword()));
+    }
+    catch (AuthenticationException e)
+    {
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+    }
      var createdUser = userRepository.findByUsername(user.getUsername())
        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
      var token = jwtService.generateToken(createdUser.getId());
       ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
               .httpOnly(true)
-              .secure(false)
+              .secure(true)
               .path("/")
               .sameSite("Strict")
               .maxAge(3600)
