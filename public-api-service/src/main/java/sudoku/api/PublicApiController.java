@@ -18,39 +18,22 @@ import java.util.Map;
 @ApiResponses(value = { @ApiResponse(responseCode = "401", description = "Missing or invalid API key"),
                         @ApiResponse(responseCode = "429", description = "Rate limit exceeded"),
                         @ApiResponse(responseCode = "500", description = "Internal server error")})
+
 public class PublicApiController 
 {
     public record GameRequest(String level, int numPlayers, String[] playerIds) {}
+    public record MoveRequest(int row, int column, int val, String playerId) {}
 
     private final RestClient restClient = RestClient.create();
     private final String GAME_SERVICE_URL = "http://game-server:8080/internal/games";
 
-    @Operation(summary = "Get all games")
-    @ApiResponses(value = {
-                @ApiResponse(responseCode = "200", description = "Games retrieved successfully")})
-    @GetMapping
-    public Map<?, ?> getAllGames() 
-    {
-        return restClient.get()
-                        .uri(GAME_SERVICE_URL)
-                        .retrieve()
-                        .body(Map.class);
-    }
 
-    @Operation(summary = "Get a game by ID")
-    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Game retrieved successfully"),
-                            @ApiResponse(responseCode = "404", description = "Game not found")})
-    @GetMapping("/{id}")
-    public String getGameById(@PathVariable int id) {
-        return restClient.get()
-                        .uri(GAME_SERVICE_URL + "/{id}", id)
-                        .retrieve()
-                        .body(String.class);
-    }
-
+    // -------------------------------------------------Create a game-------------------------------------------
+    
     @Operation(summary = "Create a game")
     @ApiResponses(value = { @ApiResponse(responseCode = "201", description = "Game created successfully"),
                             @ApiResponse(responseCode = "400", description = "Invalid request")})
+                            
     @PostMapping
     public ResponseEntity<String> createGame(@RequestBody GameRequest request) 
     {
@@ -62,11 +45,47 @@ public class PublicApiController
                         .toEntity(String.class);
     }
 
-	@Operation(summary = "moves")
+
+    // -------------------------------------------------Get the ranking of a game-------------------------------------------
+
+    @Operation(summary = "Get the ranking of a game")
+    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Ranking retrieved successfully"),
+                            @ApiResponse(responseCode = "404", description = "Game not found")})
+
+    @GetMapping("/{id}/ranking")
+    public ResponseEntity<String> getRanking(@PathVariable String id) 
+    {
+        return restClient.get()
+                        .uri(GAME_SERVICE_URL + "/{id}/ranking", id)
+                        .retrieve()
+                        .toEntity(String.class);
+    }
+
+
+    // -------------------------------------------------Get players progress in a game-------------------------------------------
+
+    @Operation(summary = "Get players progress in a game")
+    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Progress retrieved successfully"),
+                            @ApiResponse(responseCode = "404", description = "Game not found")})
+
+    @GetMapping("/{id}")
+    public ResponseEntity<String> getGameById(@PathVariable String id) 
+    {
+        return restClient.get()
+                        .uri(GAME_SERVICE_URL + "/{id}/progress", id)
+                        .retrieve()
+                        .toEntity(String.class);
+    }
+
+
+    // -------------------------------------------------Play a move (set a cell value-------------------------------------------
+
+	@Operation(summary = "Play a move (set a cell value)")
     @ApiResponses(value = { @ApiResponse(responseCode = "201", description = "Cell checked successfully"),
                             @ApiResponse(responseCode = "400", description = "Invalid request")})
-	@PostMapping("/{id}/moves")
-	public ResponseEntity<String> moves(@PathVariable String id, @RequestBody Map<String, Object> request) 
+
+	@PutMapping("/{id}/moves")
+	public ResponseEntity<String> moves(@PathVariable String id, @RequestBody MoveRequest request) 
     {
         return restClient.post()
                         .uri(GAME_SERVICE_URL + "/{id}/moves", id)
@@ -76,31 +95,37 @@ public class PublicApiController
                         .toEntity(String.class);
 	}
 
-    @Operation(summary = "Update a game by ID")
-    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Game updated successfully"),
-                            @ApiResponse(responseCode = "400", description = "Invalid request"),
+    
+    // -------------------------------------------------Leave a game (remove a player)-------------------------------------------
+    
+    @Operation(summary = "Leave a game (remove a player)")
+    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Player left the game"),
                             @ApiResponse(responseCode = "404", description = "Game not found")})
-    @PutMapping("/{id}")
-    public ResponseEntity<String> updateGame(@PathVariable int id, @RequestBody GameRequest request) 
-    {
-        return restClient.put()
-                        .uri(GAME_SERVICE_URL + "/{id}", id)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(request)
-                        .retrieve()
-                        .toEntity(String.class);
-    }
 
-    @Operation(summary = "Delete a game by ID")
-    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Game deleted successfully"),
-                            @ApiResponse(responseCode = "404", description = "Game not found")})
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteGame( @PathVariable int id) 
+    public ResponseEntity<String> leaveGame( @PathVariable String id, @RequestParam String playerId) 
     {
-        return restClient.delete()
-                        .uri(GAME_SERVICE_URL + "/{id}", id)
+        return restClient.post()
+                        .uri(GAME_SERVICE_URL + "/{id}/leave", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(Map.of("playerId", playerId))
                         .retrieve()
                         .toEntity(String.class);
     }
 
+    
+    // @Operation(summary = "Update a game by ID")
+    // @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Game updated successfully"),
+    //                         @ApiResponse(responseCode = "400", description = "Invalid request"),
+    //                         @ApiResponse(responseCode = "404", description = "Game not found")})
+    // @PutMapping("/{id}")
+    // public ResponseEntity<String> updateGame(@PathVariable int id, @RequestBody GameRequest request) 
+    // {
+    //     return restClient.put()
+    //                     .uri(GAME_SERVICE_URL + "/{id}", id)
+    //                     .contentType(MediaType.APPLICATION_JSON)
+    //                     .body(request)
+    //                     .retrieve()
+    //                     .toEntity(String.class);
+    // }
 }
