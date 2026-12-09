@@ -5,7 +5,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import java.util.concurrent.Executors;
@@ -56,8 +55,7 @@ public class Handler extends TextWebSocketHandler
 	@Override
 	public void afterConnectionEstablished(WebSocketSession session) throws Exception 
 	{
-		String userId = "guest_" + UUID.randomUUID();
-		String identityType = "GUEST";
+		String userId = null;
 		String cookie = session.getHandshakeHeaders().getFirst("COOKIE");
 		System.out.println("========== WEBSOCKET AUTH DEBUG ==========");
 		System.out.println("Session ID: " + session.getId());
@@ -76,25 +74,28 @@ public class Handler extends TextWebSocketHandler
 					if (!id.isBlank()) 
 					{
 						userId = id;
-						identityType = "USER";
 					}
 
 				}
 			} catch (Exception e) {
-				System.out.println("auth chek skipped, keep GUEST: " + e.getMessage());
+				System.out.println("auth chek failed: " + e.getMessage());
 			}	
+		}
+		if (userId == null)
+		{
+			session.close(CloseStatus.POLICY_VIOLATION);
+			return ;
 		}
 
 		// boolean wasOnline = ctx.isUserStillConnected(userId);
-		ctx.addSession(session, userId, identityType);
+		ctx.addSession(session, userId);
 		ScheduledFuture<?> pending = pendingLeaves.remove(userId);
 		if (pending != null)
 			pending.cancel(false);
 
 		ctx.sendToSession(session, new TextMessage(mapper.writeValueAsString(Map.of(
 																				"type", "CONNECTED", 
-																				"userId", userId, 
-																				"identityType", identityType))));
+																				"userId", userId))));
 		ctx.broadcastOnlineCount();
 		// if ("USER".equals(identityType))
 		// {
@@ -117,7 +118,7 @@ public class Handler extends TextWebSocketHandler
 		System.out.println("========== PLAYER CONNECTED ==========");
 		System.out.println("Session ID: " + session.getId());
 		System.out.println("Player ID: " + userId);
-		System.out.println("Identity: " + identityType);
+		// System.out.println("Identity: " + identityType);
 		System.out.println("======================================");
 	}
 
@@ -161,10 +162,6 @@ public class Handler extends TextWebSocketHandler
 		ctx.broadcastOnlineCount();
 	}
 // ---------------------------------------------isRegistredUser--------------------------------------
-	private boolean isRegistredUser(WebSocketSession session)
-	{
-		return "USER".equals(ctx.getIdentityType(session.getId()));
-	}
 
 	private void leaveMatch(String leaveGameId, String playerId)
 	{
@@ -297,12 +294,12 @@ public class Handler extends TextWebSocketHandler
 								System.out.println("========== QUEUE DEBUG ==========");
 				System.out.println("Session ID: " + session.getId());
 				System.out.println("Player ID: " + playerId);
-				System.out.println("Identity: " + ctx.getIdentityType(session.getId()));
+				// System.out.println("Identity: " + ctx.getIdentityType(session.getId()));
 				System.out.println("Level: " + level);
 				System.out.println("Mode: " + mode);
 				System.out.println("=================================");
 
-				if (!isRegistredUser(session) || playerId == null || !Set.of("Easy", "Medium", "Hard").contains(level) || !Set.of("solo", "duo", "trio").contains(mode))
+				if (playerId == null || !Set.of("Easy", "Medium", "Hard").contains(level) || !Set.of("solo", "duo", "trio").contains(mode))
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
@@ -350,7 +347,7 @@ public class Handler extends TextWebSocketHandler
 
 			//-----------------------------------------------QUEUE_LEAVE----------------------------------------------
 			case "QUEUE_LEAVE": 
-				if (playerId == null || !isRegistredUser(session))
+				if (playerId == null)
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
 					break;
@@ -432,7 +429,7 @@ public class Handler extends TextWebSocketHandler
 			// ---------------------------------------------------game.start--------------------------------------------
 			case "game.start":
 				String startLevel = data.path("level").asText("");
-				if (!isRegistredUser(session) || playerId == null || !Set.of("Easy", "Medium", "Hard").contains(startLevel))
+				if (playerId == null || !Set.of("Easy", "Medium", "Hard").contains(startLevel))
 				{
 					sendGameError(session, requestId, "", "INVALID_REQUEST", "Could not start the game.");
 					break;
