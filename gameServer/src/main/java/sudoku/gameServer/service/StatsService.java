@@ -96,9 +96,21 @@ public class StatsService {
             .orElseThrow(() -> new PlayerNotFoundException("Player " + playerId + " not found"));
 
         long rank = rankOf(p);
-
+        Duration d;
+        long best_easy = 0;
+        d = p.getEasyBestTime();
+        if (d != null)
+            best_easy = d.toMillis();
+        long best_medium = 0;
+        d = p.getMediumBestTime();
+        if (d != null)
+            best_medium = d.toMillis();
+        long best_hard = 0;
+        d = p.getHardBestTime();
+        if (d != null)
+            best_hard = d.toMillis();
         return new PlayerStatsResponse(p.getPlayerId(), rank, p.getWins(),
             p.getBestScore(), p.getCumulativeScore(),
-            p.getEasyBestTime().toSeconds(), p.getMediumBestTime().toSeconds(), p.getHardBestTime().toSeconds());
+            best_easy, best_medium, best_hard);
     }
 }
