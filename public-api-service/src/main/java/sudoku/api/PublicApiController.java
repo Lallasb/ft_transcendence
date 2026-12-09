@@ -103,7 +103,7 @@ public class PublicApiController
                             @ApiResponse(responseCode = "404", description = "Game not found")})
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> leaveGame( @PathVariable String id, @RequestParam String playerId) 
+    public ResponseEntity<String> leaveGame( @PathVariable String id, @RequestParam(defaultValue = "0") String playerId) 
     {
         return restClient.post()
                         .uri(GAME_SERVICE_URL + "/{id}/leave", id)
