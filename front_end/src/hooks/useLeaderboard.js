@@ -24,21 +24,37 @@ export default function useLeaderboard(user) {
 
         const resolvedPlayers = await Promise.all(
           leaderboard.map(async (player) => {
+            if (!player || typeof player !== "object") return null;
+
             try {
               const profile = await playerApi.getUsername(player.playerId);
-              const username = (profile?.username ?? profile?.name ?? "").trim()
+              const profileName = profile?.username ?? profile?.name;
+              const username = typeof profileName === "string"
+                ? profileName.trim()
+                : "";
               return {
                 ...player,
                 username,
               };
             } catch {
+              return {
+                ...player,
+                username: "",
+              };
             }
           }),
         );
 
-
         if (cancelled) return;
-        setPlayers(resolvedPlayers);
+        const validPlayers = resolvedPlayers.filter(Boolean);
+        setPlayers(validPlayers);
+
+        if (user?.id != null) {
+          const playerId = String(user.id);
+          setStanding(
+            validPlayers.find((player) => String(player.playerId) === playerId) ?? null,
+          );
+        }
       })
       .catch((requestError) => {
         if (!cancelled) setError(requestError);
@@ -47,7 +63,6 @@ export default function useLeaderboard(user) {
         if (!cancelled) setLoading(false);
       });
 
-
     return () => {
       cancelled = true;
     };
@@ -55,3 +70,4 @@ export default function useLeaderboard(user) {
 
   return { players, standing, loading, error };
 };
+
