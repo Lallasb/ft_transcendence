@@ -55,23 +55,12 @@ public class UserController {
       .status(HttpStatus.CREATED)
       .header(HttpHeaders.SET_COOKIE, cookie.toString())
       .body(userDto));
-      }
-    catch(Exception e)
-    {
-          System.out.println(e.getMessage());
-          return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-    }
     }
 
  @PostMapping("/signin")
-  public ResponseEntity<UserResponseDto> login(@RequestBody User user) {
+  public ResponseEntity<UserResponseDto> login(@RequestBody UserLoginDto user) {
 
-    try
-    {
-      if (user.getUsername() == null || user.getUsername().isBlank()
-        || user.getPassword() == null || user.getPassword().isBlank()) {
-    throw new IllegalArgumentException("Username, and password are required");
-}
+  
 //if email alredy exist throw 
       authenticationManager.authenticate
       (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPassword()));
@@ -91,11 +80,6 @@ public class UserController {
                                       ,createdUser.getCreatedAt()
                                     ,createdUser.getAvatar_url());
       return(ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body(userDto));
-    }
-    catch(Exception e)
-    {
-        return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-    }
   }
 
   @GetMapping("/me")
