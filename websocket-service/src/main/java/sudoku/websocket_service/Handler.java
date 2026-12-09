@@ -532,22 +532,22 @@ public class Handler extends TextWebSocketHandler
 				ctx.sendToPlayers(oldFriends, new TextMessage(declinedMessage));
 				break;
 			// -------------------------------------------chat.message------------------------------------
-			// case "chat.message":
-			// 	String toId = data.path("toId").asText("").strip();
-			// 	String text = data.path("text").asText("").strip();
+			case "chat.message":
+				String toId = data.path("toId").asText("").strip();
+				String text = data.path("text").asText("").strip();
 
-			// 	if (!isRegistredUser(session) || playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendClient.areFriends(playerId, toId)) 
-			// 	{
-			// 		ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
-			// 		break;
-			// 	}
-			// 	String messageTosend = mapper.writeValueAsString(Map.of(
-			// 						"type", "chat.message", 
-			// 						"fromId", playerId, 
-			// 						"text", text, 
-			// 						"at", System.currentTimeMillis()));
-			// 	ctx.sendToPlayers(Set.of(toId), new TextMessage(messageTosend));
-			// 	break;
+				if (playerId == null || toId.isEmpty() || text.isEmpty() || playerId.equals(toId) || !friendClient.areFriends(playerId, toId)) 
+				{
+					ctx.sendToSession(session, new TextMessage("{\"type\":\"ERROR\"}"));
+					break;
+				}
+				String messageTosend = mapper.writeValueAsString(Map.of(
+									"type", "chat.message", 
+									"fromId", playerId, 
+									"text", text, 
+									"at", System.currentTimeMillis()));
+				ctx.sendToPlayers(Set.of(toId), new TextMessage(messageTosend));
+				break;
 
 			//-----------------------------------------------ERROR----------------------------------------------
 			default: 

@@ -31,10 +31,15 @@ public class FriendClient
 
 	public boolean areFriends(String playerId, String friendId)
 	{
-		return restClient.get()
-						.uri(friendServiceUrl + "/internal/friendships/check?playerId={playerId}&friendId={friendId}", playerId, friendId)
-						.retrieve()
-						.body(Boolean.class);
+		try {
+			Boolean friend = restClient.get()
+							.uri(friendServiceUrl + "/internal/friendships/check?userId={userId}&friendId={friendId}", playerId, friendId)
+							.retrieve()
+							.body(Boolean.class);
+			return  Boolean.TRUE.equals(friend);
+		} catch (Exception e) {
+			return false;
+		}
 	}	
 
 
