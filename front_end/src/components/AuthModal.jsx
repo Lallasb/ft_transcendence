@@ -27,6 +27,7 @@ const Field = ({ label, ...p }) => (
   <label className="block text-[10px] text-muted">
     {label}
     <input
+      maxLength={60}
       {...p}
       className="mt-1 w-full rounded-md border border-line bg-paper px-2.5 py-2 text-[12px] text-ink outline-none focus:border-accent"
     />
@@ -140,7 +141,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
               />
             </>
           )}
-          <div className="flex justify-center ">
+          {/* <div className="flex justify-center ">
               <div className="h-px w-1/2 bg-gradient-to-r from-line via-line/70 to-card"></div>
               <div className="text-serif text-muted"> {t("oauthWith")} </div>
               <div className="h-px w-1/2 bg-gradient-to-l from-line via-line/70 to-card"></div>
@@ -160,7 +161,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
                   />
                 </a>
               ))}
-          </div>
+          </div> */}
           {isConflict && (
             <div role="alert" className="rounded-md bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-500">
               <p>{error}</p>

@@ -120,7 +120,7 @@ export default function Board({
         </div>
       )}
       
-      <div role="grid" className="grid grid-cols-9 border-2 border-board-grid-strong bg-board-cell">
+      <div role="grid" dir="ltr" className="grid grid-cols-9 border-2 border-board-grid-strong bg-board-cell">
         {cells.flatMap((row, rowIndex) =>
           row.map((cell, columnIndex) => {
             const index = rowIndex * 9 + columnIndex;

@@ -56,7 +56,7 @@ function SettingsMenu({ p }) {
       icon={<Settings size={16} strokeWidth={1.5} />}
     >
       <p className="mb-3 font-medium">{t("settingsBtn")}</p>
-      <label className="mb-3 block text-muted">
+      {/* <label className="mb-3 block text-muted">
         {t("name")}
         <input value={p.name} onChange={(e) => p.setName(e.target.value)} className="mt-1 w-full rounded border border-line bg-paper px-2 py-1.5 text-ink outline-none focus:border-accent" />
       </label>
@@ -67,7 +67,7 @@ function SettingsMenu({ p }) {
         className="mb-3 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start disabled:cursor-wait disabled:opacity-50"
       >
         {savingName ? t("saving") : t("saveName")}
-      </button>
+      </button> */}
       {p.user && (
         <div className="mb-3 border-t border-line pt-3">
           <p className="mb-2 text-muted">{t("avatar")}</p>
@@ -80,7 +80,7 @@ function SettingsMenu({ p }) {
             <input
               ref={avatarInputRef}
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg"
               onChange={selectAvatar}
               className="hidden"
             />
@@ -132,13 +132,13 @@ export default function Header({ prefs, view, setView, onProfile }) {
   const t = useT();
 
   return (
-    <header className="relative isolate w-full border border-line bg-card shadow-sm shadow-accent/5">
+    <header className="relative isolate z-40 w-full border border-line bg-card shadow-sm shadow-accent/5">
       <button
         type="button"
         onClick={() => setView("play")}
         aria-label={t("title")}
         title={t("title")}
-        className="absolute left-0 top-0 z-20 grid h-14 w-14 cursor-pointer place-items-center transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+        className="absolute start-0 top-0 z-20 grid h-14 w-14 cursor-pointer place-items-center transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
       >
         <img src="/imgs/sudoku-logo.png" alt="" className="size-10 object-contain" />
       </button>

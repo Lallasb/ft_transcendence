@@ -81,6 +81,7 @@ public class Handler extends TextWebSocketHandler
 
 		boolean wasOnline = ctx.isUserStillConnected(userId);
 		ctx.addSession(session, userId);
+		matchMaking.leaveQueue(userId);
 		ScheduledFuture<?> pending = pendingLeaves.remove(userId);
 		if (pending != null)
 			pending.cancel(false);
@@ -107,15 +108,16 @@ public class Handler extends TextWebSocketHandler
 		if (playerId != null && !ctx.isUserStillConnected(playerId))
 		{
 			matchMaking.leaveQueue(playerId);
-			String gameId = findGameOf(playerId);
-			if (gameId != null)
+			List<String> gameIds = findGameOf(playerId);
+			if (!gameIds.isEmpty())
 			{
 				ScheduledFuture<?> task = scheduler.schedule(
 														() 	-> 	{	pendingLeaves.remove(playerId);
 																	if (ctx.isUserStillConnected(playerId))
 																		return ;
 																	try {
-																		leaveMatch(gameId, playerId);
+																		for (String gameId : findGameOf(playerId))
+																			leaveMatch(gameId, playerId);
 																	} catch (Exception e) {
 																		System.out.println("grace leave failed: " + e.getMessage());
 																	}
@@ -139,11 +141,14 @@ public class Handler extends TextWebSocketHandler
 	{
 		Set<String> leavePlayers = playerByGameId.get(leaveGameId);
 		var leaveResponse = gameClient.leaveGame(leaveGameId, playerId);
-		if (leaveResponse.getStatusCode().value() != 200)
+		int status = leaveResponse.getStatusCode().value();
+		if (status == 404)
+			playerByGameId.remove(leaveGameId);
+		if (status != 200)
 			return;
 		JsonNode left = mapper.readTree(leaveResponse.getBody());
 		String leaveWinnerId = left.path("WinnerId").asText("");
-		if ( left.path("GameFinished").asBoolean(false) && !leaveWinnerId.isBlank() && leavePlayers != null && playerByGameId.remove(leaveGameId, leavePlayers)) 
+		if ( left.path("GameFinished").asBoolean(false) && leavePlayers != null && playerByGameId.remove(leaveGameId, leavePlayers) && !leaveWinnerId.isBlank()) 
 		{
 			String leaveinishMessage =  mapper.writeValueAsString(Map.of(
 															"type", "MATCH_FINISHED", 
@@ -153,14 +158,13 @@ public class Handler extends TextWebSocketHandler
 		}
 	}
 
-	private String findGameOf(String playerId)
+	private List<String> findGameOf(String playerId)
 	{
-		for (var entry : playerByGameId.entrySet())
-		{
-			if (entry.getValue().contains(playerId))
-				return entry.getKey();
-		}
-		return null;
+		return playerByGameId.entrySet()
+							 .stream()
+							 .filter(entry -> entry.getValue().contains(playerId))
+							 .map(entry-> entry.getKey())
+							 .toList();
 	}
 
 
@@ -286,6 +290,8 @@ public class Handler extends TextWebSocketHandler
 					break;
 				}
 
+				for (String oldGameId : findGameOf(playerId))
+					leaveMatch(oldGameId, playerId);
 				if (matchMaking.joinQueue(playerId, level, mode))
 				{
 					ctx.sendToSession(session,new TextMessage("{\"type\":\"QUEUE_JOINED\"}"));

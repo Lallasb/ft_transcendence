@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+const MAX_AVATAR_SIZE = 4 * 1024 * 1024;
 
 export default function useAvatar(saveAvatar) {
   const [uploading, setUploading] = useState(false);
@@ -10,8 +10,12 @@ export default function useAvatar(saveAvatar) {
     setError("");
 
     if (!file) return false;
-    if (file.size > MAX_AVATAR_SIZE) {
-      setError("The avatar image must be 5 MB or smaller.");
+    if (!["image/png", "image/jpeg"].includes(file.type)) {
+      setError("Only PNG or JPG images are allowed.");
+      return false;
+    }
+    if (file.size >= MAX_AVATAR_SIZE) {
+      setError("The avatar image must be 4 MB or smaller.");
       return false;
     }
 

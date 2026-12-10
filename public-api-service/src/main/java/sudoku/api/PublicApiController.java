@@ -1,14 +1,18 @@
 
 package sudoku.api;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.Map;
 
@@ -26,6 +30,25 @@ public class PublicApiController
 
     private final RestClient restClient = RestClient.create();
     private final String GAME_SERVICE_URL = "http://game-server:8080/internal/games";
+    private final String USER_URL = "http://user-service:8080/internal/auth/users";
+
+    private void checkPlayer(String id, HttpServletRequest http)
+    {
+        if ("0".equals(id))
+            return ;
+        if (http.getHeader("X-From-Site") != null)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only a guest can play here");
+        if (id == null || !id.matches("[1-9][0-9]{0,17}"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Player not found");
+        try {
+            restClient.get()
+                      .uri(USER_URL + "/{id}", id)
+                      .retrieve()
+                      .toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Player not found");
+        }
+    }
 
 
     // -------------------------------------------------Create a game-------------------------------------------
@@ -35,8 +58,11 @@ public class PublicApiController
                             @ApiResponse(responseCode = "400", description = "Invalid request")})
                             
     @PostMapping
-    public ResponseEntity<String> createGame(@RequestBody GameRequest request) 
+    public ResponseEntity<String> createGame(@RequestBody GameRequest request, HttpServletRequest http) 
     {
+        if (request.playerIds() != null)
+            for (String id : request.playerIds())
+                checkPlayer(id, http);
         return restClient.post()
                         .uri(GAME_SERVICE_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -85,8 +111,9 @@ public class PublicApiController
                             @ApiResponse(responseCode = "400", description = "Invalid request")})
 
 	@PutMapping("/{id}/moves")
-	public ResponseEntity<String> moves(@PathVariable String id, @RequestBody MoveRequest request) 
+	public ResponseEntity<String> moves(@PathVariable String id, @RequestBody MoveRequest request, HttpServletRequest http) 
     {
+        checkPlayer(request.playerId(), http);
         return restClient.post()
                         .uri(GAME_SERVICE_URL + "/{id}/moves", id)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -103,8 +130,9 @@ public class PublicApiController
                             @ApiResponse(responseCode = "404", description = "Game not found")})
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> leaveGame( @PathVariable String id, @RequestParam(defaultValue = "0") String playerId) 
+    public ResponseEntity<String> leaveGame( @PathVariable String id, @RequestParam(defaultValue = "0") String playerId, HttpServletRequest http) 
     {
+        checkPlayer(playerId, http);
         return restClient.post()
                         .uri(GAME_SERVICE_URL + "/{id}/leave", id)
                         .contentType(MediaType.APPLICATION_JSON)

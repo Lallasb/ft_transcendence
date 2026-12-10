@@ -187,7 +187,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
             </div>
           ))}
         </dl>
-        {self && <p className="mt-4 text-[9px] text-muted">{t("editNick")}</p>}
+        {/* {self && <p className="mt-4 text-[9px] text-muted">{t("editNick")}</p>} */}
         {self && (
           <section className="mt-5 border-t border-line pt-4">
             <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-medium">

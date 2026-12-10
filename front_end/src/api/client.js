@@ -11,16 +11,18 @@ export async function apiRequest(path, { redirectOnUnauthorized = true, ...optio
     },
   });
 
-  if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
+  const status = Number(response.headers.get("X-Error-Status")) || response.status;
+
+  if (status >= 400) {
+    let message = `Request failed with status ${status}`;
     try {
       const body = await response.json();
       message = body.message ?? body.detail ?? message;
     } catch {
     }
     const error = new Error(message);
-    error.status = response.status;
-    if (response.status === 401 && redirectOnUnauthorized) {
+    error.status = status;
+    if (status === 401 && redirectOnUnauthorized) {
       window.location.assign("/login");
     }
     throw error;
