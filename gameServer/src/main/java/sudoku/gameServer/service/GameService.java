@@ -45,8 +45,8 @@ public class GameService {
 			throw new InvalidMoveException("row", "row must be between 0 and 8");
 		if (r.column() == null || r.column() < 0 || r.column() > 8)
 			throw new InvalidMoveException("column", "column must be between 0 and 8");
-		if (r.val() == null || r.val() < 1 || r.val() > 9)
-			throw new InvalidMoveException("val", "val must be between 1 and 9");
+		if (r.val() == null || r.val() < 0 || r.val() > 9)
+			throw new InvalidMoveException("val", "val must be between 0 and 9");
 		if (r.playerId() == null || r.playerId().isBlank())
 			throw new InvalidMoveException("playerId", "playerId is required");
 	}
