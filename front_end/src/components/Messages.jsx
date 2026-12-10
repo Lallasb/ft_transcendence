@@ -21,18 +21,25 @@ export default function Messages({ user }) {
   const [active, setActive] = useState(null);
   const [friends, setFriends] = useState([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friendsLoaded, setFriendsLoaded] = useState(false);
   const [friendsError, setFriendsError] = useState("");
   const [text, setText] = useState("");
   const [sendError, setSendError] = useState("");
 
-  useFriendPresence(setFriends);
+  // Wait until the friends list is in state before asking for presence,
+  // otherwise the snapshot reply updates an empty list and is lost.
+  useFriendPresence(setFriends, undefined, friendsLoaded);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setFriendsLoaded(false);
+      return;
+    }
 
     let cancelled = false;
     setActive(null);
     setFriendsLoading(true);
+    setFriendsLoaded(false);
     setFriendsError("");
 
     socialApi.getFriends()
@@ -49,6 +56,7 @@ export default function Messages({ user }) {
               (`${item.firstName ?? ""} ${item.lastName ?? ""}`.trim() || t("player")),
             on: Boolean(item.online ?? item.on),
           })));
+          setFriendsLoaded(true);
         }
       })
       .catch((error) => {
@@ -86,6 +94,17 @@ export default function Messages({ user }) {
 
   const friend = friends.find((item) => item.id === active);
 
+  const StatusDot = ({ on }) => (
+    <span
+      role="img"
+      aria-label={on ? t("online") : t("offline")}
+      title={on ? t("online") : t("offline")}
+      className={`absolute -bottom-0.5 -end-0.5 h-2 w-2 rounded-full border border-paper ${
+        on ? "bg-emerald-500" : "bg-gray-400"
+      }`}
+    />
+  );
+
   return (
     <Pop
       open={open}
@@ -109,13 +128,13 @@ export default function Messages({ user }) {
               onClick={() => openChat(item.id)}
               className="flex w-full cursor-pointer items-center gap-2 rounded px-1 py-1.5 text-start hover:bg-tint"
             >
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-tint2 text-[8px] font-medium text-accent">
-                {item.name.slice(0, 2).toUpperCase()}
+              <span className="relative shrink-0">
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-tint2 text-[8px] font-medium text-accent">
+                  {item.name.slice(0, 2).toUpperCase()}
+                </span>
+                <StatusDot on={item.on} />
               </span>
-              <span className="flex-1">
-                {item.name}
-                <span className="block text-[9px] text-muted">{item.on ? t("online") : t("offline")}</span>
-              </span>
+              <span className="flex-1 truncate">{item.name}</span>
               {unread[item.id] > 0 && (
                 <span className="rounded-full bg-ink px-1.5 text-[8px] text-paper">
                   {unread[item.id]}
@@ -134,7 +153,15 @@ export default function Messages({ user }) {
             >
               <ChevronLeft size={14} className="rtl:rotate-180" />
             </button>
-            <span className="flex-1 font-medium"> {friend.name} </span>
+            <span className="flex flex-1 items-center gap-1.5 font-medium">
+              {friend.name}
+              <span
+                role="img"
+                aria-label={friend.on ? t("online") : t("offline")}
+                title={friend.on ? t("online") : t("offline")}
+                className={`h-2 w-2 rounded-full ${friend.on ? "bg-emerald-500" : "bg-gray-400"}`}
+              />
+            </span>
           </div>
           <div className="flex h-44 flex-col gap-1.5 overflow-y-auto">
             {(messages[friend.id] ?? []).map((message, index) => (
@@ -159,6 +186,7 @@ export default function Messages({ user }) {
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send(friend)}
               placeholder={t("type")}
+              maxLength={100}
               className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1.5 outline-none focus:border-accent"
             />
             <button

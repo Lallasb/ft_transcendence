@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useWebSocket } from "../websocket/WebSocketContext.jsx";
 
-export default function useFriendPresence(setFriends, setSelectedFriend) {
+export default function useFriendPresence(setFriends, setSelectedFriend, friendsLoaded = true) {
   const { send, subscribe, ready } = useWebSocket();
 
   useEffect(() => {
@@ -26,11 +26,12 @@ export default function useFriendPresence(setFriends, setSelectedFriend) {
       if (!Array.isArray(friends)) return;
       friends.forEach(({ userId, online }) => updateStatus(userId, online));
     });
-    if (ready) send("FRIENDS_PRESENCE_REQUEST");
+    
+    if (ready && friendsLoaded) send("FRIENDS_PRESENCE_REQUEST");
 
     return () => {
       offStatus();
       offSnapshot();
     };
-  }, [send, subscribe, ready, setFriends, setSelectedFriend]);
+  }, [send, subscribe, ready, friendsLoaded, setFriends, setSelectedFriend]);
 }

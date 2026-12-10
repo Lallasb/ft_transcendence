@@ -17,19 +17,17 @@ function formatDuration(ms) {
 
   const minutes = Math.floor(total / 60000);
   const seconds = Math.floor((total % 60000) / 1000);
-  const millis  = total % 1000;
 
   return `${String(minutes).padStart(2, "0")}:` +
-         `${String(seconds).padStart(2, "0")}.` +
-         `${String(millis).padStart(2, "0")}`;
+         `${String(seconds).padStart(2, "0")}`;
 }
-
 
 export default function ProfileModal({ p, rank, self, onClose }) {
   const t = useT();
   const { lang } = useContext(I18n);
   const [friends, setFriends] = useState([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friendsLoaded, setFriendsLoaded] = useState(false);
   const [friendsError, setFriendsError] = useState("");
   const [removingFriendId, setRemovingFriendId] = useState(null);
   const [selectedFriend, setSelectedFriend] = useState(null);
@@ -40,7 +38,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
   const playerId = profile.playerId ?? profile.id;
   const displayName = profile.nick ?? profile.username ?? profile.name ?? t("player");
 
-  useFriendPresence(setFriends, setSelectedFriend);
+  useFriendPresence(setFriends, setSelectedFriend, friendsLoaded);
 
   useEffect(() => {
     if (playerId == null) {
@@ -80,11 +78,13 @@ export default function ProfileModal({ p, rank, self, onClose }) {
     if (!self) {
       setFriends([]);
       setFriendsError("");
+      setFriendsLoaded(false);
       return;
     }
 
     let cancelled = false;
     setFriendsLoading(true);
+    setFriendsLoaded(false);
     setFriendsError("");
     socialApi.getFriends()
       .then((response) => {
@@ -92,12 +92,14 @@ export default function ProfileModal({ p, rank, self, onClose }) {
         if (!Array.isArray(items)) {
           throw new Error(tr(lang, "unexpectedFriendsResponse"));
         }
+
         if (!cancelled) {
           setFriends(items.map((friend) => ({
             ...friend,
             name: friend.name ?? friend.username ?? (`${friend.firstName ?? ""} ${friend.lastName ?? ""}`.trim() || t("player")),
             on: Boolean(friend.online ?? friend.on),
           })));
+          setFriendsLoaded(true);
         }
       })
       .catch((error) => {
@@ -201,7 +203,16 @@ export default function ProfileModal({ p, rank, self, onClose }) {
               <ul className="max-h-40 space-y-1 overflow-y-auto">
                 {friends.map((friend) => (
                   <li key={friend.id} className="flex items-center gap-2 rounded-md px-1 py-1.5 hover:bg-tint">
-                    <Avatar src={friend.avatarUrl} name={friend.name} size={25} />
+                    <span className="relative shrink-0">
+                      <Avatar src={friend.avatarUrl} name={friend.name} size={25} />
+                      <span
+                        className={`absolute -bottom-0.5 -end-0.5 h-2 w-2 rounded-full border border-card ${
+                          friend.on ? "bg-emerald-500" : "bg-gray-400"
+                        }`}
+                        title={friend.on ? t("online") : t("offline")}
+                        aria-label={friend.on ? t("online") : t("offline")}
+                      />
+                    </span>
                     <span className="min-w-0 flex-1 truncate text-[10px]">{friend.name}</span>
                     <button
                       type="button"

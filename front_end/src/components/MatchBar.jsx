@@ -60,7 +60,7 @@ export default function MatchBar({
               <li key={player.id}>
                 <div className="mb-1 flex items-center justify-between gap-3 text-[10px]">
                   <span className="truncate font-medium">{player.name}</span>
-                  <span className="shrink-0 text-muted">{progress} / {81}</span>
+                  <span className="shrink-0 text-muted">{progress + filled} / {81}</span>
                 </div>
                 <div
                   role="progressbar"
