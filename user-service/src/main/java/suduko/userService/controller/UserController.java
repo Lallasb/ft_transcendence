@@ -49,7 +49,6 @@ public class UserController {
             .sameSite("Strict")
             .maxAge(3600)
             .build();
-          var username = jwtService.getUsernameFromToken(token);
 
       var userDto = new UserResponseDto(createdUser.getId()
                                       ,createdUser.getUsername()

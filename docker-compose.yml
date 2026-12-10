@@ -79,6 +79,8 @@ services:
       - transcendence-net
     env_file:
       - .env
+    volumes:
+      - avatars-data:/app/uploads
 
 
   friends-service:
@@ -99,3 +101,4 @@ networks:
 
 volumes:
   postgres-data:
+  avatars-data:

@@ -18,16 +18,20 @@ public class RegisterService {
     private  final UserRepository userRepository;
     private  final PasswordEncoder passwordEncoder;
 
-    public User userRegister(String username,String email,String password, String secret_answer)
+    public User userRegister(String username,String email,String password, String answer)
     {
+        if (userRepository.findByEmail(email).isPresent() || userRepository.findByUsername(username).isPresent())
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "User already exists");
         User user = new User();
-
         user.setUsername(username);
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
-        user.setSecretAnswer(secret_answer);
-        return userRepository.save(user);
+        user.setSecretAnswer(answer);
+
+        
+        return(userRepository.save(user));
     }
+  
 
     // public String userLogin(String username,String password)
     // {
