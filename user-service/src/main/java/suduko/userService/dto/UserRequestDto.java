@@ -17,7 +17,7 @@ public record UserRequestDto(
     String answer,
 
     @NotBlank(message = "Password is required")
-    @Size(min = 8, message = "Password must be at least 8 characters")
+    @Size(min = 8,max = 72 ,message = "Password must be at least 8 characters")
     @Pattern(regexp = ".*[0-9].*",          message = "Password must contain a number")
     @Pattern(regexp = ".*[a-zA-Z].*",       message = "Password must contain a letter")
     @Pattern(regexp = ".*[^a-zA-Z0-9].*",   message = "Password must contain a special character")
