@@ -6,7 +6,9 @@ import java.util.Set;
 
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.PingMessage;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
@@ -126,5 +128,19 @@ public class WebSocketContext
 			safeSession = info.session;
 		if (safeSession.isOpen())
 			safeSession.sendMessage(message);
+	}
+
+	@Scheduled (fixedRate = 30000)
+	public void pingAll()
+	{
+		for (SessionInfo info : sessions.values())
+		{
+			try {
+				if (info.session.isOpen())
+					info.session.sendMessage(new PingMessage());
+			} catch (Exception e) {
+				System.out.println("ping faild: " + e.getMessage());
+			}
+		}
 	}
 }
