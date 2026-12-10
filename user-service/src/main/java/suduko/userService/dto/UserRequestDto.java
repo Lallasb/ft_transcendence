@@ -6,15 +6,15 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UserRequestDto(
-    @NotBlank 
-    @Email
+    @NotBlank(message = "email must not be blank")
+    @Email(message = "email mal formed")
     String email,
-    
-    @NotBlank  
+    //unique
+    @NotBlank(message = "username must not be blank")
     String username,
 
-    @NotBlank
-    String secret_answer,
+    @NotBlank(message = "secret answer must not be blank")
+    String answer,
 
     @NotBlank(message = "Password is required")
     @Size(min = 8, message = "Password must be at least 8 characters")

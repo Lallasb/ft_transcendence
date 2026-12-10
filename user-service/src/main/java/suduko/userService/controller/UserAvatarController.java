@@ -84,30 +84,6 @@ public class UserAvatarController{
                             .body(new FileSystemResource(file));
 
     }
-    @DeleteMapping("/users/me/avatar")
-    public  ResponseEntity<?> deleteAvatar(HttpServletRequest req)
-    {
-        Long id = jwtService.getUserIdFromToken(req);
-        if (id == null)
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Not logged in");
-        User user = userRepository.findById(id)
-                                  .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-
-        String url = user.getAvatar_url();
-        if (url != null && url.startsWith("/api/auth/avatars/"))
-        {
-            String filename = url.replace("/api/auth/avatars/","");
-            new File (AVATAR_DIR + filename).delete();
-
-        }
-        
-        user.setAvatar_url(null);
-        userRepository.save(user);
-        var userDto = new UserResponseDto(user.getId(),
-                                      user.getUsername(),
-                                      user.getCreatedAt(),
-                                      user.getAvatar_url());
-        return ResponseEntity.ok(userDto);
-    }
+   
 }
 

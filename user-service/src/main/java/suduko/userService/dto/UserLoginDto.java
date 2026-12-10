@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 // @AllArgsConstructor
 public record UserLoginDto (
 
-    @NotBlank
+    @NotBlank(message = "username is required")
     String username,
    @NotBlank(message = "Password is required")
    String password

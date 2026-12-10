@@ -39,6 +39,7 @@ public class UserController {
        var createdUser = authService.userRegister(user.username()
         ,user.email()
         ,user.password()
+        ,user.answer()
         );
        var token = jwtService.generateToken(createdUser.getId());
         ResponseCookie cookie = ResponseCookie.from("jwt-token", token)

@@ -18,15 +18,14 @@ public class RegisterService {
     private  final UserRepository userRepository;
     private  final PasswordEncoder passwordEncoder;
 
-    public User userRegister(String username,String email,String password)
+    public User userRegister(String username,String email,String password, String secret_answer)
     {
         User user = new User();
 
         user.setUsername(username);
-        user.setEmail(email);//check email
+        user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
-       // user.setAvatar_url(avatar_url);
-        // user.setSecretAnswer(secretAnswer);
+        user.setSecretAnswer(secret_answer);
         return userRepository.save(user);
     }
 
