@@ -18,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
 import java.util.Map;
+
+import suduko.userService.dto.UpdateUsernameDto;
 import suduko.userService.dto.UserLoginDto;
 import  org.springframework.security.core.AuthenticationException;
 import jakarta.validation.Valid;
@@ -27,7 +29,6 @@ import jakarta.validation.Valid;
 public class UserController {
 
 
-    private static final String AVATAR_DIR = "/app/uploads/avatars/";
     private final AuthenticationManager authenticationManager;
     private  final RegisterService authService;
     private final JwtService jwtService;
@@ -148,13 +149,11 @@ public class UserController {
       return ResponseEntity.ok(userDto);
     }
 
+ 
 
-
-    // @PutMapping("/me")
 
 }
 
-//clean mvn target
 
 
 

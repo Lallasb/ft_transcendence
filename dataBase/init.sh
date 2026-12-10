@@ -56,8 +56,6 @@ create_service_database "user_db" "$USER_DB_USER" "$USER_DB_PASSWORD"
 
 create_service_database "game_db" "$GAME_DB_USER" "$GAME_DB_PASSWORD"
 
-create_service_database "chat_db" "$CHAT_DB_USER" "$CHAT_DB_PASSWORD"
-
 create_service_database "friends_db" "$FRIENDS_DB_USER" "$FRIENDS_DB_PASSWORD"
 
 echo "All databases created successfully."
