@@ -46,6 +46,7 @@ public class GridController {
 	public MoveResponse moves(
 			@PathVariable String id,
 			@RequestBody MoveRequest rqBody) {
+		gameService.validateMove(rqBody);
 		return gameService.playMove(id, rqBody.row(), 
 			rqBody.column(), rqBody.val(), rqBody.playerId());
 	}

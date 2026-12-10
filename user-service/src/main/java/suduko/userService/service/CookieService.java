@@ -15,7 +15,7 @@ public class CookieService {
     public void addJwtCookie(HttpServletResponse res, String jwt) {
         ResponseCookie cookie = ResponseCookie.from("jwt-token", jwt)
             .httpOnly(true)
-            .secure(false)          
+            .secure(true)          
             .sameSite("Lax")
             .path("/")
             .maxAge(Duration.ofHours(1))

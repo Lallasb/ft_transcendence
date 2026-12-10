@@ -63,9 +63,9 @@ public class SecurityConfig {
         .authorizeHttpRequests(auth -> auth
         .requestMatchers(HttpMethod.POST, "/internal/auth/signin","/internal/auth/signup").permitAll()
         .requestMatchers(HttpMethod.GET, "/internal/auth/users/**").permitAll()
-        // .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers(HttpMethod.GET, "/internal/auth/{id}").permitAll()
+        .requestMatchers(HttpMethod.GET, "/internal/auth/avatars/**").permitAll()
         .anyRequest().authenticated()
         // .anyRequest().permitAll()
         )

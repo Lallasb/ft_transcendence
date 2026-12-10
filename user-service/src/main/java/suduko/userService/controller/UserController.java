@@ -13,16 +13,21 @@ import suduko.userService.service.JwtService;
 import suduko.userService.service.RegisterService;
 import org.springframework.http.ResponseEntity;
 import suduko.userService.entity.User;
+import suduko.userService.dto.UserRequestDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
 import java.util.Map;
-
+import suduko.userService.dto.UserLoginDto;
+import  org.springframework.security.core.AuthenticationException;
+import jakarta.validation.Valid;
 @RestController 
 @RequestMapping("/internal/auth")
 @AllArgsConstructor 
 public class UserController {
 
+
+    private static final String AVATAR_DIR = "/app/uploads/avatars/";
     private final AuthenticationManager authenticationManager;
     private  final RegisterService authService;
     private final JwtService jwtService;
@@ -30,31 +35,20 @@ public class UserController {
 
 
     @PostMapping("/signup")
-    public ResponseEntity<UserResponseDto> userRegister(@RequestBody User user,HttpServletRequest req) {
-
-      try{
-       if (user.getUsername() == null || user.getUsername().isBlank()
-        || user.getEmail() == null || user.getEmail().isBlank()
-        || user.getPassword() == null || user.getPassword().isBlank()
-          // || user.getSecretAnswer() == null || user.getSecretAnswer().isBlank()
-        ) {
-    throw new IllegalArgumentException("All fields are required");
-}
-          
-       var createdUser = authService.userRegister(user.getUsername()
-        ,user.getEmail()
-        ,user.getPassword()
+    public ResponseEntity<UserResponseDto> userRegister(@Valid @RequestBody UserRequestDto user,HttpServletRequest req) {
+       var createdUser = authService.userRegister(user.username()
+        ,user.email()
+        ,user.password()
+        ,user.answer()
         );
        var token = jwtService.generateToken(createdUser.getId());
-
         ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
             .httpOnly(true)
-            .secure(false)// returne it to true
+            .secure(true)// returne it to true
             .path("/")
             .sameSite("Strict")
             .maxAge(3600)
             .build();
-          var username = jwtService.getUsernameFromToken(token);
 
       var userDto = new UserResponseDto(createdUser.getId()
                                       ,createdUser.getUsername()
@@ -64,32 +58,24 @@ public class UserController {
       .status(HttpStatus.CREATED)
       .header(HttpHeaders.SET_COOKIE, cookie.toString())
       .body(userDto));
-      }
-    catch(Exception e)
-    {
-          System.out.println(e.getMessage());
-          return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-    }
     }
 
  @PostMapping("/signin")
-  public ResponseEntity<UserResponseDto> login(@RequestBody User user) {
-
-    try
-    {
-      if (user.getUsername() == null || user.getUsername().isBlank()
-        || user.getPassword() == null || user.getPassword().isBlank()) {
-    throw new IllegalArgumentException("Username, and password are required");
-}
-//if email alredy exist throw 
+  public ResponseEntity<UserResponseDto> login(@Valid @RequestBody UserLoginDto user) {  
+    try{
       authenticationManager.authenticate
-      (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPassword()));
-     var createdUser = userRepository.findByUsername(user.getUsername())
+      (new UsernamePasswordAuthenticationToken(user.username(),user.password()));
+    }
+    catch (AuthenticationException e)
+    {
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+    }
+     var createdUser = userRepository.findByUsername(user.username())
        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
      var token = jwtService.generateToken(createdUser.getId());
       ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
               .httpOnly(true)
-              .secure(false)
+              .secure(true)
               .path("/")
               .sameSite("Strict")
               .maxAge(3600)
@@ -100,11 +86,6 @@ public class UserController {
                                       ,createdUser.getCreatedAt()
                                     ,createdUser.getAvatar_url());
       return(ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body(userDto));
-    }
-    catch(Exception e)
-    {
-        return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-    }
   }
 
   @GetMapping("/me")
@@ -166,6 +147,11 @@ public class UserController {
                                       ,user.getAvatar_url());
       return ResponseEntity.ok(userDto);
     }
+
+
+
+    // @PutMapping("/me")
+
 }
 
 //clean mvn target
