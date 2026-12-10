@@ -17,6 +17,7 @@ public class Config implements WebSocketConfigurer
 	@Override
 	public void registerWebSocketHandlers(WebSocketHandlerRegistry registry)
 	{
-		registry.addHandler(handler, "/ws");
+		registry.addHandler(handler, "/ws")
+			.setAllowedOriginPatterns("*");
 	}
 }

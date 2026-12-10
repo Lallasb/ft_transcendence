@@ -76,7 +76,7 @@ cp .env.example .env
 docker compose up --build
 
 # 4. Open the application
-https://localhost:8080
+https://localhost:4443
 ```
 
 ### Useful commands
