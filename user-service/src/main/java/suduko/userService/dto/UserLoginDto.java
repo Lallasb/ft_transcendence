@@ -1,13 +1,14 @@
 package suduko.userService.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import lombok.Data;
 
-@Data
-public class UserLoginDto {
+// import lombok.AllArgsConstructor;
+
+// @AllArgsConstructor
+public record UserLoginDto (
 
     @NotBlank
-    String username;
+    String username,
    @NotBlank(message = "Password is required")
    String password
-}
+){}

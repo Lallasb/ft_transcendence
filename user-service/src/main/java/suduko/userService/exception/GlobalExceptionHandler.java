@@ -29,7 +29,7 @@ public class GlobalExceptionHandler
     public ResponseEntity<Map<String,String>> hanldeUndifinException(Exception e)
     {
          e.printStackTrace();
-        return ResponseEntity.status(e.getStatusCode()).body(Map.of("message","Somthing went wrong")); 
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message","Somthing went wrong")); 
     }
 
 }

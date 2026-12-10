@@ -18,12 +18,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import java.util.List;
 import java.util.Map;
-
+import suduko.userService.dto.UserLoginDto;
+import  org.springframework.security.core.AuthenticationException;
+import jakarta.validation.Valid;
 @RestController 
 @RequestMapping("/internal/auth")
 @AllArgsConstructor 
 public class UserController {
 
+
+    private static final String AVATAR_DIR = "/app/uploads/avatars/";
     private final AuthenticationManager authenticationManager;
     private  final RegisterService authService;
     private final JwtService jwtService;
@@ -31,10 +35,10 @@ public class UserController {
 
 
     @PostMapping("/signup")
-    public ResponseEntity<UserResponseDto> userRegister(@RequestBody UserRequestDto user,HttpServletRequest req) {
-       var createdUser = authService.userRegister(user.getUsername()
-        ,user.getEmail()
-        ,user.getPassword()
+    public ResponseEntity<UserResponseDto> userRegister(@Valid @RequestBody UserRequestDto user,HttpServletRequest req) {
+       var createdUser = authService.userRegister(user.username()
+        ,user.email()
+        ,user.password()
         );
        var token = jwtService.generateToken(createdUser.getId());
         ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
@@ -57,16 +61,16 @@ public class UserController {
     }
 
  @PostMapping("/signin")
-  public ResponseEntity<UserResponseDto> login(@RequestBody UserLoginDto user) {  
+  public ResponseEntity<UserResponseDto> login(@Valid @RequestBody UserLoginDto user) {  
     try{
       authenticationManager.authenticate
-      (new UsernamePasswordAuthenticationToken(user.getUsername(),user.getPassword()));
+      (new UsernamePasswordAuthenticationToken(user.username(),user.password()));
     }
     catch (AuthenticationException e)
     {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
-     var createdUser = userRepository.findByUsername(user.getUsername())
+     var createdUser = userRepository.findByUsername(user.username())
        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
      var token = jwtService.generateToken(createdUser.getId());
       ResponseCookie cookie = ResponseCookie.from("jwt-token", token)

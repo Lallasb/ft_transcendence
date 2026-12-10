@@ -2,17 +2,10 @@ package suduko.userService.dto;
 
 import java.time.LocalDateTime;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.Getter;
+public record UserResponseDto (
 
-@Data
-@AllArgsConstructor
-@Getter
-public class UserResponseDto {
-
-    Long id;
-    String username;
-    LocalDateTime createdAt;
-    String avatarUrl;
-}
+    Long id,
+    String username,
+    LocalDateTime createdAt,
+    String avatarUrl
+){}

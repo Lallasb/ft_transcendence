@@ -111,7 +111,39 @@ public Long getIdFromToken(String token)
                  .getPayload();
          return Long.parseLong(claims.getSubject());
 }
-
+public Long getUserIdFromToken(HttpServletRequest req)
+{
+     var header = req.getCookies();
+    if (header == null)
+    {
+        return null;
+    }
+      String token = null;
+        for (Cookie c : req.getCookies())
+        {
+            if ("jwt-token".equals(c.getName()))
+            {
+                token = c.getValue();
+                break;
+            }
+        }
+        if (token == null)
+        {
+            return null;
+        }
+    try {
+        var claims = Jwts.parser()
+                .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+        return Long.parseLong(claims.getSubject());
+    } 
+    catch (JwtException | IllegalArgumentException e)
+    {
+        return null;         
+    }
+}
 /// save the token in httponly
 /// generate the token when user signup
 /// verify email whene user sign up
