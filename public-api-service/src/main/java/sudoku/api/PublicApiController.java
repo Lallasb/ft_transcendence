@@ -31,7 +31,7 @@ public class PublicApiController
     // -------------------------------------------------Create a game-------------------------------------------
     
     @Operation(summary = "Create a game")
-    @ApiResponses(value = { @ApiResponse(responseCode = "201", description = "Game created successfully"),
+    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Game created successfully"),
                             @ApiResponse(responseCode = "400", description = "Invalid request")})
                             
     @PostMapping
@@ -81,7 +81,7 @@ public class PublicApiController
     // -------------------------------------------------Play a move (set a cell value-------------------------------------------
 
 	@Operation(summary = "Play a move (set a cell value)")
-    @ApiResponses(value = { @ApiResponse(responseCode = "201", description = "Cell checked successfully"),
+    @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Cell checked successfully"),
                             @ApiResponse(responseCode = "400", description = "Invalid request")})
 
 	@PutMapping("/{id}/moves")

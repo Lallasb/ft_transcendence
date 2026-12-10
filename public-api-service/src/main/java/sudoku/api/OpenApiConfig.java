@@ -29,6 +29,6 @@ public class OpenApiConfig {
                                                                                                            .name("X-API-KEY"))
                                        )
                             .addSecurityItem(new SecurityRequirement().addList(schemeName))
-                                                                      .addServersItem(new Server().url("/"));
+                                                                      .addServersItem(new Server().url("/public"));
     }
 }
