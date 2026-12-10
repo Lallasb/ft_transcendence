@@ -51,7 +51,11 @@ export default function MatchBar({
         </p>
         <ul className="space-y-2.5">
           {players.map((player) => {
-            const progress = () =>(ff + player.progress);
+            const totalProgress = 81;
+            const progress = Math.max(
+              0,
+              Math.min(totalProgress, Number(player.progress) || 0),
+            );
             return (
               <li key={player.id}>
                 <div className="mb-1 flex items-center justify-between gap-3 text-[10px]">

@@ -66,6 +66,12 @@ export default function App() {
     authApi.getSession()
       .then((sessionUser) => {
         if (cancelled) return;
+        if (!sessionUser) {
+          setUser(null);
+          prefs.setName(null);
+          setAuthResolved(true);
+          return;
+        }
         setUser(sessionUser);
         prefs.setName(sessionUser.username ?? null);
         setAuthResolved(true);

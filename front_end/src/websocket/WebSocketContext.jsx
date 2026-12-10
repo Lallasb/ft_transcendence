@@ -107,8 +107,12 @@ export function WebSocketProvider({ children }) {
   const authenticate = useCallback(async () => {
     const attempt = ++authAttemptRef.current;
     try {
-      await authApi.getSession();
+      const session = await authApi.getSession();
       if (authAttemptRef.current !== attempt) return false;
+      if (!session) {
+        disconnect();
+        return false;
+      }
       authenticatedRef.current = true;
       connect();
       return true;
@@ -174,8 +178,12 @@ export function WebSocketProvider({ children }) {
     let active = true;
     const attempt = authAttemptRef.current;
     authApi.getSession()
-      .then(() => {
+      .then((session) => {
         if (!active || authAttemptRef.current !== attempt) return;
+        if (!session) {
+          disconnect();
+          return;
+        }
         authenticatedRef.current = true;
         connect();
       })
@@ -199,7 +207,7 @@ export function WebSocketProvider({ children }) {
         socket.close();
       }
     };
-  }, [connect, rejectPendingRequests]);
+  }, [connect, disconnect, rejectPendingRequests]);
 
   const value = useMemo(
     () => ({ send, request, subscribe, authenticate, disconnect, connected, ready }),
