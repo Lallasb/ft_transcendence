@@ -17,18 +17,20 @@ const getSession = () => {
 export const authApi = {
   getSession,
   signIn: async (username, password) => {
-    await apiRequest("/api/auth/signin", {
+    const result = await apiRequest("/api/auth/signin", {
       method: "POST",
       body: JSON.stringify({ username, password: password }),
     });
+    if (result?.message) throw new Error(result.message);
     sessionRequest = null;
     return authApi.getSession();
   },
   signUp: async (username, email, password, question, answer) => {
-    await apiRequest("/api/auth/signup", {
+    const result = await apiRequest("/api/auth/signup", {
       method: "POST",
       body: JSON.stringify({ username, email, password, question, answer }),
     });
+    if (result?.message) throw new Error(result.message);
     return authApi.signIn(username, password);
   },
   signOut: async () => {

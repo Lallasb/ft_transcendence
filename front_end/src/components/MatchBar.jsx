@@ -51,7 +51,7 @@ export default function MatchBar({
         </p>
         <ul className="space-y-2.5">
           {players.map((player) => {
-            const totalProgress = 81;
+            const totalProgress = m.total ?? 81;
             const progress = Math.max(
               0,
               Math.min(totalProgress, Number(player.progress) || 0),
@@ -60,7 +60,7 @@ export default function MatchBar({
               <li key={player.id}>
                 <div className="mb-1 flex items-center justify-between gap-3 text-[10px]">
                   <span className="truncate font-medium">{player.name}</span>
-                  <span className="shrink-0 text-muted">{progress + filled} / {81}</span>
+                  <span className="shrink-0 text-muted">{progress} / {totalProgress}</span>
                 </div>
                 <div
                   role="progressbar"

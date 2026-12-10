@@ -96,7 +96,7 @@ export default function App() {
   const timerSecondsRef = useRef(timer.seconds);
   timerSecondsRef.current = timer.seconds;
   const journal = useJournal(user);
-  const leaderboard = useLeaderboard(user);
+  const leaderboard = useLeaderboard(user, authResolved);
   const {
     resetGame,
     finishGame,
@@ -383,7 +383,7 @@ const chooseLevel = useCallback((difficulty) => {
           ) : (
             <>
               <PageTitle user={user} />
-              <div className="grid gap-8 lg:grid-cols-[1.9fr_0.85fr_1fr]">
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.9fr_0.85fr_1fr]">
                 <div>
                   <Board
                     cells={grid}

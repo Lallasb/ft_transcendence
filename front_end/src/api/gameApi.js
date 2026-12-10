@@ -13,7 +13,7 @@ export const gameApi = {
 
   submitGuestMove: (gameId, row, column, value) =>
     apiRequest(`/api/games/${encodeURIComponent(gameId)}/moves`, {
-      method: "POST",
+      method: "PUT",
       body: JSON.stringify({
         row,
         column,
