@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isMissingSession } from "../../utils/sessionError.js";
 
 const MATCH_MODES = ["solo", "duo", "trio"];
 const READY_SESSION_STATUSES = ["none", "restored", "missing"];
 const ACTIVE_MATCH_PHASES = ["choosing", "searching", "live"];
 
-//  store  the user as  in game before refresh  
-const sessionJoinedKey = (userId) => `well.game-session.joined:${String(userId)}`;
+const sessionJoinedKey = (userId) => `game-session.joined:${String(userId)}`;
 const hasJoinedSession = (userId) => {
   try {
     return localStorage.getItem(sessionJoinedKey(userId)) === "true";
@@ -110,25 +110,38 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
     let active = true;
     restoringRef.current = true;
     setSessionStatus("restoring");
-// reuest  to resume the game
+
+    let settled = false;
+    const handleNoSession = () => {
+      settled = true;
+      restoringRef.current = false;
+      setJoinedSession(userId, false);
+      const hadActiveSession = hasResumedRef.current &&
+        gameSocketRef.current.sessionActive;
+      hasResumedRef.current = true;
+      if (hadActiveSession) {
+        gameSocketRef.current.clearGame();
+        updateMatch(null);
+        setSessionStatus("missing");
+      } else {
+        setSessionStatus("none");
+      }
+    };
+
+    const offNotFound = subscribe("game.not_found", () => {
+      if (!active || settled) return;
+      handleNoSession();
+    });
+
+
     request(
       "game.resume",
       {},
       { responseType: "game.session", errorType: "game.error" },
     ).then((session) => {
-      if (!active) return;
-      if (session.kind === "none") {
-        setJoinedSession(userId, false);
-        const hadActiveSession = hasResumedRef.current &&
-          gameSocketRef.current.sessionActive;
-        hasResumedRef.current = true;
-        if (hadActiveSession) {
-          gameSocketRef.current.clearGame();
-          updateMatch(null);
-          setSessionStatus("missing");
-        } else {
-          setSessionStatus("none");
-        }
+      if (!active || settled) return;
+      if (!session || session.kind === "none") {
+        handleNoSession();
         return;
       }
 
@@ -185,18 +198,25 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
       setJoinedSession(userId, true);
       hasResumedRef.current = true;
     }).catch((error) => {
-      if (!active) return;
+      if (!active || settled) return;
+      if (isMissingSession(error)) {
+        handleNoSession();
+        return;
+      }
+      // Only real failures (timeout, socket closed, server error) land here.
       setSessionStatus("error");
       callbacksRef.current.onSessionRestoreError?.(error);
     }).finally(() => {
+      offNotFound();
       if (active) restoringRef.current = false;
     });
 
     return () => {
       active = false;
+      offNotFound();
       restoringRef.current = false;
     };
-  }, [connected, authResolved, ready, userId, request, updateMatch, resumeAttempt]);
+  }, [connected, authResolved, ready, userId, request, subscribe, updateMatch, resumeAttempt]);
 
   useEffect(() => {
     const offReady = subscribe("MATCH_READY", (message) => {
@@ -204,17 +224,9 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
       if (current?.phase !== "searching") return;
 
       const gameId = message.gameId ?? message.matchId;
-      if (!gameId) {
-        updateMatch({
-          ...current,
-          phase: "error",
-          error: "The server returned a match without a game ID.",
-        });
-        return;
-      }
 
       const puzzle = message.grid ?? message.initialGrid;
-      const initialProgress = Number(message.initialProgress) || 0;
+      const initialProgress = Number(message.initialProgress);
       const players = Array.isArray(message.players)
         ? message.players.map((player) => ({
             ...player,

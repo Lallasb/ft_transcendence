@@ -12,8 +12,9 @@ import org.springframework.web.client.RestClient;
 public class GameClient 
 {
 	private final RestClient restClient = RestClient.create();
+	private final String gameServiceUrl = "http://game-server:8080";
 
-	public ResponseEntity<String> createMatch(String gameServiceUrl, List<String> playersId, String level)
+	public ResponseEntity<String> createMatch(List<String> playersId, String level)
 	{
 		return restClient.post()
 						.uri(gameServiceUrl + "/internal/games")
@@ -24,7 +25,7 @@ public class GameClient
 						.toEntity(String.class);
 	}
 
-	public ResponseEntity<String> submitGame(String gameServiceUrl, String gameId, String moveJson) 
+	public ResponseEntity<String> submitGame(String gameId, String moveJson) 
 	{
 		return  restClient.post()
 						.uri(gameServiceUrl + "/internal/games/" + gameId + "/moves")
@@ -35,7 +36,7 @@ public class GameClient
 						.toEntity(String.class);
 	}
 
-	public ResponseEntity<String> getActiveGame(String gameServiceUrl, String playerId)
+	public ResponseEntity<String> getActiveGame(String playerId)
 	{
 		return restClient.get()
 						.uri(gameServiceUrl + "/internal/players/" + playerId + "/active-game")
@@ -44,7 +45,7 @@ public class GameClient
 						.toEntity(String.class);
 	}
 
-	public ResponseEntity<String> leaveGame(String gameServiceUrl, String gameId, String playerId)
+	public ResponseEntity<String> leaveGame(String gameId, String playerId)
 	{
 		return  restClient.post()
 						.uri(gameServiceUrl + "/internal/games/" + gameId + "/leave")
@@ -55,7 +56,7 @@ public class GameClient
 						.toEntity(String.class);
 	}
 
-	public ResponseEntity<String> getGameProgress(String gameServiceUrl, String gameId)
+	public ResponseEntity<String> getGameProgress(String gameId)
 	{
 		return restClient.get()
 						.uri(gameServiceUrl + "/internal/games/" + gameId + "/progress")

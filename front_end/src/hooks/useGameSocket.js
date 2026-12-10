@@ -12,8 +12,11 @@ const isMoveResponse = (response) =>
   typeof response.finished === "boolean" &&
   typeof response.win === "boolean";
 
+// Closing a guest game is cleanup. If it is already gone (404) or the server
+// refuses it after sign-in (400/409), there is nothing left to do.
 const releaseGuestGame = (gameId) => {
   gameApi.leaveGuestGame(gameId).catch((error) => {
+    if ([400, 404, 409].includes(error?.status)) return;
     console.error("Could not close guest game", error);
   });
 };
@@ -95,7 +98,6 @@ export default function useGameSocket() {
     return true;
   }, []);
 
-  // Hydrates a live match using the session returned by the server.
   const restoreMatch = useCallback(({ gameId, initialGrid, grid: currentGrid, mistakes: count }) => {
     gameIdRef.current = gameId;
     gameTypeRef.current = "match";
@@ -142,8 +144,12 @@ export default function useGameSocket() {
       const row = Number(message.row);
       const col = Number(message.col);
       const value = Number(message.value);
-      if (!Number.isInteger(row) || row < 0 || row >= SIZE ||
-          !Number.isInteger(col) || col < 0 || col >= SIZE) return;
+      if (
+        !Number.isInteger(row) || row < 0 || row >= SIZE ||
+        !Number.isInteger(col) || col < 0 || col >= SIZE ||
+        !Number.isInteger(value) || value < 0 || value > SIZE
+      ) return;
+
       updateCell(row, col, value === 0
         ? { value: "", status: "empty", result: "" }
         : {
@@ -165,13 +171,16 @@ export default function useGameSocket() {
           correct: Boolean(message.correct),
         });
       }
-      if (message.finished && gameTypeRef.current === "solo") {
+      if (message.finished) {
         setGameCompleted(true);
         setGameWon(Boolean(message.win));
       }
     });
 
+    // Only react when a game is actually active. A "not found" answer to a
+    // resume request after sign-in has no game to expire.
     const offNotFound = subscribe("game.not_found", (message) => {
+      if (!gameIdRef.current) return;
       if (!message.gameId || message.gameId === gameIdRef.current) {
         moveInFlightRef.current = false;
         moveRequestIdRef.current = null;
@@ -180,6 +189,7 @@ export default function useGameSocket() {
     });
 
     const offError = subscribe("game.error", (message) => {
+      if (!gameIdRef.current) return;
       if (!message.gameId || message.gameId === gameIdRef.current) {
         if (message.requestId === moveRequestIdRef.current) {
           moveInFlightRef.current = false;

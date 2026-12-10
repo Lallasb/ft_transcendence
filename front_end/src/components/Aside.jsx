@@ -46,7 +46,6 @@ function Journal({ items }) {
   );
 }
 
-// yaeh we can use an api for the real time in her
 export default function Aside({ journal = [], winners = [], authenticated = false }) {
   const t = useT();
   const tickerItems = winners.length ? winners : [{ name: t("waitingWinner"), matchId: "empty" }];

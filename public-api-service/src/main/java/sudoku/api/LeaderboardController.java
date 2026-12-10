@@ -18,7 +18,7 @@ public class LeaderboardController
 	public ResponseEntity<String> getLeaderboard(@RequestParam(defaultValue = "10") int size)
 	{
 		return restClient.get()
-						.uri(LEADERBOARD_URL + "?size={size}", size)
+						.uri(LEADERBOARD_URL + "?limit={size}", size)
 						.retrieve()
 						.toEntity(String.class);
 	}

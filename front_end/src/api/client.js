@@ -21,7 +21,7 @@ export async function apiRequest(path, { redirectOnUnauthorized = true, ...optio
     const error = new Error(message);
     error.status = response.status;
     if (response.status === 401 && redirectOnUnauthorized) {
-      // window.location.assign("/login");
+      window.location.assign("/login");
     }
     throw error;
   }

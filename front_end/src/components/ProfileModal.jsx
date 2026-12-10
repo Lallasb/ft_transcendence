@@ -7,19 +7,23 @@ import { playerApi } from "../api/playerApi.js";
 import useFriendPresence from "../hooks/useFriendPresence.js";
 
 const formatStat = (value) => {
-  if (value == null || value === "") return "—";
+  if (value == null || value === "") return "0";
   const number = Number(value);
-  return Number.isFinite(number) ? number.toLocaleString() : "—";
+  return Number.isFinite(number) ? number.toLocaleString() : "0";
 };
 
-const formatTime = (seconds) => {
-  if (seconds == null || seconds === "") return "—";
-  const value = Number(seconds) * 1000;
-  if (!Number.isFinite(value) || value < 0) return "—";
-  const minutes = Math.floor(value / 60000);
-  const millis = String(Math.floor(value % 1000)).padStart(3, "0");
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${millis}`;
-};
+function formatDuration(ms) {
+  const total = Math.max(0, Math.floor(ms ?? 0));
+
+  const minutes = Math.floor(total / 60000);
+  const seconds = Math.floor((total % 60000) / 1000);
+  const millis  = total % 1000;
+
+  return `${String(minutes).padStart(2, "0")}:` +
+         `${String(seconds).padStart(2, "0")}.` +
+         `${String(millis).padStart(3, "0")}`;
+}
+
 
 export default function ProfileModal({ p, rank, self, onClose }) {
   const t = useT();

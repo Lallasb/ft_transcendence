@@ -17,7 +17,9 @@ export default function useProfileActions({ setUser, setName, onSignedOut }) {
   }, [setUser, setName]);
 
   const saveAvatar = useCallback(async (file) => {
+
     const response = await socialApi.updateAvatar(file);
+    
     const savedProfile = response?.user ?? response ?? {};
     const avatarUrl = savedProfile.avatarUrl;
     if (typeof avatarUrl !== "string" || !avatarUrl) {

@@ -16,7 +16,7 @@ import java.io.IOException;
 @Component 
 public class WebSocketContext 
 {
-	private record SessionInfo(WebSocketSession session, String playerId, String type){};
+	private record SessionInfo(WebSocketSession session, String playerId){};
 	private final Map<String, SessionInfo> sessions = new ConcurrentHashMap<>();
 	private final Map<String, Set<String>> sessionsByUser = new ConcurrentHashMap<>();
 
@@ -26,10 +26,10 @@ public class WebSocketContext
 	private static final int BUFFER_SIZE_LIMIT = 512*1024;
 
 
-	public void addSession(WebSocketSession session, String playerId, String type)
+	public void addSession(WebSocketSession session, String playerId)
 	{
 		WebSocketSession safe = new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT);
-		sessions.put(session.getId(), new SessionInfo(safe, playerId, type));
+		sessions.put(session.getId(), new SessionInfo(safe, playerId));
 		sessionsByUser.compute(playerId, (player, mySessions) -> 
 										{
 											if (mySessions == null)
@@ -120,14 +120,11 @@ public class WebSocketContext
 
 	public void sendToSession(WebSocketSession session, TextMessage message) throws IOException
 	{
-			if (session.isOpen())
-				session.sendMessage(message);
-	}
-
-
-	public String getIdentityType(String sessionId)
-	{
-		SessionInfo info = sessions.get(sessionId);
-		return info == null ? null : info.type;
+		SessionInfo info = sessions.get(session.getId());
+		WebSocketSession safeSession = session;
+		if (info != null)
+			safeSession = info.session;
+		if (safeSession.isOpen())
+			safeSession.sendMessage(message);
 	}
 }
