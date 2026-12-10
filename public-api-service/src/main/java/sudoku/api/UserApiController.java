@@ -27,17 +27,25 @@ public class UserApiController {
     {
 
         if (jwtCookie == null || jwtCookie.isBlank()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing jwt cookie");
+            return ResponseEntity.noContent().build();
         }
 
         HttpHeaders headers = new HttpHeaders();
         headers.add(HttpHeaders.COOKIE, "jwt-token=" + jwtCookie);
 
-        ResponseEntity<String> response = restTemplate.exchange(
-                USER_SERVICE_URL + "/me",
-                HttpMethod.GET,
-                new HttpEntity<>(headers),
-                String.class);
+        ResponseEntity<String> response;
+        try {
+            response = restTemplate.exchange(
+                    USER_SERVICE_URL + "/me",
+                    HttpMethod.GET,
+                    new HttpEntity<>(headers),
+                    String.class);
+            
+        } catch (HttpStatusCodeException e) {
+            if(e.getStatusCode().value() != 401)
+                throw e;
+            return ResponseEntity.noContent().build();
+        }
 
         HttpHeaders responseHeaders = new HttpHeaders();
         responseHeaders.setContentType(MediaType.APPLICATION_JSON);
@@ -47,12 +55,19 @@ public class UserApiController {
                 .body(response.getBody());
     }
 
-
     @PostMapping("/signup")
     public ResponseEntity<String> signup(@RequestBody Map<String, Object> body) {
-        ResponseEntity<String> r =
-        restTemplate.postForEntity(USER_SERVICE_URL + "/signup", body, String.class);
-        HttpHeaders headers = new HttpHeaders();
+        ResponseEntity<String> r;
+        try {
+            r = restTemplate.postForEntity(USER_SERVICE_URL + "/signup", body, String.class);
+        } catch (HttpStatusCodeException e) {
+            if (!e.getStatusCode().is4xxClientError())
+                throw e;
+            return ResponseEntity.ok()
+                                 .contentType(MediaType.APPLICATION_JSON)
+                                 .body(e.getResponseBodyAsString());
+        }
+         HttpHeaders headers = new HttpHeaders();
         headers.put(HttpHeaders.SET_COOKIE,
         r.getHeaders().get(HttpHeaders.SET_COOKIE));
         return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
@@ -61,16 +76,29 @@ public class UserApiController {
     @PostMapping("/signin")
     public ResponseEntity<String> login(@RequestBody String body)
     {
-        ResponseEntity<String> resp = restClient.post()
-                                            .uri(USER_SERVICE_URL + "/signin")
-                                            .contentType(MediaType.APPLICATION_JSON)
-                                             .body(body)
-                                             .retrieve()
-                                             .toEntity(String.class);
-        String cookie = resp.getHeaders().getFirst("Set-Cookie");
-        return ResponseEntity.ok()
-                            .header("Set-Cookie", cookie)
-                            .body(resp.getBody());
+        try {
+            ResponseEntity<String> resp = restClient.post()
+                                                .uri(USER_SERVICE_URL + "/signin")
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                 .body(body)
+                                                 .retrieve()
+                                                 .toEntity(String.class);
+            String cookie = resp.getHeaders().getFirst("Set-Cookie");
+            return ResponseEntity.ok()
+                                .header("Set-Cookie", cookie)
+                                .body(resp.getBody());
+            
+        } catch (HttpStatusCodeException e) {
+            if (e.getStatusCode().value() == 400)
+                return ResponseEntity.ok()
+                                     .contentType(MediaType.APPLICATION_JSON)
+                                     .body(e.getResponseBodyAsString());
+            if(e.getStatusCode().value() != 401)
+                throw e;
+            return ResponseEntity.ok()
+                                 .contentType(MediaType.APPLICATION_JSON)
+                                 .body("{\"success\": false,\"message\":\"Invalid username or password\"}");
+        }
     }
         //singout
     @PostMapping("/signout")
