@@ -24,7 +24,6 @@ export default function useJournal(user) {
     const updated = [game, ...items].slice(0, 5);
     localStorage.setItem(key, JSON.stringify(updated));
     setItems(updated);
-    await journalApi.saveResult(game);
     return true;
   }, [items, key]);
 

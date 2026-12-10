@@ -93,6 +93,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
         <form onSubmit={handleSubmit} className="mt-4 space-y-3" noValidate>
           <Field
             label={t("username")}
+            placeholder={t("usernamePlaceholder")}
             value={form.username}
             onChange={setField("username")}
             autoComplete="username"
@@ -101,6 +102,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
           {isSignUp && (
             <Field
               label={t("email")}
+              placeholder={t("emailPlaceholder")}
               type="email"
               value={form.email}
               onChange={setField("email")}
@@ -109,6 +111,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
           )}
           <Field
             label={t("password")}
+            placeholder={t("passwordPlaceholder")}
             type="password"
             value={form.password}
             onChange={setField("password")}
@@ -131,6 +134,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
               </label>
               <Field
                 label={t("secret")}
+                placeholder={t("secretPlaceholder")}
                 value={form.answer}
                 onChange={setField("answer")}
               />

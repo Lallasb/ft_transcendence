@@ -150,6 +150,8 @@ export function WebSocketProvider({ children }) {
       if (message.requestId !== requestId) return;
       const error = new Error(message.message || "The WebSocket request failed.");
       error.code = message.code;
+      error.type = message.type;
+      error.payload = message;
       finish(reject, error);
     };
     

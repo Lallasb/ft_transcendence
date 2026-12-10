@@ -12,8 +12,11 @@ const isMoveResponse = (response) =>
   typeof response.finished === "boolean" &&
   typeof response.win === "boolean";
 
+// Closing a guest game is cleanup. If it is already gone (404) or the server
+// refuses it after sign-in (400/409), there is nothing left to do.
 const releaseGuestGame = (gameId) => {
   gameApi.leaveGuestGame(gameId).catch((error) => {
+    if ([400, 404, 409].includes(error?.status)) return;
     console.error("Could not close guest game", error);
   });
 };
@@ -174,7 +177,10 @@ export default function useGameSocket() {
       }
     });
 
+    // Only react when a game is actually active. A "not found" answer to a
+    // resume request after sign-in has no game to expire.
     const offNotFound = subscribe("game.not_found", (message) => {
+      if (!gameIdRef.current) return;
       if (!message.gameId || message.gameId === gameIdRef.current) {
         moveInFlightRef.current = false;
         moveRequestIdRef.current = null;
@@ -183,6 +189,7 @@ export default function useGameSocket() {
     });
 
     const offError = subscribe("game.error", (message) => {
+      if (!gameIdRef.current) return;
       if (!message.gameId || message.gameId === gameIdRef.current) {
         if (message.requestId === moveRequestIdRef.current) {
           moveInFlightRef.current = false;
