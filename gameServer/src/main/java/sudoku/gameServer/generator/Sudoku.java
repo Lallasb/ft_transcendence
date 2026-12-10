@@ -1,6 +1,5 @@
 package sudoku.gameServer.generator;
 
-// import java.util.Random;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -221,12 +220,7 @@ class			Solution {
 						continue;
 					}
 					RemoveNotLockedCandidates(candidates, list.get(0)[2] + 18, a, d);
-					// int ns = NakedSingles(board, candidates, mask);
-					// if (ns != 0)
-					// 	return ns;
-					// return HiddenSingles(board, candidates, mask);
 				} else {
-					// FindAreaPositions(board, candidates, d, a, list);
 					boolean l = SharedArea(list, 0);
 					boolean c = SharedArea(list, 1); 
 					if (!l && !c || (digitAreas[d][list.get(0)[l ? 0 : 1] + 9 * (l ? 0 : 1)] == list.size())) {
