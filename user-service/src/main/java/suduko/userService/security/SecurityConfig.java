@@ -56,27 +56,23 @@ public class SecurityConfig {
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     http
-        // .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .sessionManagement(session ->
-    session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-        .csrf(AbstractHttpConfigurer::disable)
+        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+    //     .sessionManagement(session ->
+    // session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+        .csrf(AbstractHttpConfigurer::disable)///////check
         .authorizeHttpRequests(auth -> auth
         .requestMatchers(HttpMethod.POST, "/internal/auth/signin","/internal/auth/signup").permitAll()
         .requestMatchers(HttpMethod.GET, "/internal/auth/users/**").permitAll()
-        .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers(HttpMethod.GET, "/internal/auth/{id}").permitAll()
         .requestMatchers(HttpMethod.GET, "/internal/auth/avatars/**").permitAll()
         .anyRequest().authenticated()
-        // .anyRequest().permitAll()
         )
-        .oauth2Login(oauth2 -> oauth2.successHandler(oAuth2SuccessHandler))
         .addFilterBefore(jwtFilter,UsernamePasswordAuthenticationFilter.class);
         
     return http.build();
   }
 }
 
-//add https url redirect
 
 
 

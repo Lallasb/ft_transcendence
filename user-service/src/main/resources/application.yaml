@@ -11,29 +11,9 @@ spring:
     hibernate:
       ddl-auto: update
 
-  security:
-    oauth2:
-      client:
-        registration:
-          google:
-            client-id: ${CLIENT_ID}
-            client-secret: ${CLIENT_SECRET}
-            scope: profile, email
-            redirect_uri: ${REDIRECT_URI}
-
   jwt:
     secret: ${JWT_SECRET}
   servlet:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
-app:
-  frontend-url: ${FRONTEND_URL}
-logging:
-  level:
-    org.springframework.security: DEBUG
-    org.springframework.security.oauth2: TRACE
-# // google
-# 
-# client-id: ${CLIENT_ID}
-#             client-secret: ${CLIENT_SECRET}
