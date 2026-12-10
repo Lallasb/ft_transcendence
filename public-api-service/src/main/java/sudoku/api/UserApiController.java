@@ -59,14 +59,18 @@ public class UserApiController {
     }
     
     @PostMapping("/signin")
-    public ResponseEntity<String> login(@RequestBody Map<String, Object> body) {
-        ResponseEntity<String> r =
-        restTemplate.postForEntity(USER_SERVICE_URL + "/signin", body, String.class);
-        HttpHeaders headers = new HttpHeaders();
-        headers.put(HttpHeaders.SET_COOKIE,
-        r.getHeaders().get(HttpHeaders.SET_COOKIE));
-        
-        return ResponseEntity.status(r.getStatusCode()).headers(headers).body(r.getBody());
+    public ResponseEntity<String> login(@RequestBody String body)
+    {
+        ResponseEntity<String> resp = restClient.post()
+                                            .uri(USER_SERVICE_URL + "/signin")
+                                            .contentType(MediaType.APPLICATION_JSON)
+                                             .body(body)
+                                             .retrieve()
+                                             .toEntity(String.class);
+        String cookie = resp.getHeaders().getFirst("Set-Cookie");
+        return ResponseEntity.ok()
+                            .header("Set-Cookie", cookie)
+                            .body(resp.getBody());
     }
         //singout
     @PostMapping("/signout")
