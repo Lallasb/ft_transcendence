@@ -21,7 +21,7 @@ function formatDuration(ms) {
 
   return `${String(minutes).padStart(2, "0")}:` +
          `${String(seconds).padStart(2, "0")}.` +
-         `${String(millis).padStart(3, "0")}`;
+         `${String(millis).padStart(2, "0")}`;
 }
 
 
@@ -135,9 +135,9 @@ export default function ProfileModal({ p, rank, self, onClose }) {
   const stats = [
     ["wins", formatStat(playerStats?.wins)],
     ["bestScore", formatStat(playerStats?.bestScore)],
-    ["easyBestTimeMs", formatTime(playerStats?.easyBestTimeMs)],
-    ["mediumBestTimeMs", formatTime(playerStats?.mediumBestTimeMs)],
-    ["hardBestTimeMs", formatTime(playerStats?.hardBestTimeMs)],
+    ["easyBestTimeMs", formatDuration(playerStats?.easyBestTimeMs)],
+    ["mediumBestTimeMs", formatDuration(playerStats?.mediumBestTimeMs)],
+    ["hardBestTimeMs", formatDuration(playerStats?.hardBestTimeMs)],
   ];
   const profileRank = playerStats?.rank ?? profile.rank ?? rank;
 

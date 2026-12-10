@@ -1,7 +1,6 @@
 package sudoku.gameServer.generator;
 
 import java.util.Random;
-// import java.util.Arrays;
 
 public class SudokuGrid {
 	int[][] solution = {
@@ -19,7 +18,6 @@ public class SudokuGrid {
 	int	Clues;
 	Random rand = new Random();
 
-	// public getters
 	public int[][]		GetGrid() {
 		return grid;
 	}
