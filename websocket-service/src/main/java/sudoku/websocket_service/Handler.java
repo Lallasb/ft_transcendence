@@ -60,7 +60,7 @@ public class Handler extends TextWebSocketHandler
 		if (cookie != null && !cookie.isBlank()) 
 		{
 			try {
-				var res = authClient.fetchWsUser("http://user-service:8080", cookie);
+				var res = authClient.fetchWsUser(cookie);
 				if (res.getStatusCode().value() == 200) 
 				{
 					JsonNode body = mapper.readTree(res.getBody());
@@ -138,7 +138,7 @@ public class Handler extends TextWebSocketHandler
 	private void leaveMatch(String leaveGameId, String playerId)
 	{
 		Set<String> leavePlayers = playerByGameId.get(leaveGameId);
-		var leaveResponse = gameClient.leaveGame("http://game-server:8080", leaveGameId, playerId);
+		var leaveResponse = gameClient.leaveGame(leaveGameId, playerId);
 		if (leaveResponse.getStatusCode().value() != 200)
 			return;
 		JsonNode left = mapper.readTree(leaveResponse.getBody());
@@ -168,7 +168,7 @@ public class Handler extends TextWebSocketHandler
 	{
 		String none = mapper.writeValueAsString(Map.of("type", "game.session", "requestId", requestId, "kind", "none"));
 		try {
-			var res = gameClient.getActiveGame("http://game-server:8080", playerId);
+			var res = gameClient.getActiveGame(playerId);
 			if (res.getStatusCode().value() != 200)
 			{
 				ctx.sendToSession(session, new TextMessage(none));
@@ -193,7 +193,7 @@ public class Handler extends TextWebSocketHandler
 					if (cell.asInt() != 0)
 						givens++;
 			List<Map<String, Object>> players = new ArrayList<>();
-			var progressRes = gameClient.getGameProgress("http://game-server:8080", gameId);
+			var progressRes = gameClient.getGameProgress(gameId);
 			if (progressRes.getStatusCode().value() == 200)
 			{
 				for (JsonNode p : mapper.readTree(progressRes.getBody()).path("players"))
@@ -292,7 +292,7 @@ public class Handler extends TextWebSocketHandler
 					var players = matchMaking.takePlayersForMatch(level, mode);
 					if (!players.isEmpty())
 					{
-						var gameMatchResponse = gameClient.createMatch("http://game-server:8080", players, level);
+						var gameMatchResponse = gameClient.createMatch(players, level);
 						if (gameMatchResponse.getStatusCode().value() == 200) 
 						{
 							JsonNode gameMatch = mapper.readTree(gameMatchResponse.getBody());
@@ -345,7 +345,7 @@ public class Handler extends TextWebSocketHandler
 					break;
 				}
 				String moveJson = mapper.writeValueAsString(new MoveRequest(playerId, row.asInt(), column.asInt(), val.asInt()));
-				var moveResponse = gameClient.submitGame("http://game-server:8080", moveGameId, moveJson);
+				var moveResponse = gameClient.submitGame(moveGameId, moveJson);
 				if (moveResponse.getStatusCode().value() != 200) 
 				{
 					sendGameError(session, requestId, moveGameId, moveResponse.getStatusCode().value() == 404 ? "GAME_NOT_FOUND" : "MOVE_FAILED" , "Could not submit the move.");
@@ -403,7 +403,7 @@ public class Handler extends TextWebSocketHandler
 					sendGameError(session, requestId, "", "INVALID_REQUEST", "Could not start the game.");
 					break;
 				}
-				var startResponse = gameClient.createMatch("http://game-server:8080", List.of(playerId), startLevel);
+				var startResponse = gameClient.createMatch(List.of(playerId), startLevel);
 				if (startResponse.getStatusCode().value() != 200)
 				{
 					sendGameError(session, requestId, "", "START_FAILED", "Could not start the game.");

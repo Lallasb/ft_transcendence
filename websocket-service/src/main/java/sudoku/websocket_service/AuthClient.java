@@ -9,8 +9,9 @@ import org.springframework.web.client.RestClient;
 public class AuthClient 
 {
 	private final RestClient restClient = RestClient.create();
+	private final String userServiceUrl = "http://user-service:8080";
 	
-	public ResponseEntity<String> fetchWsUser(String userServiceUrl, String cookieHeader)
+	public ResponseEntity<String> fetchWsUser(String cookieHeader)
 	{
 		return restClient.get()
 						.uri(userServiceUrl + "/internal/auth/me")
