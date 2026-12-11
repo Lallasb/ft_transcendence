@@ -40,12 +40,13 @@ public class UserController {
        var createdUser = authService.userRegister(user.username()
         ,user.email()
         ,user.password()
+        ,user.question()
         ,user.answer()
         );
        var token = jwtService.generateToken(createdUser.getId());
         ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
             .httpOnly(true)
-            .secure(true)// returne it to true
+            .secure(true)
             .path("/")
             .sameSite("Strict")
             .maxAge(3600)
@@ -149,6 +150,28 @@ public class UserController {
       return ResponseEntity.ok(userDto);
     }
 
+  @PutMapping("/users/me")
+  public ResponseEntity<UserResponseDto> updateUsername(@RequestBody UpdateUsernameDto body, HttpServletRequest req)
+  {
+      Long id = jwtService.getUserIdFromToken(req);
+      if (id == null)
+          throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not logged in");
+      User user = userRepository.findById(id)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+      String name = body.name();
+      if (name == null || name.isBlank())
+          throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not be blank");
+      if (!name.equals(user.getUsername()) && userRepository.findByUsername(name).isPresent())
+          throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
+      
+      user.setUsername(name);
+      userRepository.save(user);
+      return ResponseEntity.ok(new UserResponseDto(user.getId(), 
+                                                  user.getUsername(),
+                                                  user.getCreatedAt(), 
+                                                  user.getAvatar_url()));
+  }
  
 
 

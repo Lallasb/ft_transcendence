@@ -46,7 +46,7 @@ public class JwtFilter extends OncePerRequestFilter {
             }
         }if (token == null)
         {
-
+            return ;
         }
         if (token == null || !(jwtService.validateToken(token)))
         {

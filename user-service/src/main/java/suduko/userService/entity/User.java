@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
 @Setter
 
 @AllArgsConstructor
-@NoArgsConstructor //why??
+@NoArgsConstructor
 
 public class User {
 
@@ -35,16 +35,15 @@ public class User {
     private String username;  
     @Column(name = "email", nullable = false, unique = true)
     private String email;
-    @Column(name = "password_hash")//nullable = false
+    @Column(name = "password_hash", nullable = false)
     private String password;
-    @Column(name = "secret_answer")//nullable = false
+    @Column(name = "secret_answer", nullable = false)
     private String secretAnswer;
-
+    @Column(name = "question", nullable = false)
+    private  String question;
     @CreationTimestamp                                                   
     @Column(name = "created_at", nullable = false, updatable = false) 
     private LocalDateTime createdAt;
-
-
     @Column(name = "avatar_url")
     private String avatar_url;
 

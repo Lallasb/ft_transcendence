@@ -19,7 +19,7 @@ public class RegisterService {
     private  final UserRepository userRepository;
     private  final PasswordEncoder passwordEncoder;
 
-    public User userRegister(String username,String email,String password, String answer)
+    public User userRegister(String username,String email,String password,String question, String answer)
     {
         if (userRepository.findByEmail(email).isPresent() || userRepository.findByUsername(username).isPresent())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "User already exists");
@@ -27,23 +27,8 @@ public class RegisterService {
         user.setUsername(username);
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
+        user.setQuestion(question);
         user.setSecretAnswer(answer);
-
-        
         return(userRepository.save(user));
     }
-  
-
-    // public String userLogin(String username,String password)
-    // {
-    //    User user = userRepository.findByUsername(username)
-    //         .orElseThrow(() -> new UsernameNotFoundException("User name or password not correct"));
-    //     if(!passwordEncoder.matches(password, user.getPasswordord()))
-    //             throw new BadCredentialsException("Invalid password");
-    //     return "User logged in successfully";
-    // }
-
-
-
-
 }
