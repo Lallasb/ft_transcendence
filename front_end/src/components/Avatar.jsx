@@ -1,5 +1,3 @@
-
-
 const DEFAULT_AVATAR = "/imgs/default-avatar.jpg";
 
 export default function Avatar({ src, name, size = 28 }) {

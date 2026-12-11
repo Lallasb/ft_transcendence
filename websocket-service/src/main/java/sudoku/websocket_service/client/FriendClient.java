@@ -1,4 +1,4 @@
-package sudoku.websocket_service;
+package sudoku.websocket_service.client;
 
 import java.util.ArrayList;
 import java.util.List;

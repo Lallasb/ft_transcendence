@@ -1,5 +1,4 @@
 import { useState } from "react";
-// import Avatar from "./Avatar.jsx";
 import { useT } from "../i18n.jsx";
 
 const GRID = "grid grid-cols-[2rem_1fr] sm:grid-cols-[2rem_1fr_3rem_4rem_4rem]";

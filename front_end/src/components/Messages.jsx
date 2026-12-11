@@ -26,8 +26,6 @@ export default function Messages({ user }) {
   const [text, setText] = useState("");
   const [sendError, setSendError] = useState("");
 
-  // Wait until the friends list is in state before asking for presence,
-  // otherwise the snapshot reply updates an empty list and is lost.
   useFriendPresence(setFriends, undefined, friendsLoaded);
 
   useEffect(() => {

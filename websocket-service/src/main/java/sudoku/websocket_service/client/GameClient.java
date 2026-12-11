@@ -1,4 +1,4 @@
-package sudoku.websocket_service;
+package sudoku.websocket_service.client;
 
 import java.util.List;
 import java.util.Map;

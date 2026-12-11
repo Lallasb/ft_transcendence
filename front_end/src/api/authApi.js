@@ -20,6 +20,7 @@ export const authApi = {
     const result = await apiRequest("/api/auth/signin", {
       method: "POST",
       body: JSON.stringify({ username, password: password }),
+      redirectOnUnauthorized: false,
     });
     if (result?.message) throw new Error(result.message);
     sessionRequest = null;

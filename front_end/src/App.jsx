@@ -112,7 +112,6 @@ export default function App() {
     journal,
   });
 
-  // Restore the timer and level with the server-provided game session.
   const restoreMatchView = useCallback(({ seconds, level: restoredLevel }) => {
     if (restoredLevel) setLevel(restoredLevel);
     if (seconds != null) {
@@ -126,7 +125,6 @@ export default function App() {
     resetGame();
   }, [resetGame]);
 
-  /// handle  match  is  finished from the server
   const handleMatchFinish = useCallback((result) => {
     const didWin = user?.id != null && result.winnerId != null &&
       String(user.id) === String(result.winnerId);
@@ -158,7 +156,6 @@ export default function App() {
   const sessionResolved =
     authResolved && ["none", "restored", "missing"].includes(match.sessionStatus);
 
-  // End the match after three mistakes.
   useEffect(() => {
     if (mistakes < 3 || matchPhase !== "live") return;
     setwon("lose");
