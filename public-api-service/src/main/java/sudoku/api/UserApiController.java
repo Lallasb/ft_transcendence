@@ -94,6 +94,19 @@ public class UserApiController {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .body(resp.getBody());
     }
+    @PutMapping("/users/me")
+    public ResponseEntity<String> updateUsername(@RequestBody String body, @RequestHeader("Cookie") String cookie)
+    {
+        String answer = restClient.put()
+                .uri(USER_SERVICE_URL + "/users/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("Cookie", cookie)
+                .body(body)
+                .retrieve()
+                .body(String.class);
+
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(answer);
+    }
     @PutMapping("/users/me/avatar")
     public ResponseEntity<String> uploadAvatar(@RequestParam("avatar") MultipartFile file,
                             @RequestHeader  String cookie)

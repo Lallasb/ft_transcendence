@@ -9,10 +9,12 @@ public record UserRequestDto(
     @NotBlank(message = "email must not be blank")
     @Email(message = "email mal formed")
     String email,
-    //unique
+
     @NotBlank(message = "username must not be blank")
     String username,
 
+    @NotBlank(message = "question must not be blank")
+    String question,
     @NotBlank(message = "secret answer must not be blank")
     String answer,
 
