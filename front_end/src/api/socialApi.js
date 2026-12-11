@@ -13,7 +13,7 @@ export const socialApi = {
     }),
 
   updateUsername: (username) =>
-    apiRequest("/api/users/me", {
+    apiRequest("/api/auth/users/me", {
       method: "PUT",
       body: JSON.stringify({ username }),
     }),
