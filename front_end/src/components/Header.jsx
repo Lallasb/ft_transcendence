@@ -56,7 +56,7 @@ function SettingsMenu({ p }) {
       icon={<Settings size={16} strokeWidth={1.5} />}
     >
       <p className="mb-3 font-medium">{t("settingsBtn")}</p>
-      {/* <label className="mb-3 block text-muted">
+      <label className="mb-3 block text-muted">
         {t("name")}
         <input value={p.name} onChange={(e) => p.setName(e.target.value)} className="mt-1 w-full rounded border border-line bg-paper px-2 py-1.5 text-ink outline-none focus:border-accent" />
       </label>
@@ -67,7 +67,7 @@ function SettingsMenu({ p }) {
         className="mb-3 w-full cursor-pointer rounded border border-line px-2.5 py-2 text-start disabled:cursor-wait disabled:opacity-50"
       >
         {savingName ? t("saving") : t("saveName")}
-      </button> */}
+      </button>
       {p.user && (
         <div className="mb-3 border-t border-line pt-3">
           <p className="mb-2 text-muted">{t("avatar")}</p>
