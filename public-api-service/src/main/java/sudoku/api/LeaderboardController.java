@@ -31,8 +31,8 @@ public class LeaderboardController
 
 	public void checkPlayer(String id, HttpServletRequest http)
     {
-        if (http.getHeader("X-From-Site") != null)
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only a guest can play here");
+        // if (http.getHeader("X-From-Site") != null)
+        //     throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only a guest can play here");
         if (id == null || !id.matches("[1-9][0-9]{0,17}"))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Player not found");
         try {
