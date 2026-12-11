@@ -53,8 +53,14 @@ public class UserAvatarController{
         String fileName = UUID.randomUUID() + extension;
         new File(AVATAR_DIR).mkdirs();
         file.transferTo(new File (AVATAR_DIR + fileName));
+        String oldUrl = user.getAvatar_url(); 
         user.setAvatar_url("/api/auth/avatars/" + fileName);
         userRepository.save(user);
+        if (oldUrl != null)
+        {
+            String oldName = oldUrl.substring(oldUrl.lastIndexOf("/") + 1);
+            new File(AVATAR_DIR + oldName).delete();
+        }
         var userDto = new UserResponseDto(user.getId(),
                                         user.getUsername(),
                                         user.getCreatedAt(),

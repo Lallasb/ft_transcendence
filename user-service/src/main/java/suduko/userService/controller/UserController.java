@@ -111,12 +111,12 @@ public class UserController {
     }
   }
 
-
-
   @GetMapping("/users/search")
   public ResponseEntity<List<UserResponseDto>> searchUsers(@RequestParam("q") String query,
             @RequestParam(value = "limit", defaultValue = "10") int limit,  HttpServletRequest req)
   {
+    if (limit <= 0 || limit > 10)
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalide limit");
     var username = jwtService.getUsernameFromToken(req);
     if (username == null)
     {
@@ -151,7 +151,7 @@ public class UserController {
     }
 
   @PutMapping("/users/me")
-  public ResponseEntity<UserResponseDto> updateUsername(@RequestBody UpdateUsernameDto body, HttpServletRequest req)
+  public ResponseEntity<UserResponseDto> updateUsername(@Valid @RequestBody UpdateUsernameDto body, HttpServletRequest req)
   {
       Long id = jwtService.getUserIdFromToken(req);
       if (id == null)
@@ -159,7 +159,7 @@ public class UserController {
       User user = userRepository.findById(id)
               .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-      String name = body.name();
+      String name = body.username();
       if (name == null || name.isBlank())
           throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not be blank");
       if (!name.equals(user.getUsername()) && userRepository.findByUsername(name).isPresent())
@@ -172,9 +172,6 @@ public class UserController {
                                                   user.getCreatedAt(), 
                                                   user.getAvatar_url()));
   }
- 
-
-
 }
 
 

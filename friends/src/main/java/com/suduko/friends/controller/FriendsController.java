@@ -37,10 +37,10 @@ public class FriendsController {
     public record ActionFriendRequestBody(Long userId){}
     
     public record FriendRequestDto(Long id, Long senderId, String name, LocalDateTime createdAt){}
-    public record FriendDto(Long id, String name, LocalDateTime since){}
+    public record FriendDto(Long id, String name,String avatarUrl, LocalDateTime since){}
 
     public record FriendInternalReqBody(Long fromId,Long toId){}
-   public record ActionFriendDto (Long id, Long senderId){}
+    public record ActionFriendDto (Long id, Long senderId){}
 
 
     
@@ -119,7 +119,9 @@ public class FriendsController {
         if (receiverId.equals(id)) {
             return error(HttpStatus.BAD_REQUEST, "You cannot send a friend request to yourself");
         }
-         if (friendRepository.existsBySenderIdAndReceiverId(id, receiverId)
+        if (friendsService.getUsername(receiverId) == null)
+            return error(HttpStatus.NOT_FOUND, "receiver user not found");
+        if (friendRepository.existsBySenderIdAndReceiverId(id, receiverId)
                 || friendRepository.existsBySenderIdAndReceiverId(receiverId, id)) {
             return error(HttpStatus.CONFLICT, "A friend request or friendship already exists");
         }
@@ -166,7 +168,7 @@ public class FriendsController {
         friendRepository.delete(request.get());
         return ResponseEntity.ok().build();
     }
-     @DeleteMapping ("/users/friends/{friendId}")
+    @DeleteMapping ("/users/friends/{friendId}")
     public ResponseEntity<?> removeFRiend (@RequestHeader(value = HttpHeaders.COOKIE, required = false) String cookie,
                                            @PathVariable Long friendId)
     {

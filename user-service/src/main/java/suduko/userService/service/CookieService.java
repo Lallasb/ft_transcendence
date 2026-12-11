@@ -29,4 +29,5 @@ public class CookieService {
         String jwt = cookie.substring("jwt-token=".length());
         return jwtService.getIdFromToken(jwt);
     }
+    // public void
 }
