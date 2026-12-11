@@ -1,4 +1,4 @@
-package sudoku.websocket_service;
+package sudoku.websocket_service.handler;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -18,6 +18,11 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import lombok.RequiredArgsConstructor;
+import sudoku.websocket_service.client.AuthClient;
+import sudoku.websocket_service.client.FriendClient;
+import sudoku.websocket_service.client.GameClient;
+import sudoku.websocket_service.service.MatchMaking;
+import sudoku.websocket_service.service.WebSocketContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -155,7 +160,9 @@ public class Handler extends TextWebSocketHandler
 															"gameId", leaveGameId, 
 															"winnerId", leaveWinnerId));
 			ctx.sendToPlayers(leavePlayers, new TextMessage(leaveinishMessage));
+			ctx.sendToPlayers(ctx.onlineUserIds(), new TextMessage("{\"type\":\"leaderboard.updated\"}"));
 		}
+		System.out.println("leaveGame response: " + leaveResponse.getBody());
 	}
 
 	private List<String> findGameOf(String playerId)
@@ -204,7 +211,9 @@ public class Handler extends TextWebSocketHandler
 				{
 					String id = p.path("playerId").asText("");
 					if (!id.isBlank() && !id.equals(playerId))
-						players.add(Map.of("id", id, "progress", p.path("clues").asInt() - givens));
+						players.add(Map.of("id", id, 
+										   "name", authClient.fetchUserName(id),
+										   "progress", p.path("clues").asInt() - givens));
 				}
 			}
 
@@ -305,12 +314,25 @@ public class Handler extends TextWebSocketHandler
 							String gameId = gameMatch.path("gameId").asText();
 							playerByGameId.put(gameId, Set.copyOf(players));
 							
-							String matchReadyMessage = mapper.writeValueAsString(Map.of(
-													"type", "MATCH_READY",
-													"gameId", gameMatch.path("gameId").asText(),
-													"grid", gameMatch.path("grid")
-							));
-							ctx.sendToPlayers(players, new TextMessage(matchReadyMessage));
+							List<Map<String, Object>> infos = new ArrayList<>();
+							for (String id : players)
+							{
+								infos.add(Map.of("id", id, 
+												 "name", authClient.fetchUserName(id), 
+												 "progress", 0));
+							}
+							for (String id : players)
+							{
+								var others = infos.stream()
+												  .filter(p->!p.get("id").equals(id))
+												  .toList();
+								String matchReadyMessage = mapper.writeValueAsString(Map.of(
+														"type", "MATCH_READY",
+														"gameId", gameId,
+														"grid", gameMatch.path("grid"),
+														"players",others));
+								ctx.sendToPlayers(Set.of(id), new TextMessage(matchReadyMessage));
+							}
 						}
 						else
 							System.out.println("game creatn failed: http " + gameMatchResponse.getStatusCode().value());
@@ -390,6 +412,7 @@ public class Handler extends TextWebSocketHandler
 												"gameId", moveGameId, 
 												"winnerId", winnerId));
 						ctx.sendToPlayers(matchPlayres, new TextMessage(matchFinishMessage));
+						ctx.sendToPlayers(ctx.onlineUserIds(), new TextMessage("{\"type\":\"leaderboard.updated\"}"));					
 					}	
 				}
 				break;
@@ -432,25 +455,6 @@ public class Handler extends TextWebSocketHandler
 				resumeMatch(session, playerId, requestId);
 				break;
 
-			//-----------------------------------------------match.chat----------------------------------------------
-			// case "match.chat":
-			// 	String gameId = data.path("gameId").asText("");
-			// 	String chatText = data.path("text").asText("").strip();
-			// 	Set<String> chatlayers = playerByGameId.get(gameId);
-
-			// 	if (!isRegistredUser(session) || playerId == null || chatlayers == null || !chatlayers.contains(playerId) || chatText.isEmpty() || chatText.length() > 500) 
-			// 	{
-			// 		ctx.sendToSession(session,new TextMessage("{\"type\":\"ERROR\"}"));
-			// 		break ;
-			// 	}
-			// 	String matchMessage = mapper.writeValueAsString(Map.of(
-			// 							"type", "match.chat", 
-			// 							"gameId", gameId, 
-			// 							"fromId", playerId, 
-			// 							"text", chatText, 
-			// 							"at", System.currentTimeMillis()));
-			// 	ctx.sendToPlayers(chatlayers, new TextMessage(matchMessage));
-			// 	break;
 
 			// -----------------------------------------friend.request.send--------------------------------------
 			case "friend.request.send":

@@ -1,4 +1,4 @@
-package sudoku.websocket_service;
+package sudoku.websocket_service.service;
 
 import java.util.Collection;
 import java.util.Map;
@@ -132,5 +132,10 @@ public class WebSocketContext
 				System.out.println("ping faild: " + e.getMessage());
 			}
 		}
+	}
+
+	public  Set<String> onlineUserIds()
+	{
+		return sessionsByUser.keySet();
 	}
 }

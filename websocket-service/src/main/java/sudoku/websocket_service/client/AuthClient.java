@@ -1,4 +1,6 @@
-package sudoku.websocket_service;
+package sudoku.websocket_service.client;
+
+import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -18,5 +20,17 @@ public class AuthClient
 						.header(HttpHeaders.COOKIE, cookieHeader)
 						.retrieve()
 						.toEntity(String.class);
+	}
+	public String fetchUserName(String id)
+	{
+		try {
+			Map<?,?> user = restClient.get()
+									.uri(userServiceUrl + "/internal/auth/users/{id}", id)
+									.retrieve()
+									.body(Map.class);
+			return String.valueOf(user.get("username"));
+		} catch (Exception e) {
+			return "Player";
+		}
 	}
 }

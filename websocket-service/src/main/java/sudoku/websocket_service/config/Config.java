@@ -1,4 +1,4 @@
-package sudoku.websocket_service;
+package sudoku.websocket_service.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
@@ -6,6 +6,7 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
 import lombok.RequiredArgsConstructor;
+import sudoku.websocket_service.handler.Handler;
 
 @Configuration 
 @EnableWebSocket 
