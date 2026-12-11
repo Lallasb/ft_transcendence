@@ -60,6 +60,8 @@ public class ApiKeyRateLimitFilter extends OncePerRequestFilter {
         String clientIp = req.getHeader("X-Real-IP");
         if (clientIp == null || clientIp.isBlank())
             clientIp = req.getRemoteAddr();
+        if (req.getHeader("X-From-Site") != null)
+            clientIp = "site-" + clientIp;
         if (!allow(clientIp, System.currentTimeMillis()))
         {
             res.setStatus(429);

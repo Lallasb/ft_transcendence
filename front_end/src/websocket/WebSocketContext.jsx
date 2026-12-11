@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { authApi } from "../api/authApi.js";
+import OtherWindow from "../components/OtherWindow.jsx";
 
 const WebSocketContext = createContext(null);
 let nextRequestId = 0;
@@ -21,6 +22,7 @@ export function WebSocketProvider({ children }) {
   const reconnectTimerRef = useRef(null);
   const [connected, setConnected] = useState(false);
   const [ready, setReady] = useState(false);
+  const [replaced, setReplaced] = useState(false);
 
   const send = useCallback((type, data = {}) => {
     const socket = socketRef.current;
@@ -76,12 +78,17 @@ export function WebSocketProvider({ children }) {
       subscribersRef.current.get(message.type)?.forEach((callback) => callback(message));
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (socketRef.current !== socket) return;
       socketRef.current = null;
       setConnected(false);
       setReady(false);
       rejectPendingRequests();
+      if (event.code === 4001) {
+        authenticatedRef.current = false;
+        setReplaced(true);
+        return;
+      }
       if (authenticatedRef.current) {
         reconnectTimerRef.current = window.setTimeout(connect, 2000);
       }
@@ -216,7 +223,7 @@ export function WebSocketProvider({ children }) {
 
   return (
     <WebSocketContext.Provider value={value}>
-      {children}
+      {replaced ? <OtherWindow /> : children}
     </WebSocketContext.Provider>
   );
 }

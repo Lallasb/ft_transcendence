@@ -95,13 +95,6 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
       setSessionStatus("none");
       return;
     }
-    if (!hasJoinedSession(userId)) {
-      restoringRef.current = false;
-      hasResumedRef.current = false;
-      updateMatch(null);
-      setSessionStatus("none");
-      return;
-    }
     if (!connected || !ready) {
       setSessionStatus("waiting");
       return;
@@ -124,6 +117,7 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
         updateMatch(null);
         setSessionStatus("missing");
       } else {
+        updateMatch(null);
         setSessionStatus("none");
       }
     };
@@ -152,7 +146,13 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
         if (!gameSocketRef.current.restoreGame(session)) {
           throw new Error("Could not restore the solo game.");
         }
-        updateMatch(null);
+        updateMatch({
+          phase: "live",
+          id: session.gameId,
+          mode: "solo",
+          players: [],
+          level: sessionLevel,
+        });
         callbacksRef.current.onRestore?.({ seconds, level: sessionLevel });
         setSessionStatus("restored");
         setJoinedSession(userId, true);
@@ -168,17 +168,19 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
         ? session.players.filter((player) => player && player.id != null).map((player) => ({
             ...player,
             id: String(player.id),
-            progress: Number(player.progress ?? initialProgress),
+             name: player.name ?? "Player",
+            progress: initialProgress + Number(player.progress || 0 ),
           }))
         : [];
 
       initialGridRef.current = initialGrid;
-      initialProgressRef.current = initialProgress;
+      initialProgressRef.current = session.grid.flat().filter(Number).length - session.initialGrid.flat().filter(Number).length;
       updateMatch({
         phase: "live",
         id: session.gameId,
         mode: MATCH_MODES.includes(session.mode) ? session.mode : "duo",
-        players,
+        players: [{ id: String(userId), name: userName ?? "Player", progress: initialProgressRef.current }, ...players],
+        total: 81 - session.initialGrid.flat().filter(Number).length,   
         level: sessionLevel,
       });
       gameSocketRef.current.restoreMatch({
@@ -226,7 +228,7 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
       const gameId = message.gameId ?? message.matchId;
 
       const puzzle = message.grid ?? message.initialGrid;
-      const initialProgress = Number(message.initialProgress);
+      const initialProgress = 0;
       const players = Array.isArray(message.players)
         ? message.players.map((player) => ({
             ...player,
@@ -244,7 +246,8 @@ export default function useMatch({gameSocket,onStart,onFinish,onRestore,
         phase: "live",
         mode: message.mode ?? current.mode,
         level: matchLevel,
-        players,
+        players: [{ id: String(userId), name: userName ?? "Player", progress: 0 }, ...players],
+        total: 81 - puzzle.flat().filter(Number).length,
       });
       if (!startGame(gameId, initialGrid)) {
         updateMatch({

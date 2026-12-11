@@ -29,6 +29,7 @@ public class StatsService {
         return candidate != null && (current == null || candidate.compareTo(current) < 0);
     }
 
+    @Transactional
     public void saveMatch(Game game) {
         for (int i = 0; i < game.getNumPlayers(); i++) {
             String id = game.GetPlayerId(i);

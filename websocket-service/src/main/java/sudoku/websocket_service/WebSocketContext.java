@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.PingMessage;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -20,7 +21,7 @@ public class WebSocketContext
 {
 	private record SessionInfo(WebSocketSession session, String playerId){};
 	private final Map<String, SessionInfo> sessions = new ConcurrentHashMap<>();
-	private final Map<String, Set<String>> sessionsByUser = new ConcurrentHashMap<>();
+	private final Map<String, String> sessionsByUser = new ConcurrentHashMap<>();
 
 
 
@@ -32,26 +33,22 @@ public class WebSocketContext
 	{
 		WebSocketSession safe = new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT);
 		sessions.put(session.getId(), new SessionInfo(safe, playerId));
-		sessionsByUser.compute(playerId, (player, mySessions) -> 
-										{
-											if (mySessions == null)
-												mySessions = ConcurrentHashMap.newKeySet();
-											mySessions.add(session.getId());
-											return  mySessions;
-										});
-		
+		String oldSessionId = sessionsByUser.put(playerId, session.getId());
+		SessionInfo info = oldSessionId == null ? null : sessions.remove(oldSessionId);
+		if (info == null)
+			return ;
+		try {
+			info.session.close(new CloseStatus(4001, "opened in another window"));
+		} catch (Exception e) {
+			System.out.println("could not close old session: " + e.getMessage());
+		}
 	}
 
 	public void removeSession(String sessionId)
 	{
 		SessionInfo info = sessions.remove(sessionId);
-		if (info == null)
-			return ;
-		sessionsByUser.computeIfPresent(info.playerId, (player, mySessions) ->
-													{
-														mySessions.remove(sessionId);
-														return mySessions.isEmpty()?null:mySessions;
-													});
+		if (info != null)
+			sessionsByUser.remove(info.playerId, sessionId) ;
 	}
 
 	public int sessionCount()
@@ -99,23 +96,16 @@ public class WebSocketContext
 	{
 		for (String playerId : playersIds)
 		{
-			Set<String> mySessions = sessionsByUser.get(playerId);
-
-			if (mySessions == null ) 
+			String sessionId = sessionsByUser.get(playerId);
+			SessionInfo info = sessionId == null  ? null : sessions.get(sessionId);
+			if (info == null || !info.session.isOpen())
 				continue;
-			
-			for (String sessionId : mySessions)
-			{
-				SessionInfo info =  sessions.get(sessionId);
-				if (info == null || !info.session.isOpen())
-					continue;
 
-				try {
-					sendToSession(info.session, message);
-				} catch (IOException | IllegalStateException e) {
-					System.out.println("could not send message to " + playerId);
-					removeSession(info.session.getId());
-				}
+			try {
+				sendToSession(info.session, message);
+			} catch (IOException | IllegalStateException e) {
+				System.out.println("could not send message to " + playerId);
+				removeSession(info.session.getId());
 			}
 		}
 	}

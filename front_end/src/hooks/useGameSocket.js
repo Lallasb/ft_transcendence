@@ -393,7 +393,7 @@ export default function useGameSocket() {
 
   const clearGame = useCallback(() => {
     const gameId = gameIdRef.current;
-    if (gameId && gameTypeRef.current === "guest") releaseGuestGame(gameId);
+    if (gameId && gameTypeRef.current === "guest"  && !gameCompleted) releaseGuestGame(gameId);
     gameIdRef.current = null;
     gameTypeRef.current = "match";
     historyRef.current = [];
@@ -407,7 +407,7 @@ export default function useGameSocket() {
     setGameExpired(false);
     setSessionActive(false);
     setGrid(emptyGrid());
-  }, []);
+  }, [gameCompleted]);
 
 
   const value = useMemo(() => ({
