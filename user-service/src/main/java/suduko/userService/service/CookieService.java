@@ -29,5 +29,15 @@ public class CookieService {
         String jwt = cookie.substring("jwt-token=".length());
         return jwtService.getIdFromToken(jwt);
     }
-    // public void
+    public  String createCookie(Long id)
+    {
+        return ResponseCookie.from("jwt-token", jwtService.generateToken(id))
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .sameSite("Strict")
+                .maxAge(3600)
+                .build()
+                .toString();
+    }
 }

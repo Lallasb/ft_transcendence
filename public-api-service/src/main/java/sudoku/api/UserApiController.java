@@ -76,7 +76,6 @@ public class UserApiController {
     @PostMapping("/signin")
     public ResponseEntity<String> login(@RequestBody String body)
     {
-        try {
             ResponseEntity<String> resp = restClient.post()
                                                 .uri(USER_SERVICE_URL + "/signin")
                                                 .contentType(MediaType.APPLICATION_JSON)
@@ -87,18 +86,6 @@ public class UserApiController {
             return ResponseEntity.ok()
                                 .header("Set-Cookie", cookie)
                                 .body(resp.getBody());
-            
-        } catch (HttpStatusCodeException e) {
-            if (e.getStatusCode().value() == 400)
-                return ResponseEntity.ok()
-                                     .contentType(MediaType.APPLICATION_JSON)
-                                     .body(e.getResponseBodyAsString());
-            if(e.getStatusCode().value() != 401)
-                throw e;
-            return ResponseEntity.ok()
-                                 .contentType(MediaType.APPLICATION_JSON)
-                                 .body("{\"success\": false,\"message\":\"Invalid username or password\"}");
-        }
     }
         //singout
     @PostMapping("/signout")

@@ -28,7 +28,12 @@ public class RegisterService {
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
         user.setQuestion(question);
-        user.setSecretAnswer(answer);
+        user.setSecretAnswer(passwordEncoder.encode(answer.trim().toLowerCase()));
         return(userRepository.save(user));
+    }
+    public void checkAnswer(User user, String answer)
+    {
+        if (!passwordEncoder.matches(answer.trim().toLowerCase(), user.getSecretAnswer()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wrong answer");
     }
 }

@@ -30,13 +30,12 @@ public class JwtFilter extends OncePerRequestFilter {
     {
         var header = request.getHeader("Cookie");
         if (header == null)
-           {
-               filterChain.doFilter(request,response);
-               return;
-           }
-            
+        {
+            filterChain.doFilter(request,response);
+            return;
+        }
         var cookie = request.getCookies();
-      String token = null;
+        String token = null;
         for (Cookie c : request.getCookies())
         {
             if ("jwt-token".equals(c.getName()))
@@ -44,28 +43,21 @@ public class JwtFilter extends OncePerRequestFilter {
                 token = c.getValue();
                 break;
             }
-        }if (token == null)
-        {
-            return ;
         }
         if (token == null || !(jwtService.validateToken(token)))
         {
             filterChain.doFilter(request,response);
-
             return;
         }
         var authentication = new UsernamePasswordAuthenticationToken(
             jwtService.getUsernameFromToken(request),
             null,
-            null
-        );
+            null);
         
        authentication.setDetails(
            new WebAuthenticationDetailsSource().buildDetails(request));
            SecurityContextHolder.getContext().setAuthentication(authentication);
         filterChain.doFilter(request,response);
-
-
     }
 }
  
