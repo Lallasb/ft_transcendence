@@ -10,9 +10,7 @@ export default function useLeaderboard(user, ready) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
-
   const { subscribe } = useWebSocket();
-
   useEffect(() => {
     return subscribe("leaderboard.updated", () =>
       setVersion((v) => v + 1)
@@ -26,8 +24,11 @@ export default function useLeaderboard(user, ready) {
 
     setLoading(true);
     setError(null);
-
-    leaderboardApi.getPlayers(37)
+    if (!user)
+      return;
+    const userID = !user ? 0 :user.id;
+    console.log(userID);
+    leaderboardApi.getPlayers(userID,37)
       .then(async (leaderboard) => {
         if (cancelled) return;
 

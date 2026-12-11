@@ -32,7 +32,7 @@ public class PublicApiController
     private final String GAME_SERVICE_URL = "http://game-server:8080/internal/games";
     private final String USER_URL = "http://user-service:8080/internal/auth/users";
 
-    private void checkPlayer(String id, HttpServletRequest http)
+    public void checkPlayer(String id, HttpServletRequest http)
     {
         if ("0".equals(id))
             return ;
