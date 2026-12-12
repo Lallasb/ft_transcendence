@@ -62,7 +62,7 @@ public class UserController {
     {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
-         var createdUser = userRepository.findByUsernameIgnoreCase(user.username())
+         var createdUser = userRepository.findByUsername(user.username())
                                           .or(() -> userRepository.findByEmailIgnoreCase(user.username()))
                                           .orElseThrow(
                                           () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
@@ -137,6 +137,8 @@ public class UserController {
       String name = body.username();
       if (name == null || name.isBlank())
           throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not be blank");
+      if (name.chars().anyMatch(Character::isWhitespace))
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not contain spaces");
       if (name.contains("@"))
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not contain @");
       if (name.length() > 30)

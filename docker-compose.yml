@@ -1,8 +1,104 @@
 
+# services:
+#   postgres-db:
+#     build: ./dataBase
+#     container_name: postgres-db
+#     volumes:
+#       - postgres-data:/var/lib/postgresql/data
+#     env_file:
+#       - .env
+#     networks:
+#       - transcendence-net
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+#       interval: 5s
+#       timeout: 5s
+#       retries: 30
+
+#   public-api-service:
+#     build: ./public-api-service
+#     container_name: public-api-service
+#     environment:
+#       SERVER_PORT: 8080
+#       API_KEY: ${API_KEY:?API_KEY is required}
+#     depends_on:
+#       - postgres-db
+#     networks:
+#       - transcendence-net
+
+#   frontend:
+#     build: ./front_end
+#     container_name: frontend
+#     environment:
+#       API_KEY: ${API_KEY}
+#     ports:
+#       - "8080:80"
+#       - "4443:443"
+#     depends_on:
+#       - public-api-service
+#     networks:
+#       - transcendence-net
+  
+#   game-server:
+#     build: ./gameServer
+#     container_name: game-server
+#     environment:
+#       GAME_DB_URL: jdbc:postgresql://postgres-db:5432/game_db
+#       GAME_DB_USER: ${GAME_DB_USER}
+#       GAME_DB_PASSWORD: ${GAME_DB_PASSWORD}
+#     depends_on:
+#       postgres-db:
+#         condition: service_healthy
+#     networks:
+#       - transcendence-net
+    
+#   websocket-service:
+#     build: ./websocket-service
+#     container_name: websocket-service
+#     environment:
+#       PORT: 8080
+#     networks:
+#       - transcendence-net
+
+#   user-service:
+#     build: ./user-service
+#     container_name: user-service
+#     depends_on:
+#       postgres-db:
+#         condition: service_healthy
+#     networks:
+#       - transcendence-net
+#     env_file:
+#       - .env
+#     volumes:
+#       - avatars-data:/app/uploads
+
+
+#   friends-service:
+#     build: ./friends
+#     container_name: friends-service
+#     depends_on:
+#       postgres-db:
+#         condition: service_healthy
+#     networks:
+#       - transcendence-net
+#     env_file:
+#       - .env
+
+
+# networks:
+#   transcendence-net:
+#     driver: bridge
+
+# volumes:
+#   postgres-data:
+#   avatars-data:
+
 services:
   postgres-db:
     build: ./dataBase
     container_name: postgres-db
+    restart: unless-stopped
     volumes:
       - postgres-data:/var/lib/postgresql/data
     env_file:
@@ -18,17 +114,20 @@ services:
   public-api-service:
     build: ./public-api-service
     container_name: public-api-service
+    restart: unless-stopped
     environment:
-      SERVER_PORT: 8080
       API_KEY: ${API_KEY:?API_KEY is required}
     depends_on:
-      - postgres-db
+      - user-service
+      - friends-service
+      - game-server
     networks:
       - transcendence-net
 
   frontend:
     build: ./front_end
     container_name: frontend
+    restart: unless-stopped
     environment:
       API_KEY: ${API_KEY}
     ports:
@@ -36,12 +135,14 @@ services:
       - "4443:443"
     depends_on:
       - public-api-service
+      - websocket-service
     networks:
       - transcendence-net
   
   game-server:
     build: ./gameServer
     container_name: game-server
+    restart: unless-stopped
     environment:
       GAME_DB_URL: jdbc:postgresql://postgres-db:5432/game_db
       GAME_DB_USER: ${GAME_DB_USER}
@@ -55,36 +156,42 @@ services:
   websocket-service:
     build: ./websocket-service
     container_name: websocket-service
-    environment:
-      PORT: 8080
+    restart: unless-stopped
+    depends_on:
+      - user-service
+      - game-server
     networks:
       - transcendence-net
 
   user-service:
     build: ./user-service
     container_name: user-service
+    restart: unless-stopped
+    environment:
+      USER_DB_USER: ${USER_DB_USER}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
     depends_on:
       postgres-db:
         condition: service_healthy
     networks:
       - transcendence-net
-    env_file:
-      - .env
     volumes:
       - avatars-data:/app/uploads
-
 
   friends-service:
     build: ./friends
     container_name: friends-service
+    restart: unless-stopped
+    environment:
+      FRIENDS_DB_USER: ${FRIENDS_DB_USER}
+      FRIENDS_DB_PASSWORD: ${FRIENDS_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
     depends_on:
       postgres-db:
         condition: service_healthy
     networks:
       - transcendence-net
-    env_file:
-      - .env
-
 
 networks:
   transcendence-net:

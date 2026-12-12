@@ -6,6 +6,7 @@ export default function useProfileActions({ setUser, setName, onSignedOut }) {
   const saveDisplayName = useCallback(async (displayName) => {
     const username = String(displayName ?? "").trim();
     if (username.includes("@")) throw new Error("errUsernameAt");
+    if (/\s/.test(username)) throw new Error("errUsernameSpaces");
     if (username.length > 30) throw new Error("errUsernameLength");
     if (!username) throw new Error("errUsernameRequired");
 

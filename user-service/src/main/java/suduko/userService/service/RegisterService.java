@@ -24,7 +24,7 @@ public class RegisterService {
         if (userRepository.findByEmail(email).isPresent() || userRepository.findByUsername(username).isPresent())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "User already exists");
         User user = new User();
-        user.setUsername(username);
+        user.setUsername(username.trim());
         user.setEmail(email.trim().toLowerCase());
         user.setPassword(passwordEncoder.encode(password));
         user.setQuestion(question);

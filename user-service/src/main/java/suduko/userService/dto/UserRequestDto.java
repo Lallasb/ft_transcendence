@@ -8,11 +8,13 @@ import jakarta.validation.constraints.Pattern;
 public record UserRequestDto(
     @NotBlank(message = "email must not be blank")
     @Email(message = "email mal formed")
+    @Pattern (regexp = "^\\S+$", message = "username must not contain spaces")
     @Size(max = 100, message = "email must be at most 100 characters")
     String email,
 
     @Size(min = 4,max = 30 ,message = "Invalid username size")
     @NotBlank(message = "username must not be blank")
+    @Pattern (regexp = "^\\S+$", message = "username must not contain spaces")
     @Pattern(regexp = "^[^@]+$", message = "username must not contain @")
     @Size(max = 30, message = "username must be at most 30 characters")
     String username,
