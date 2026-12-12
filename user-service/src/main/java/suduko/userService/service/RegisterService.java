@@ -28,7 +28,7 @@ public class RegisterService {
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
         user.setQuestion(question);
-        user.setSecretAnswer(answer);
+        user.setSecretAnswer(passwordEncoder.encode(answer.trim().toLowerCase()));
         return(userRepository.save(user));
     }
 }

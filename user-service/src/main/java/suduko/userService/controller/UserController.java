@@ -73,6 +73,7 @@ public class UserController {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
      var createdUser = userRepository.findByUsername(user.username())
+       .or(() -> userRepository.findByEmail(user.username()))
        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
      var token = jwtService.generateToken(createdUser.getId());
       ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
@@ -162,6 +163,10 @@ public class UserController {
       String name = body.name();
       if (name == null || name.isBlank())
           throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not be blank");
+      if (name.contains("@"))
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not contain @");
+      if (name.length() > 30)
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must be at most 30 characters");
       if (!name.equals(user.getUsername()) && userRepository.findByUsername(name).isPresent())
           throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
       

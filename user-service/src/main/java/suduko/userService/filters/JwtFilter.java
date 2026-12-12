@@ -35,9 +35,14 @@ public class JwtFilter extends OncePerRequestFilter {
                return;
            }
             
-        var cookie = request.getCookies();
-      String token = null;
-        for (Cookie c : request.getCookies())
+        var cookies = request.getCookies();
+        if (cookies == null)
+            {
+                filterChain.doFilter(request, response);
+                return;
+            }
+        String token = null;
+        for (Cookie c : cookies)
         {
             if ("jwt-token".equals(c.getName()))
             {
@@ -46,6 +51,7 @@ public class JwtFilter extends OncePerRequestFilter {
             }
         }if (token == null)
         {
+            filterChain.doFilter(request, response);
             return ;
         }
         if (token == null || !(jwtService.validateToken(token)))
