@@ -164,14 +164,14 @@ export default function Messages({ user }) {
           </div>
           <div className="flex h-44 flex-col gap-1.5 overflow-y-auto">
             {(messages[friend.id] ?? []).map((message, index) => (
-              <p
-                key={`${message.at ?? index}-${index}`}
-                className={`max-w-[80%] rounded-lg px-2.5 py-1.5 ${
-                  message.fromId === "me" ? "ms-auto bg-ink text-paper" : "bg-tint"
-                }`}
-              >
-                {message.text}
-              </p>
+                    <p
+                      key={`${message.at ?? index}-${index}`}
+                      className={`max-w-[80%] rounded-lg px-2.5 py-1.5 wrap-anywhere ${
+                        message.fromId === "me" ? "ms-auto bg-ink text-paper" : "bg-tint"
+                      }`}
+                    >
+                      {message.text}
+                    </p>   
             ))}
           </div>
           {sendError && (
@@ -186,7 +186,7 @@ export default function Messages({ user }) {
               onKeyDown={(e) => e.key === "Enter" && send(friend)}
               placeholder={t("type")}
               maxLength={100}
-              className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1.5 outline-none focus:border-accent"
+              className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1.5 outline-none focus:border-accent "
             />
             <button
               aria-label={t("send")}
