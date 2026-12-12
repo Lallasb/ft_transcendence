@@ -1,6 +1,7 @@
 package sudoku.gameServer.model;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -30,6 +31,7 @@ public class Game {
 	boolean					finished;
 	boolean					guest;
 	boolean					recorded;
+	volatile Instant		lastActivity = Instant.now();
 
 
 	public String				GetPlayerId(int i) {
@@ -46,7 +48,7 @@ public class Game {
 	}
 	public long					GetScore(String playerId) {
 		Play p = Players.get(playerId);
-		if (p == null || !p.IsFinished())
+		if (p == null)
 			return 0;
 		return p.GetScore();
 	}
@@ -97,6 +99,7 @@ public class Game {
 
 	public boolean SetMove(String player, int row, int col, int val) {
 		Play p = Players.get(player);
+		lastActivity = Instant.now();
 		if (finished || p.IsFinished() || val == 0)
 			return false;
 		boolean valid = val == Solution[row][col];
@@ -110,6 +113,7 @@ public class Game {
 
 	public boolean RemovePlay(String player) {
 		Play p = Players.get(player);
+		lastActivity = Instant.now();
 		if (!p.IsFinished())
 			p.fail();
 		resolveAfterLoss();
