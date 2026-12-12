@@ -352,6 +352,7 @@ const chooseLevel = useCallback((difficulty) => {
             openAuth,
             saveName: saveDisplayName,
             signOut,
+            setView,
             saveAvatar,
           }}
           view={view}

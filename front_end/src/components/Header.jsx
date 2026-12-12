@@ -10,7 +10,7 @@ import useAvatar from "../hooks/useAvatar.js";
 
 const chip = (on) => `cursor-pointer rounded border px-2.5 py-1.5 ${on ? "border-accent bg-tint text-accent" : "border-line"}`;
 
-function SettingsMenu({ p }) {
+function SettingsMenu({ ss,p }) {
   const t = useT();
   const tError = useTError();
   const [open, setOpen] = useState(false);
@@ -43,6 +43,7 @@ function SettingsMenu({ p }) {
     } catch (signOutError) {
       setError(tError(signOutError.message, "signOutFailed"));
     }
+    ss("play");
   };
 
   const selectAvatar = async (event) => {
@@ -172,7 +173,7 @@ export default function Header({ prefs, view, setView, onProfile }) {
           <div className="order-2 ms-auto flex shrink-0 items-center gap-2 text-muted sm:order-none">
             <FriendRequestIcon user={prefs.user} />
             <Messages user={prefs.user} />
-            <SettingsMenu p={prefs} />
+            <SettingsMenu  ss={setView} p={prefs} />
           </div>
         </div>
       ) : (
