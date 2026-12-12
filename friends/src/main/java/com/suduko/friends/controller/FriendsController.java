@@ -119,6 +119,9 @@ public class FriendsController {
         if (receiverId.equals(id)) {
             return error(HttpStatus.BAD_REQUEST, "You cannot send a friend request to yourself");
         }
+        if (!friendsService.userExists(receiverId)) {
+            return error(HttpStatus.NOT_FOUND, "User not found");
+        }
          if (friendRepository.existsBySenderIdAndReceiverId(id, receiverId)
                 || friendRepository.existsBySenderIdAndReceiverId(receiverId, id)) {
             return error(HttpStatus.CONFLICT, "A friend request or friendship already exists");
@@ -237,6 +240,9 @@ public class FriendsController {
         Long toId = body.toId();
         if (fromId.equals(toId) ) {
             return error(HttpStatus.BAD_REQUEST, "You cannot send a friend request to yourself");
+        }
+        if (!friendsService.userExists(toId)) {
+            return error(HttpStatus.NOT_FOUND, "User not found");
         }
          if (friendRepository.existsBySenderIdAndReceiverId(fromId, toId)
                 || friendRepository.existsBySenderIdAndReceiverId(toId, fromId)) {

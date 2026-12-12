@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 public class FriendsService {
@@ -34,6 +35,19 @@ public class FriendsService {
         } 
         catch (Exception e) {
             return null;
+        }
+    }
+    
+    public boolean userExists(Long userId) {
+        try {
+            restClient.get()
+                    .uri(userServiceUrl + "/internal/auth/users/{id}", userId)
+                    .retrieve()
+                    .toBodilessEntity();
+            return true;
+        }
+        catch (HttpClientErrorException.NotFound e) {
+            return false;
         }
     }
 
