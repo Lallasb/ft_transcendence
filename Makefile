@@ -13,4 +13,5 @@ fclean:
 	docker compose down --rmi local -v --remove-orphans
 
 re: clean all
+
 .PHONY: all up down clean re
