@@ -51,26 +51,12 @@ export default function SudokuGuide() {
 
         <div className="mb-14 grid gap-6 rounded-2xl border border-line bg-card p-5 md:grid-cols-[0.8fr_1.2fr] md:items-center md:p-8">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
-              {t("guideWatch")}
-            </p>
             <h2 className="mt-2 font-serif text-2xl font-normal text-ink">
               {t("guideVideoTitle")}
             </h2>
             <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
               {t("guideVideoDescription")}
             </p>
-          </div>
-          <div className="aspect-video overflow-hidden rounded-xl bg-ink">
-            <iframe
-              className="h-full w-full"
-              src="https://www.youtube-nocookie.com/embed/tIYk4uvnh9s"
-              title={t("guideVideoAlt")}
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
           </div>
         </div>
 
