@@ -25,7 +25,7 @@ public class RegisterService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "User already exists");
         User user = new User();
         user.setUsername(username);
-        user.setEmail(email);
+        user.setEmail(email.trim().toLowerCase());
         user.setPassword(passwordEncoder.encode(password));
         user.setQuestion(question);
         user.setSecretAnswer(passwordEncoder.encode(answer.trim().toLowerCase()));

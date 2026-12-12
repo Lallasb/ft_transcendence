@@ -62,9 +62,10 @@ public class UserController {
     {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
-         var createdUser = userRepository.findByUsername(user.username())
-                            .orElseThrow(
-                                () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+         var createdUser = userRepository.findByUsernameIgnoreCase(user.username())
+                                          .or(() -> userRepository.findByEmailIgnoreCase(user.username()))
+                                          .orElseThrow(
+                                          () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         String cookie = cookieService.createCookie(createdUser.getId());      
       return(ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie).body(toDto(createdUser)));
   }

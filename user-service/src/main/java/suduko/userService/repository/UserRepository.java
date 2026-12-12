@@ -14,4 +14,7 @@ Optional<User> findByUsername(String username);
 Optional<User> findByEmail(String email);
 List<User> findByUsernameStartingWith(String prefix); 
 List<User> findByUsernameStartingWithIgnoreCase(String prefix);
+Optional<User> findByUsernameIgnoreCase(String username);
+Optional<User> findByEmailIgnoreCase(String email);
+
 }
