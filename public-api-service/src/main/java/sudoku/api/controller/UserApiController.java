@@ -1,6 +1,7 @@
-package sudoku.api;
+package sudoku.api.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import sudoku.api.security.LoginGuard;
 
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;

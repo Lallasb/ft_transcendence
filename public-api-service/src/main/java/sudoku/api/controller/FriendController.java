@@ -1,4 +1,4 @@
-package sudoku.api;
+package sudoku.api.controller;
 
 import org.springframework.http.HttpHeaders;
 

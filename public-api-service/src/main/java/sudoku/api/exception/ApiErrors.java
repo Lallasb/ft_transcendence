@@ -1,4 +1,4 @@
-package sudoku.api;
+package sudoku.api.exception;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

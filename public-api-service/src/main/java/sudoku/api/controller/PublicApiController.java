@@ -1,5 +1,5 @@
 
-package sudoku.api;
+package sudoku.api.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;

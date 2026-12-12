@@ -1,4 +1,4 @@
-package sudoku.api;
+package sudoku.api.security;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
