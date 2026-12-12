@@ -60,12 +60,6 @@ services:
     networks:
       - transcendence-net
 
-# lalla port:8081
-
-
-
-
-
   user-service:
     build: ./user-service
     container_name: user-service

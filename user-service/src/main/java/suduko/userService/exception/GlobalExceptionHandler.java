@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler
@@ -25,7 +26,11 @@ public class GlobalExceptionHandler
         return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", message));
 
     }
-    
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String,String>> badJson(HttpMessageNotReadableException e)
+    {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", "Invalid JSON"));
+    }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String,String>> hanldeUndifinException(Exception e)
     {

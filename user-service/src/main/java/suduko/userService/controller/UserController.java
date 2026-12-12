@@ -1,28 +1,29 @@
 package suduko.userService.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.util.List;
+import lombok.AllArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.*;
-import lombok.AllArgsConstructor;
 import org.springframework.web.server.ResponseStatusException;
+import suduko.userService.dto.UpdateUsernameDto;
+import suduko.userService.dto.UserLoginDto;
+import suduko.userService.dto.UserRequestDto;
 import suduko.userService.dto.UserResponseDto;
+import suduko.userService.entity.User;
 import suduko.userService.repository.UserRepository;
 import suduko.userService.service.JwtService;
 import suduko.userService.service.RegisterService;
-import org.springframework.http.ResponseEntity;
-import suduko.userService.entity.User;
-import suduko.userService.dto.UserRequestDto;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpHeaders;
-import java.util.List;
+import suduko.userService.service.CookieService;
 import java.util.Map;
 
-import suduko.userService.dto.UpdateUsernameDto;
-import suduko.userService.dto.UserLoginDto;
-import  org.springframework.security.core.AuthenticationException;
-import jakarta.validation.Valid;
 @RestController 
 @RequestMapping("/internal/auth")
 @AllArgsConstructor 
@@ -33,6 +34,7 @@ public class UserController {
     private  final RegisterService authService;
     private final JwtService jwtService;
     private  final UserRepository userRepository;
+    private final CookieService cookieService;
 
 
     @PostMapping("/signup")
@@ -43,23 +45,11 @@ public class UserController {
         ,user.question()
         ,user.answer()
         );
-       var token = jwtService.generateToken(createdUser.getId());
-        ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
-            .httpOnly(true)
-            .secure(true)
-            .path("/")
-            .sameSite("Strict")
-            .maxAge(3600)
-            .build();
-
-      var userDto = new UserResponseDto(createdUser.getId()
-                                      ,createdUser.getUsername()
-                                      ,createdUser.getCreatedAt()
-                                    ,createdUser.getAvatar_url());
+        String cookie = cookieService.createCookie(createdUser.getId());
       return(ResponseEntity
       .status(HttpStatus.CREATED)
-      .header(HttpHeaders.SET_COOKIE, cookie.toString())
-      .body(userDto));
+      .header(HttpHeaders.SET_COOKIE, cookie)
+      .body(toDto(createdUser)));
     }
 
  @PostMapping("/signin")
@@ -72,23 +62,11 @@ public class UserController {
     {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
-     var createdUser = userRepository.findByUsername(user.username())
-       .or(() -> userRepository.findByEmail(user.username()))
-       .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-     var token = jwtService.generateToken(createdUser.getId());
-      ResponseCookie cookie = ResponseCookie.from("jwt-token", token)
-              .httpOnly(true)
-              .secure(true)
-              .path("/")
-              .sameSite("Strict")
-              .maxAge(3600)
-              .build();
-       var username = jwtService.getUsernameFromToken(token);
-      var userDto = new UserResponseDto(createdUser.getId()
-                                      ,createdUser.getUsername()
-                                      ,createdUser.getCreatedAt()
-                                    ,createdUser.getAvatar_url());
-      return(ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body(userDto));
+         var createdUser = userRepository.findByUsername(user.username())
+                            .orElseThrow(
+                                () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        String cookie = cookieService.createCookie(createdUser.getId());      
+      return(ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie).body(toDto(createdUser)));
   }
 
   @GetMapping("/me")
@@ -111,8 +89,6 @@ public class UserController {
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
     }
   }
-
-
 
   @GetMapping("/users/search")
   public ResponseEntity<List<UserResponseDto>> searchUsers(@RequestParam("q") String query,
@@ -144,11 +120,8 @@ public class UserController {
       if (user == null) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "user not found"));
       }
-      var userDto = new UserResponseDto(user.getId()
-                                      ,user.getUsername()
-                                      ,user.getCreatedAt()
-                                      ,user.getAvatar_url());
-      return ResponseEntity.ok(userDto);
+     
+      return ResponseEntity.ok(toDto(user));
     }
 
   @PutMapping("/users/me")
@@ -160,7 +133,7 @@ public class UserController {
       User user = userRepository.findById(id)
               .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-      String name = body.name();
+      String name = body.username();
       if (name == null || name.isBlank())
           throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not be blank");
       if (name.contains("@"))
@@ -172,16 +145,16 @@ public class UserController {
       
       user.setUsername(name);
       userRepository.save(user);
-      return ResponseEntity.ok(new UserResponseDto(user.getId(), 
-                                                  user.getUsername(),
-                                                  user.getCreatedAt(), 
-                                                  user.getAvatar_url()));
+      return ResponseEntity.ok(toDto(user));
   }
  
-
+    private UserResponseDto toDto(User user)
+    {
+        return new UserResponseDto(user.getId(), user.getUsername(),
+                user.getCreatedAt(), user.getAvatar_url());
+    }
 
 }
-
 
 
 
