@@ -18,9 +18,9 @@ public class Friends {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) 
     private Long id;  
-    @Column(name = "sender_id", unique = true)
+    @Column(name = "sender_id")
     private Long senderId;  
-    @Column(name = "receiver_id", unique = true)
+    @Column(name = "receiver_id")
     private Long receiverId;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

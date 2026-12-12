@@ -229,7 +229,7 @@ public class FriendsController {
         if (!friendsService.userExists(toId)) {
             return error(HttpStatus.NOT_FOUND, "User not found");
         }
-         if (friendRepository.existsBySenderIdAndReceiverId(fromId, toId)
+        if (friendRepository.existsBySenderIdAndReceiverId(fromId, toId)
                 || friendRepository.existsBySenderIdAndReceiverId(toId, fromId)) {
             return error(HttpStatus.CONFLICT, "A friend request or friendship already exists");
         }

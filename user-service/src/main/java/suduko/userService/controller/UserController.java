@@ -121,7 +121,6 @@ public class UserController {
       if (user == null) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "user not found"));
       }
-     
       return ResponseEntity.ok(toDto(user));
     }
 
