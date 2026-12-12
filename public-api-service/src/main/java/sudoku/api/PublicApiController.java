@@ -5,7 +5,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -34,20 +33,8 @@ public class PublicApiController
 
     public void checkPlayer(String id, HttpServletRequest http)
     {
-        if ("0".equals(id))
-            return ;
-        if (http.getHeader("X-From-Site") != null)
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only a guest can play here");
-        if (id == null || !id.matches("[1-9][0-9]{0,17}"))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Player not found");
-        try {
-            restClient.get()
-                      .uri(USER_URL + "/{id}", id)
-                      .retrieve()
-                      .toBodilessEntity();
-        } catch (HttpClientErrorException.NotFound e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Player not found");
-        }
+        if (!"0".equals(id))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a guest (playerId \"0\") can play through this API");
     }
 
 

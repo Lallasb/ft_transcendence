@@ -116,15 +116,19 @@ public class UserApiController {
         .build();
     }
     @GetMapping("/users/{id}")
-    public ResponseEntity<String> getUser(@PathVariable long id) {
+    public ResponseEntity<String> getUser(@PathVariable long id, @RequestHeader(value = "Cookie", required = false) String cookie) 
+    {
+        LoginGuard.requireLogin(cookie);
         ResponseEntity<String> resp = restTemplate.getForEntity(USER_SERVICE_URL + "/users/" + id, String.class);
         return ResponseEntity.status(resp.getStatusCode())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .body(resp.getBody());
     }
+    
     @PutMapping("/users/me")
-    public ResponseEntity<String> updateUsername(@RequestBody String body, @RequestHeader("Cookie") String cookie)
+    public ResponseEntity<String> updateUsername(@RequestBody String body, @RequestHeader(value = "Cookie", required = false) String cookie)
     {
+       LoginGuard.requireLogin(cookie);
         String answer = restClient.put()
                 .uri(USER_SERVICE_URL + "/users/me")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -135,10 +139,12 @@ public class UserApiController {
 
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(answer);
     }
+    
     @PutMapping("/users/me/avatar")
     public ResponseEntity<String> uploadAvatar(@RequestParam("avatar") MultipartFile file,
-                            @RequestHeader  String cookie)
+                            @RequestHeader(value = "Cookie", required = false) String cookie)
     {
+        LoginGuard.requireLogin(cookie);
         var box = MultiValueMap.fromSingleValue(Map.of("avatar",file.getResource()));
         String response = restClient.put()
                                     .uri(USER_SERVICE_URL + "/users/me/avatar")
@@ -152,6 +158,7 @@ public class UserApiController {
                              .body(response);
         
     }
+    
     @GetMapping("/avatars/{filename}")
     public ResponseEntity<?> getAvata(@PathVariable String filename)
     {
@@ -163,7 +170,7 @@ public class UserApiController {
         return ResponseEntity.ok()
                              .contentType(response.getHeaders().getContentType())
                              .body(response.getBody());
- }
+    }
    
 }
 

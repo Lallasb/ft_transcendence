@@ -40,13 +40,6 @@ public class ApiKeyRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException 
     {
 
-        String path = req.getRequestURI();
-
-        if (path.startsWith("/api/swagger-ui") || path.startsWith("/api/docs")) {
-            chain.doFilter(req, res);
-            return;
-        }
-
         String apiKey = req.getHeader("X-API-KEY");
 
         if (secretApiKey == null || secretApiKey.isBlank()|| apiKey == null || !secretApiKey.equals(apiKey)) 
