@@ -21,7 +21,7 @@
 - Real-time chat between friends, with unread counters
 - Real-time notifications for friend requests
 - Reconnection: a disconnected player has **30 seconds** to come back; a game also resumes after a page reload
-- Live leaderboard (refreshed after every match) and a ticker of recent winners
+- Leaderboard and a ticker of recent winners
 - Game journal: your last 5 games, saved in your browser
 - Undo / erase on the board, mistakes shown as 3 hearts, progress bar and timer
 - Light and dark theme
@@ -116,11 +116,13 @@ make
 
 # 4. Open the application in Chrome
 # https://localhost:4443
+# https://(IP of the server):4443
 ```
 
 - The HTTPS certificate is self-signed and generated during the build: accept the browser warning the first time.
 - `http://localhost:8080` redirects to HTTPS.
 - Open the site with the host name **`localhost`**: the WebSocket only accepts connections from `localhost` (and `moouhida.42.fr`).
+- Substitute **`localhost`** with the IP address where the server is running if connection from a different machine.
 - The databases are created automatically on the first start (`dataBase/init.sh`).
 
 ### Useful commands
@@ -176,10 +178,10 @@ flowchart LR
 
 | Login | Name | Role(s) | Responsibilities |
 |-------|------|---------|------------------|
-| h-el-ahr | Halima El Ahrami | Product Owner, Project Manager, Developer | Defines the features and priorities, organizes the work; develops the WebSocket service and the public API |
-| sel-ghai | Salma El Ghaib | Project Manager, Tech Lead, Developer | Organizes the work, architecture decisions and code reviews; develops the game server (Sudoku engine, rules, scoring, statistics) |
+| h-el-ahr | Halima El Ahrami | Product Owner, Developer | Defines the features and priorities, develops the WebSocket service and the public API |
+| sel-ghai | Salma El Ghaib | Developer | Develops the game server (Sudoku engine, rules, scoring, statistics) |
 | moouhida | Mouaad Ouhida | Tech Lead, Developer | Architecture decisions and code reviews; develops the frontend (React UI, i18n, RTL) |
-| lasoubai | Lalla Soubai | Developer | Develops the user service (authentication, profiles, avatars) and the friends service |
+| lasoubai | Lalla Soubai | Projct Manager, Developer | Organizes the work, develops the user service (authentication, profiles, avatars) and the friends service |
 
 ---
 
@@ -195,7 +197,7 @@ flowchart LR
 ### Project management tools
 
 - GitHub (repository, commits)
-- doorm
+- In person meetings
 
 ### Communication channels
 
@@ -417,13 +419,13 @@ erDiagram
 
 ### Allow users to interact with other users (Major)
 
-- **Justification:** a multiplayer game needs a social layer to find and play with people.
+- **Justification:** a multiplayer game needs a social layer so players can build connections beyond a single match.
 - **Implementation:** chat between friends over the WebSocket (only friends can message each other); profile view (username, avatar, join date, statistics, friends); `friends-service` with requests, accept / decline, remove and friends list.
 - **Team member(s):** lasoubai (friends service), h-el-ahr (chat and presence), moouhida (UI).
 
 ### Public API (Major)
 
-- **Justification:** lets external clients play and read statistics without the website.
+- **Justification:** lets external clients play without the website.
 - **Implementation:** `public-api-service` exposed at `/public/api/`, protected by the `X-API-KEY` header, rate limited to 300 requests per minute per IP, with 6 endpoints (`POST`, `GET`, `PUT`, `DELETE`). Only the guest player can play through it. Documented in [`public-api-service/API.md`](public-api-service/API.md). The website uses the same service at `/api/`, where nginx adds the key on the server side; the same rules apply (guest-only play, rate limit, login required for personal data).
 - **Team member(s):** h-el-ahr.
 
@@ -493,7 +495,6 @@ erDiagram
 - **Features / modules / components implemented:**
   - WebSocket service: socket authentication, matchmaking (solo / duo / trio), live match updates, chat, friend requests, presence, online count, reconnection
   - Public API service: API key and rate limit filter, guest-only rules, login checks, error handling, documentation (`API.md`)
-  - Docker Compose setup and nginx routing
 - **Challenges faced and how they were overcome:**
   - Keeping a match consistent when a player disconnects: solved with a 30-second grace period and a resume of the match.
   - Keeping the public API secure: only the guest player can play, only the game and statistics endpoints are exposed by nginx, and personal data requires a login.
@@ -504,7 +505,9 @@ erDiagram
   - Game server: Sudoku grid generation and level detection, move validation, mistakes, win / loss conditions, scoring and ranking
   - Player statistics and leaderboard (`game_db`)
 - **Challenges faced and how they were overcome:**
-  - <to complete by sel-ghai>
+  - Slow grid generation: puzzle creation took too long; I optimized the generation algorithm so games start without noticeable delay.
+  - Repeated valid moves counted as a win: resubmitting an already-correct move was counted as progress; such moves are now rejected, so each cell counts once.
+  - Invalid requests returned 500: unhandled exceptions are now caught by a @RestControllerAdvice handler that returns a proper 400 (or 404 for unknown resources).
 
 ### moouhida — Mouaad Ouhida
 
@@ -549,5 +552,6 @@ erDiagram
 |------|---------------------|-----------|
 | Explaining concepts (JWT, Spring Security filters, WebSocket, microservices, i18n) | Whole project | Claude |
 | Documentation drafting | `README.md`, `public-api-service/API.md`, Privacy Policy and Terms texts | Claude |
+| Writing tests | Unit and integration tests (e.g. game server, services, endpoints) | Claude |
 
 > All code changes were written by the team members. All AI-generated content was reviewed, understood and validated by the team.
