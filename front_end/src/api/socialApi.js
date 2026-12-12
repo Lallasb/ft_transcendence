@@ -15,7 +15,7 @@ export const socialApi = {
   updateUsername: (username) =>
     apiRequest("/api/auth/users/me", {
       method: "PUT",
-      body: JSON.stringify({ name: username }),
+      body: JSON.stringify({ username: username }),
     }),
 
   updateAvatar: (file) => {

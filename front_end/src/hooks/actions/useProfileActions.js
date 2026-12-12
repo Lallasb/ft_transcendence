@@ -7,7 +7,7 @@ export default function useProfileActions({ setUser, setName, onSignedOut }) {
     const username = String(displayName ?? "").trim();
     if (username.includes("@")) throw new Error("errUsernameAt");
     if (/\s/.test(username)) throw new Error("errUsernameSpaces");
-    if (username.length > 30) throw new Error("errUsernameLength");
+    if (username.length > 30 || username.length < 4) throw new Error("errUsernameLength");
     if (!username) throw new Error("errUsernameRequired");
 
     const response = await socialApi.updateUsername(username);

@@ -140,8 +140,8 @@ public class UserController {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not contain spaces");
       if (name.contains("@"))
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not contain @");
-      if (name.length() > 30)
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must be at most 30 characters");
+      if (name.length() > 30 || name.length() < 4 )
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid username size");
       if (!name.equals(user.getUsername()) && userRepository.findByUsername(name).isPresent())
           throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
       
