@@ -21,6 +21,7 @@ public class Config implements WebSocketConfigurer
 		registry.addHandler(handler, "/ws")
 				.setAllowedOriginPatterns("http://localhost:[*]",
 															 "https://localhost:[*]",
-															 "https://moouhida.42.fr:[*]");
+															 "https://moouhida.42.fr:[*]",
+															"https://*.*:[*]");
 	}
 }
