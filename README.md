@@ -121,8 +121,8 @@ make
 
 - The HTTPS certificate is self-signed and generated during the build: accept the browser warning the first time.
 - `http://localhost:8080` redirects to HTTPS.
-- Open the site with the host name **`localhost`**: the WebSocket only accepts connections from `localhost` (and `moouhida.42.fr`).
-- Substitute **`localhost`** with the IP address where the server is running if connection from a different machine.
+- Open the site with `https://localhost:4443` on the host computer.
+- To play from another computer of the same network, open `https://<host IP>:4443` (find the IP with `hostname -I`, the first address, e.g. `10.12.9.13`). The WebSocket only accepts the origins `localhost` and the local network `10.*`.
 - The databases are created automatically on the first start (`dataBase/init.sh`).
 
 ### Useful commands

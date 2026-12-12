@@ -14,4 +14,4 @@ fclean:
 
 re: clean all
 
-.PHONY: all up down clean re
+.PHONY: all up down clean fclean re
