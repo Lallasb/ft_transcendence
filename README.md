@@ -524,7 +524,9 @@ erDiagram
   - User service: sign up, sign in by username or email, JWT, profile, avatar upload, user search
   - Friends service: friend requests and friends list
 - **Challenges faced and how they were overcome:**
-  - <to complete by lasoubai>
+  - Signing in by username or email: a user could enter either one, so login now checks both fields, which are unique and stored in lowercase to avoid  duplicates.
+  - Avatar uploads: I check the file type and size, and save each file with a random name so files never overwrite each other.
+  - Friend requests: I block bad requests, like sending a request twice, sending one to yourself, or sending one to someone who is already your friend.
 
 ---
 
