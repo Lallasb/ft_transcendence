@@ -1,5 +1,5 @@
 import { RotateCcw, Swords, Loader2 } from "lucide-react";
-import { useT } from "../i18n.jsx";
+import { useT, useTError } from "../i18n.jsx";
 
 const LEVELS = [["Easy", "easy"], ["Medium", "medium"], ["Hard", "hard"]];
 
@@ -60,6 +60,7 @@ export default function Board({
   onRetryPuzzle,
 }) {
   const t = useT();
+  const tError = useTError();
   const selectedRow = Math.floor(sel / 9);
   const selectedColumn = sel % 9;
   const selectedValue =  sel >= 0 ? cells[selectedRow]?.[selectedColumn]?.value ?? 0 : 0;
@@ -108,7 +109,7 @@ export default function Board({
           role="alert"
           className="mb-2 flex items-center justify-between gap-3 rounded-md bg-rose-500/10 px-3 py-2 text-[11px] text-rose-500"
         >
-          <span>{t("puzzleLoadFailed").replace("{error}", puzzleError)}</span>
+          <span>{t("puzzleLoadFailed").replace("{error}", tError(puzzleError, "errTryAgain"))}</span>
           <button
             type="button"
             onClick={onRetryPuzzle}
@@ -117,6 +118,14 @@ export default function Board({
           >
             {t("retry")}
           </button>
+        </div>
+      )}
+      {gameError && !puzzleError && (
+        <div
+          role="alert"
+          className="mb-2 rounded-md bg-rose-500/10 px-3 py-2 text-[11px] text-rose-500"
+        >
+          {tError(gameError, "moveFailed")}
         </div>
       )}
       

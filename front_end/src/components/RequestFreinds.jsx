@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, UserRoundPlus, X } from "lucide-react";
 import { socialApi } from "../api/socialApi.js";
-import { useT } from "../i18n.jsx";
+import { useT, useTError } from "../i18n.jsx";
 import { useWebSocket } from "../websocket/WebSocketContext.jsx";
 
 const mergeRequest = (requests, incoming) => {
@@ -15,6 +15,7 @@ const mergeRequest = (requests, incoming) => {
 
 export default function FriendRequestIcon({ user }) {
   const t = useT();
+  const tError = useTError();
   const { request, subscribe, ready } = useWebSocket();
   const [open, setOpen] = useState(false);
   const [requests, setRequests] = useState([]);
@@ -41,7 +42,7 @@ export default function FriendRequestIcon({ user }) {
         }
       })
       .catch((requestError) => {
-        if (!cancelled) setError(requestError.message || t("friendRequestsLoadFailed"));
+        if (!cancelled) setError(tError(requestError.message, "friendRequestsLoadFailed"));;
       });
 
     return () => {
@@ -85,7 +86,7 @@ export default function FriendRequestIcon({ user }) {
         current.filter((request) => String(request.id) !== id),
       );
     } catch (requestError) {
-      setError(requestError.message || t("friendRequestActionFailed"));
+      setError(tError(requestError.message, "friendRequestActionFailed"));
     } finally {
       setPendingIds((current) => {
         const next = new Set(current);

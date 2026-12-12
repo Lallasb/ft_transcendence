@@ -11,11 +11,11 @@ export default function useAvatar(saveAvatar) {
 
     if (!file) return false;
     if (!["image/png", "image/jpeg"].includes(file.type)) {
-      setError("Only PNG or JPG images are allowed.");
+      setError("errAvatarType");
       return false;
     }
     if (file.size >= MAX_AVATAR_SIZE) {
-      setError("The avatar image must be 4 MB or smaller.");
+      setError("avatarTooLarge");
       return false;
     }
 
@@ -23,8 +23,8 @@ export default function useAvatar(saveAvatar) {
     try {
       await saveAvatar(file);
       return true;
-    } catch {
-      setError("Could not upload your avatar.");
+    } catch (uploadError) {
+      setError(uploadError.message || "avatarUploadFailed");
       return false;
     } finally {
       setUploading(false);

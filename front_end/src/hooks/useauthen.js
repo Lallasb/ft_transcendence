@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { authApi } from "../api/authApi.js";
-import { useT } from "../i18n.jsx";
+import { useT, useTError } from "../i18n.jsx";
 
 const INITIAL_FORM = {
   username: "",
@@ -10,8 +10,32 @@ const INITIAL_FORM = {
   answer: "",
 };
 
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateAuthForm(form, isSignUp) {
+  const username = form.username;
+  const password = form.password;
+
+  if (!isSignUp) {
+    if (!username.trim()) return "errLoginRequired";
+    if (!password) return "errPasswordRequired";
+    return "";
+  }
+  if (!username.trim()) return "errUsernameRequired";
+  if (username.includes("@")) return "errUsernameAt";
+  if (username.length > 30) return "errUsernameLength";
+  if (!EMAIL_RE.test(form.email)) return "errEmailInvalid";
+  if (password.length < 8 || password.length > 72) return "errPasswordLength";
+  if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password) || !/[^a-zA-Z0-9]/.test(password))
+    return "errPasswordRules";
+  if (!form.question || !form.answer.trim()) return "securityQuestionAnswerRequired";
+  return "";
+}
+
 export default function useAuthen({ onAuthenticated } = {}) {
   const t = useT();
+  const tError = useTError();
   const [mode, setMode] = useState("in");
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState("");
@@ -43,8 +67,10 @@ export default function useAuthen({ onAuthenticated } = {}) {
 
     setError("");
     setIsConflict(false);
-    if (isSignUp && (!form.question || !form.answer.trim())) {
-      setError(t("securityQuestionAnswerRequired"));
+    
+    const invalid = validateAuthForm(form, isSignUp);
+    if (invalid) {
+      setError(t(invalid));
       return;
     }
 
@@ -63,9 +89,9 @@ export default function useAuthen({ onAuthenticated } = {}) {
     } catch (error) {
       if (error.status === 409) {
         setIsConflict(true);
-        setError(error.message || "This username or email is already registered.");
+        setError(tError(error.message, "errUserExists"));
       } else {
-        setError(error.message || "Authentication failed.");
+        setError(tError(error.message, "authFailed"));
       }
       return;
     } finally {
@@ -73,7 +99,7 @@ export default function useAuthen({ onAuthenticated } = {}) {
     }
 
     onAuthenticated?.(user);
-  }, [form, isSignUp, isSubmitting, onAuthenticated, t]);
+  }, [form, isSignUp, isSubmitting, onAuthenticated, t, tError]);
 
   return {
     mode,

@@ -26,9 +26,7 @@ export default function useLeaderboard(user, ready) {
     setError(null);
     if (!user)
       return;
-    const userID = !user ? 0 :user.id;
-    console.log(userID);
-    leaderboardApi.getPlayers(userID,37)
+    leaderboardApi.getPlayers(37)
       .then(async (leaderboard) => {
         if (cancelled) return;
 

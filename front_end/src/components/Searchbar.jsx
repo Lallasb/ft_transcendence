@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Search, UserPlus } from "lucide-react";
 import { socialApi } from "../api/socialApi.js";
-import { useT } from "../i18n.jsx";
+import { useT, useTError } from "../i18n.jsx";
 import { useWebSocket } from "../websocket/WebSocketContext.jsx";
 
 export default function Searchbar() {
   const t = useT();
+  const tError = useTError();
   const { request, ready } = useWebSocket();
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState([]);
@@ -39,7 +40,7 @@ export default function Searchbar() {
       } catch (requestError) {
         if (!cancelled) {
           setUsers([]);
-          setError(requestError.message || t("couldNotSearchUsers"));
+          setError(tError(requestError.message, "couldNotSearchUsers"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -73,7 +74,7 @@ export default function Searchbar() {
       );
       setRequested((current) => new Set(current).add(id));
     } catch (error) {
-      setError(error.message || t("couldNotSendFriendRequest"));
+      setError(tError(error.message, "couldNotSendFriendRequest"));
     } finally {
       setPending((current) => {
         const next = new Set(current);

@@ -8,21 +8,6 @@ const SECURITY_QUESTIONS = [
   ["BIRTH_CITY", "securityQuestionCity"],
 ];
 
-const Oauth = [
-  {
-    id: 'google',
-    name: 'Google',
-    path_img: '/imgs/google.png',
-    url: '/api/auth/oauth2/authorization/google',
-  },
-  {
-    id: 'github',
-    name: 'GitHub',
-    path_img: '/imgs/github.png',
-    url: '/api/auth/oauth2/authorization/github',
-  },
-];
-
 const Field = ({ label, ...p }) => (
   <label className="block text-[10px] text-muted">
     {label}
@@ -93,8 +78,8 @@ export default function AuthModal({ onClose, onAuthenticated }) {
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3" noValidate>
           <Field
-            label={t("username")}
-            placeholder={t("usernamePlaceholder")}
+            label={t(isSignUp ? "username" : "usernameOrEmail")}
+            placeholder={t(isSignUp ? "usernamePlaceholder" : "usernameOrEmailPlaceholder")}
             value={form.username}
             onChange={setField("username")}
             autoComplete="username"
@@ -141,27 +126,6 @@ export default function AuthModal({ onClose, onAuthenticated }) {
               />
             </>
           )}
-          {/* <div className="flex justify-center ">
-              <div className="h-px w-1/2 bg-gradient-to-r from-line via-line/70 to-card"></div>
-              <div className="text-serif text-muted"> {t("oauthWith")} </div>
-              <div className="h-px w-1/2 bg-gradient-to-l from-line via-line/70 to-card"></div>
-          </div>
-          <div className="flex  justify-center">
-              {Oauth.map((current) => (
-                <a
-                  key={current.id}
-                  href={current.url}
-                  aria-label={t("continueWith").replace("{provider}", current.name)}
-                  className="ml-2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <img
-                    src={current.path_img}
-                    alt=""
-                    className="h-10 w-10 rounded-full"
-                  />
-                </a>
-              ))}
-          </div> */}
           {isConflict && (
             <div role="alert" className="rounded-md bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-500">
               <p>{error}</p>

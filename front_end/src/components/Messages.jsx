@@ -1,13 +1,14 @@
 import { useContext, useEffect, useState } from "react";
 import { MessageCircle, Send, ChevronLeft } from "lucide-react";
 import Pop from "./Pop.jsx";
-import { I18n, tr, useT } from "../i18n.jsx";
+import { I18n, tr, useT, useTError } from "../i18n.jsx";
 import { socialApi } from "../api/socialApi.js";
 import useChatSocket from "../hooks/useChatSocket.js";
 import useFriendPresence from "../hooks/useFriendPresence.js";
 
 export default function Messages({ user }) {
   const t = useT();
+  const tError = useTError();
   const { lang } = useContext(I18n);
   const {
     messages,
@@ -58,7 +59,7 @@ export default function Messages({ user }) {
         }
       })
       .catch((error) => {
-        if (!cancelled) setFriendsError(error.message || t("friendsLoadFailed"));
+        if (!cancelled) setFriendsError(tError(error.message, "friendsLoadFailed"));
       })
       .finally(() => {
         if (!cancelled) setFriendsLoading(false);

@@ -5,13 +5,14 @@ import Pop from "./Pop.jsx";
 import Messages from "./Messages.jsx";
 import Searchbar from "./Searchbar.jsx";
 import FriendRequestIcon from "./RequestFreinds.jsx";
-import { LANGS, useT } from "../i18n.jsx";
+import { LANGS, useT, useTError } from "../i18n.jsx";
 import useAvatar from "../hooks/useAvatar.js";
 
 const chip = (on) => `cursor-pointer rounded border px-2.5 py-1.5 ${on ? "border-accent bg-tint text-accent" : "border-line"}`;
 
 function SettingsMenu({ p }) {
   const t = useT();
+  const tError = useTError();
   const [open, setOpen] = useState(false);
   const [savingName, setSavingName] = useState(false);
   const [error, setError] = useState("");
@@ -29,7 +30,7 @@ function SettingsMenu({ p }) {
     try {
       await p.saveName(p.name);
     } catch (saveError) {
-      setError(saveError.message || t("saveProfileFailed"));
+      setError(tError(saveError.message, "saveProfileFailed"));
     } finally {
       setSavingName(false);
     }
@@ -40,7 +41,7 @@ function SettingsMenu({ p }) {
     try {
       await p.signOut();
     } catch (signOutError) {
-      setError(signOutError.message || t("signOutFailed"));
+      setError(tError(signOutError.message, "signOutFailed"));
     }
   };
 
@@ -58,7 +59,7 @@ function SettingsMenu({ p }) {
       <p className="mb-3 font-medium">{t("settingsBtn")}</p>
       <label className="mb-3 block text-muted">
         {t("name")}
-        <input value={p.name} onChange={(e) => p.setName(e.target.value)} className="mt-1 w-full rounded border border-line bg-paper px-2 py-1.5 text-ink outline-none focus:border-accent" />
+        <input maxLength={30} value={p.name} onChange={(e) => p.setName(e.target.value)} className="mt-1 w-full rounded border border-line bg-paper px-2 py-1.5 text-ink outline-none focus:border-accent" />
       </label>
       <button
         type="button"
@@ -95,7 +96,7 @@ function SettingsMenu({ p }) {
           </div>
           {avatarError && (
             <p role="alert" className="mt-2 text-[10px] text-rose-400">
-              {avatarError}
+              {tError(avatarError, "avatarUploadFailed")}
             </p>
           )}
         </div>

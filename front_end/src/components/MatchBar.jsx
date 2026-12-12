@@ -1,4 +1,4 @@
-import { useT } from "../i18n.jsx";
+import { useT, useTError } from "../i18n.jsx";
 import { UserRound, Users, UsersRound } from "lucide-react";
 
 export default function MatchBar({
@@ -7,6 +7,7 @@ export default function MatchBar({
   onPick,
 }) {
   const t = useT();
+  const tError = useTError();
 
   if (m.phase === "choosing") {
     return (
@@ -35,7 +36,7 @@ export default function MatchBar({
   if (m.phase === "error") {
     return (
       <section role="alert" className="mb-3 rounded-md border border-rose-400/40 bg-card p-3 text-[11px] text-rose-500">
-        {m.error}
+        {tError(m.error, "matchmakingFailed")}
       </section>
     );
   }

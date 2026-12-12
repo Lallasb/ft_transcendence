@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { ArrowLeft, UserRound, UserRoundMinus, X } from "lucide-react";
 import Avatar from "./Avatar.jsx";
-import { I18n, tr, useT } from "../i18n.jsx";
+import { I18n, tr, useT, useTError } from "../i18n.jsx";
 import { socialApi } from "../api/socialApi.js";
 import { playerApi } from "../api/playerApi.js";
 import useFriendPresence from "../hooks/useFriendPresence.js";
@@ -24,6 +24,7 @@ function formatDuration(ms) {
 
 export default function ProfileModal({ p, rank, self, onClose }) {
   const t = useT();
+  const tError = useTError();
   const { lang } = useContext(I18n);
   const [friends, setFriends] = useState([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
@@ -57,7 +58,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
         if (!cancelled) setPlayerStats(stats);
       })
       .catch((error) => {
-        if (!cancelled) setStatsError(error.message || t("playerStatsLoadFailed"));
+        if (!cancelled) setStatsError(tError(error.message, "playerStatsLoadFailed"));
       })
       .finally(() => {
         if (!cancelled) setStatsLoading(false);
@@ -103,7 +104,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
         }
       })
       .catch((error) => {
-        if (!cancelled) setFriendsError(error.message || t("friendsLoadFailed"));
+        if (!cancelled) setFriendsError(tError(error.message, "friendsLoadFailed"));
       })
       .finally(() => {
         if (!cancelled) setFriendsLoading(false);
@@ -124,7 +125,7 @@ export default function ProfileModal({ p, rank, self, onClose }) {
       setFriends((current) => current.filter((item) => item.id !== friend.id));
       setSelectedFriend((current) => current?.id === friend.id ? null : current);
     } catch (error) {
-      setFriendsError(error.message || t("friendRemoveFailed"));
+      setFriendsError(tError(error.message, "friendRemoveFailed"));
     } finally {
       setRemovingFriendId(null);
     }

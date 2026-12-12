@@ -5,7 +5,9 @@ import { socialApi } from "../../api/socialApi.js";
 export default function useProfileActions({ setUser, setName, onSignedOut }) {
   const saveDisplayName = useCallback(async (displayName) => {
     const username = String(displayName ?? "").trim();
-    if (!username) throw new Error("Display name cannot be empty.");
+    if (username.includes("@")) throw new Error("errUsernameAt");
+    if (username.length > 30) throw new Error("errUsernameLength");
+    if (!username) throw new Error("errUsernameRequired");
 
     const response = await socialApi.updateUsername(username);
     const savedProfile = response?.user ?? response ?? {};
